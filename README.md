@@ -5,7 +5,7 @@ pipeline with AST-based analysis. React frontend, FastAPI backend.
 
 ## Structure
 
-- `frontend/` — React app (Vite)
+- `frontend/` — React + TypeScript app (Vite)
 - `backend/` — FastAPI app
 
 ## Getting Started
