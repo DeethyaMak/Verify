@@ -1,10 +1,11 @@
 # Verify
 
-A web app with a React frontend and a FastAPI backend.
+An LLM-assisted chatbot that helps improve code quality, combining an LLM
+pipeline with AST-based analysis. React frontend, FastAPI backend.
 
 ## Structure
 
-- `frontend/` — React app
+- `frontend/` — React app (Vite)
 - `backend/` — FastAPI app
 
 ## Getting Started
@@ -24,5 +25,5 @@ uvicorn main:app --reload
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
