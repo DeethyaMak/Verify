@@ -1,17 +1,9 @@
-import os
-
-from dotenv import load_dotenv
 from fastapi import FastAPI
-from openai import OpenAI
 
-load_dotenv()
+from app.routes.review import router as review_router
 
 app = FastAPI(title="Verify API")
-
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.environ["OPENROUTER_API_KEY"],
-)
+app.include_router(review_router)
 
 
 @app.get("/health")
