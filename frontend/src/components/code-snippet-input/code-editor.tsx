@@ -1,4 +1,4 @@
-import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
+import { defaultLanguage } from "@/lib/languages";
 import Editor, { type Monaco } from "@monaco-editor/react";
 
 export interface CursorPosition {
@@ -39,6 +39,9 @@ function handleBeforeMount(monaco: Monaco) {
     });
 }
 
+/** Static instructional placeholder shown when the editor is empty, per the design skill. */
+const EMPTY_PLACEHOLDER = "Paste a function or module to analyze\u2026";
+
 export function CodeEditor({
     value,
     onChange,
@@ -46,7 +49,6 @@ export function CodeEditor({
     language = defaultLanguage,
     maxHeight = 400,
 }: CodeEditorProps) {
-    const placeholder = exampleSnippets[language] ?? exampleSnippets[defaultLanguage];
     const isEmpty = value.length === 0;
 
     const handleMount = (editor: unknown) => {
@@ -69,7 +71,7 @@ export function CodeEditor({
                     data-testid="editor-placeholder"
                     className="pointer-events-none absolute inset-0 whitespace-pre-wrap p-3 font-mono text-sm text-muted-foreground"
                 >
-                    {placeholder}
+                    {EMPTY_PLACEHOLDER}
                 </div>
             )}
             <div className="verify-code-editor h-full">

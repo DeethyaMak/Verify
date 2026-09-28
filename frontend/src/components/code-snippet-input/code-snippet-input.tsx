@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CodeEditor, type CursorPosition } from "@/components/code-snippet-input/code-editor";
 import { EditorStatusBar } from "@/components/code-snippet-input/editor-status-bar";
-import { defaultLanguage } from "@/fixtures/exampleSnippets";
+import { defaultLanguage } from "@/lib/languages";
 
 export interface CodeSnippetInputProps {
     value?: string;

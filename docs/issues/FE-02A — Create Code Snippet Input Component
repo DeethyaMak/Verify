@@ -100,13 +100,26 @@ Verify currently has no way to input a code snippet directly in the UI. This tic
 - [x] Given/when/then tests written first (red), committed.
 - [x] `CodeSnippetInput` implemented to pass all tests (green); `npm run build` succeeds, committed.
 
+### Subtask 5 — Reconcile placeholder text and supported-language list with the skill
+
+**Goal:** Replace the ad hoc `exampleSnippets.ts` fixture (per-language "Hello, World!" snippets, `python` default) with the skill's actual spec: a single static empty-state placeholder and the authoritative `SupportedLanguage`/`LANGUAGE_OPTIONS`/`defaultLanguage` (`typescript`).
+
+**Tasks:**
+- Add `frontend/src/lib/languages.ts` exporting `SupportedLanguage`, `LANGUAGE_OPTIONS`, and `defaultLanguage` (`"typescript"`), verbatim from `.github/skills/SKILL.md`.
+- Replace `CodeEditor`'s per-language placeholder with the skill's static empty-state copy: `Paste a function or module to analyze…`.
+- Delete the now-redundant `frontend/src/fixtures/exampleSnippets.ts`.
+
+**Definition of Done:**
+- [x] Given/when/then tests updated first (red) to expect the static placeholder and the authoritative language list, committed.
+- [x] Implementation passes all tests (green); `npm run build` succeeds; fixture removed, committed.
+
 ## TDD Test Plan (Given / When / Then)
 
 Write these tests first; implement components to make them pass.
 
 ### `CodeEditor`
 
-- **Given** the component is rendered with an empty value **When** it mounts **Then** it displays the placeholder/example text `print("Hello, World!")`.
+- **Given** the component is rendered with an empty value **When** it mounts **Then** it displays the skill's static placeholder text `Paste a function or module to analyze…`.
 - **Given** a user types multiline code with indentation **When** the value changes **Then** the exact whitespace and line breaks are preserved in the emitted value.
 - **Given** a user pastes a large code snippet (e.g. 1000+ lines) **When** the paste event completes **Then** the full content is captured without truncation.
 - **Given** an `onChange` callback prop **When** the editor value changes **Then** the callback is called with the new code string.
@@ -135,7 +148,7 @@ Write these tests first; implement components to make them pass.
 - [x] Multiline code editor area implemented using Monaco.
 - [x] Indentation and line breaks preserved exactly as typed/pasted.
 - [x] Large pasted code snippets supported without truncation or performance issues.
-- [x] Placeholder/example text shown when empty, using `print("Hello, World!")`.
+- [x] Placeholder text shown when empty: `Paste a function or module to analyze…` (per `.github/skills/SKILL.md`).
 - [x] Editor has a fixed max height with internal scroll for large content.
 - [x] Status bar displays `Ln {line}, Col {column}`, `Spaces: {n}`, `UTF-8`, and `{lineCount} lines`, matching `docs/issues/Code Snippet.png` — no raw character count.
 - [x] Dark `verifyTheme` tokens (colors + Inter/JetBrains Mono fonts) applied per `.github/skills/SKILL.md`.
@@ -158,12 +171,12 @@ Write these tests first; implement components to make them pass.
 ## Open Questions / Decisions Needed
 
 - Resolved: empty `LineCount` should display `0`.
-- Resolved: placeholder/example snippet text uses `print("Hello, World!")`.
+- Resolved: placeholder text is the skill's static instructional copy, `Paste a function or module to analyze…` — not a per-language "Hello, World!" snippet (superseded; see subtask 5).
 - Resolved: editor has a fixed max height and internal vertical scroll for long input.
 - Resolved: the footer is `EditorStatusBar` (Ln/Col + Spaces/UTF-8/lines), matching the design exactly — no raw character count, reversing the earlier "both line and character count" decision.
 - Resolved: adopt `.github/skills/SKILL.md`'s component naming/scope going forward (`EditorStatusBar`, `CodeEditorCard`, etc.) rather than the originally invented names.
 - Resolved: apply `verifyTheme` dark tokens now rather than deferring theming to a later ticket.
-- Open: `frontend/src/fixtures/exampleSnippets.ts` includes `cpp` and `go`, which are not in the skill's authoritative `LANGUAGE_OPTIONS` (`typescript`, `javascript`, `python`, `java`). Not yet reconciled — flag before `LanguageSelector` is built.
+- Resolved: `frontend/src/fixtures/exampleSnippets.ts` (which included non-authoritative `cpp`/`go` entries) was redundant and has been deleted; `frontend/src/lib/languages.ts` is now the single source of truth for `SupportedLanguage`/`LANGUAGE_OPTIONS`/`defaultLanguage`, matching the skill exactly.
 
 ## Notes
 
