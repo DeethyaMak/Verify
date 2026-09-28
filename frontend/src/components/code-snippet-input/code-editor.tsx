@@ -1,9 +1,15 @@
 import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
 import Editor from "@monaco-editor/react";
 
+export interface CursorPosition {
+  line: number;
+  column: number;
+}
+
 export interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
+  onCursorChange?: (position: CursorPosition) => void;
   language?: string;
   maxHeight?: number | string;
 }
@@ -20,7 +26,7 @@ export function CodeEditor({
   return (
     <div
       data-testid="code-editor-container"
-      className="relative rounded-md border border-input bg-background"
+      className="relative rounded-[12px] border border-line bg-surface-raised"
       style={{ maxHeight, overflow: "auto" }}
     >
       {isEmpty && (
@@ -40,3 +46,5 @@ export function CodeEditor({
     </div>
   );
 }
+
+
