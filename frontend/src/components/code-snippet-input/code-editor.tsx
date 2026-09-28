@@ -7,59 +7,59 @@ export interface CursorPosition {
 }
 
 interface MonacoEditorInstance {
-  onDidChangeCursorPosition: (
-    listener: (event: { position: { lineNumber: number; column: number } }) => void
-  ) => void;
+    onDidChangeCursorPosition: (
+        listener: (event: { position: { lineNumber: number; column: number } }) => void
+    ) => void;
 }
 
 export interface CodeEditorProps {
-  value: string;
-  onChange: (value: string) => void;
-  onCursorChange?: (position: CursorPosition) => void;
-  language?: string;
-  maxHeight?: number | string;
+    value: string;
+    onChange: (value: string) => void;
+    onCursorChange?: (position: CursorPosition) => void;
+    language?: string;
+    maxHeight?: number | string;
 }
 
 export function CodeEditor({
-  value,
-  onChange,
-  onCursorChange,
-  language = defaultLanguage,
-  maxHeight = 400,
+    value,
+    onChange,
+    onCursorChange,
+    language = defaultLanguage,
+    maxHeight = 400,
 }: CodeEditorProps) {
-  const placeholder = exampleSnippets[language] ?? exampleSnippets[defaultLanguage];
-  const isEmpty = value.length === 0;
+    const placeholder = exampleSnippets[language] ?? exampleSnippets[defaultLanguage];
+    const isEmpty = value.length === 0;
 
-  const handleMount = (editor: unknown) => {
-    (editor as MonacoEditorInstance).onDidChangeCursorPosition((event) => {
-      onCursorChange?.({
-        line: event.position.lineNumber,
-        column: event.position.column,
-      });
-    });
-  };
+    const handleMount = (editor: unknown) => {
+        (editor as MonacoEditorInstance).onDidChangeCursorPosition((event) => {
+            onCursorChange?.({
+                line: event.position.lineNumber,
+                column: event.position.column,
+            });
+        });
+    };
 
-  return (
-    <div
-      data-testid="code-editor-container"
-      className="relative rounded-[12px] border border-line bg-surface-raised"
-      style={{ maxHeight, overflow: "auto" }}
-    >
-      {isEmpty && (
+    return (
         <div
-          data-testid="editor-placeholder"
-          className="pointer-events-none absolute inset-0 whitespace-pre-wrap p-3 font-mono text-sm text-muted-foreground"
+            data-testid="code-editor-container"
+            className="relative rounded-[12px] border border-line bg-surface-raised"
+            style={{ maxHeight, overflow: "auto" }}
         >
-          {placeholder}
+            {isEmpty && (
+                <div
+                    data-testid="editor-placeholder"
+                    className="pointer-events-none absolute inset-0 whitespace-pre-wrap p-3 font-mono text-sm text-muted-foreground"
+                >
+                    {placeholder}
+                </div>
+            )}
+            <Editor
+                value={value}
+                language={language}
+                onChange={(newValue) => onChange(newValue ?? "")}
+                onMount={handleMount}
+                options={{ minimap: { enabled: false } }}
+            />
         </div>
-      )}
-      <Editor
-        value={value}
-        language={language}
-        onChange={(newValue) => onChange(newValue ?? "")}
-        onMount={handleMount}
-        options={{ minimap: { enabled: false } }}
-      />
-    </div>
-  );
+    );
 }

@@ -36,18 +36,18 @@ Verify currently has no way to input a code snippet directly in the UI. This tic
 - **Editor:** Monaco Editor (`@monaco-editor/react`, already installed).
 - **Testing:** Jest + React Testing Library.
   - Setup subtask required: install `jest`, `ts-jest` or `babel-jest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, and jest config for the Vite/TS project. Mock `@monaco-editor/react` in tests (Monaco does not render in JSDOM).
-- **Styling:** Tailwind + existing shadcn/ui primitives (`cn()` from `src/lib/utils.ts`).
+- **Styling:** Tailwind + existing shadcn/ui primitives (`cn()` from `src/lib/utils.ts`), restyled to the dark `verifyTheme` palette and component specs defined in [.github/skills/SKILL.md](.github/skills/SKILL.md) (the authoritative "verify-code-snippet-ui" design skill) and matched pixel-for-pixel against [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png).
 - **State:** Controlled component pattern — value and onChange passed via props, with optional internal uncontrolled fallback for standalone rendering.
+
+> **Design pivot (see `.github/skills/SKILL.md` and the reference PNG):** the footer under the editor is a Monaco-style **`EditorStatusBar`**, not separate `LineCount`/`CharacterCount` components. It shows cursor position and line count only — **no raw character count**. The app also adopts dark `verifyTheme` tokens (canvas/surface/border/text/accent colors, Inter + JetBrains Mono fonts) applied via `frontend/src/index.css`. This ticket (FE-02A) covers `CodeEditor` and `EditorStatusBar`; the skill's broader scope (`CodeSnippetPage`, `CodeEditorCard`, `EditorToolbar`, `EditorFileName`, `LanguageSelector`, `FormatCodeButton`) is tracked separately and out of scope here.
 
 ## Components to Create
 
 | Component | Responsibility |
 |---|---|
-| `CodeSnippetInput` | Top-level container composing editor + footer, manages/forwards code value |
-| `CodeEditor` | Wraps Monaco Editor, preserves indentation/line breaks, handles large paste input |
-| `CodeInputFooter` | Layout row under the editor for count display and future actions |
-| `LineCount` | Displays current line count from code value |
-| `CharacterCount` | Displays current character count from code value |
+| `CodeSnippetInput` | Top-level container composing editor + status bar, manages/forwards code value |
+| `CodeEditor` | Wraps Monaco Editor, preserves indentation/line breaks, handles large paste input, reports cursor position via `onCursorChange` |
+| `EditorStatusBar` | Bottom status row matching the design: `Ln {line}, Col {column}` and `Spaces: {n}   UTF-8   {lineCount} lines` |
 
 ## TDD Subtasks
 
@@ -68,6 +68,30 @@ Verify currently has no way to input a code snippet directly in the UI. This tic
 - [x] A basic editor mock is in place so component tests can render the editor in JSDOM.
 - [x] The example snippet fixture is defined for every supported language.
 
+### Subtask 2 — `CodeEditor`
+
+**Goal:** Implement the Monaco-wrapping editor with placeholder text, whitespace/paste fidelity, and max-height scroll behavior.
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red), committed.
+- [x] `CodeEditor` implemented to pass all tests (green), committed.
+
+### Subtask 3 — Design pivot: dark theme, `EditorStatusBar`, cursor tracking
+
+**Goal:** Reconcile the implementation with `.github/skills/SKILL.md` and `docs/issues/Code Snippet.png`: apply dark `verifyTheme` tokens, add cursor-position tracking to `CodeEditor`, and implement `EditorStatusBar` in place of `CodeInputFooter`/`LineCount`/`CharacterCount`.
+
+**Tasks:**
+- Add Inter + JetBrains Mono fonts (`frontend/index.html`).
+- Rewrite `frontend/src/index.css` with `verifyTheme` dark tokens (canvas, sidebar, surface, border, text, accent, success) mapped onto Tailwind/shadcn semantic slots.
+- Extend the Monaco test mock to fake `editor.onDidChangeCursorPosition` so tests can exercise cursor tracking without a real Monaco instance.
+- Add `onCursorChange?: (position: { line, column }) => void` to `CodeEditor`, wired via Monaco's `onMount`/`onDidChangeCursorPosition`.
+- Restyle `CodeEditor`'s container to the dark surface/border tokens and 12px radius per `CodeEditorCard`.
+- Implement `EditorStatusBar` per the design: `Ln {line}, Col {column}` (left), `Spaces: {n}   UTF-8   {lineCount} lines` (right).
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red) for `EditorStatusBar` and `CodeEditor` cursor tracking, committed.
+- [x] Implementation passes all tests (green); `npm run build` succeeds, committed.
+
 ## TDD Test Plan (Given / When / Then)
 
 Write these tests first; implement components to make them pass.
@@ -79,20 +103,14 @@ Write these tests first; implement components to make them pass.
 - **Given** a user pastes a large code snippet (e.g. 1000+ lines) **When** the paste event completes **Then** the full content is captured without truncation.
 - **Given** an `onChange` callback prop **When** the editor value changes **Then** the callback is called with the new code string.
 - **Given** the editor has a large amount of content **When** the content exceeds the max-height **Then** the editor area remains scrollable internally instead of expanding the container.
+- **Given** an `onCursorChange` callback prop **When** the caret moves **Then** the callback is called with the current `{ line, column }` (1-indexed, matching Monaco).
 
-### `LineCount`
+### `EditorStatusBar`
 
-- **Given** an empty code value **When** rendered **Then** it displays `0` lines (or `1`, per agreed convention — confirm during implementation).
-- **Given** a code value with `n` line breaks **When** rendered **Then** it displays `n + 1` lines.
-
-### `CharacterCount`
-
-- **Given** an empty code value **When** rendered **Then** it displays `0` characters.
-- **Given** a code value of length `n` **When** rendered **Then** it displays `n` characters.
-
-### `CodeInputFooter`
-
-- **Given** a code value **When** rendered **Then** it displays both `LineCount` and `CharacterCount` with correct values.
+- **Given** a cursor position and line count **When** rendered **Then** it displays `Ln {line}, Col {column}` and `{lineCount} lines`.
+- **Given** default `spaces`/`encoding` props **When** rendered **Then** it displays `Spaces: 2` and `UTF-8`.
+- **Given** an empty editor (line count `0`) **When** rendered **Then** it displays `Ln 1, Col 1` and `0 lines`.
+- **Given** custom `spaces`/`encoding` props **When** rendered **Then** it displays the provided values instead of the defaults.
 
 ### `CodeSnippetInput`
 
@@ -111,7 +129,8 @@ Write these tests first; implement components to make them pass.
 - [ ] Large pasted code snippets supported without truncation or performance issues.
 - [ ] Placeholder/example text shown when empty, using `print("Hello, World!")`.
 - [ ] Editor has a fixed max height with internal scroll for large content.
-- [ ] Line count and character count both displayed and update live.
+- [x] Status bar displays `Ln {line}, Col {column}`, `Spaces: {n}`, `UTF-8`, and `{lineCount} lines`, matching `docs/issues/Code Snippet.png` — no raw character count.
+- [x] Dark `verifyTheme` tokens (colors + Inter/JetBrains Mono fonts) applied per `.github/skills/SKILL.md`.
 - [ ] Code value exposed via props/callback (`value` / `onChange`).
 - [ ] Component renders independently of the analysis page.
 - [ ] No backend connection required or present.
@@ -133,6 +152,10 @@ Write these tests first; implement components to make them pass.
 - Resolved: empty `LineCount` should display `0`.
 - Resolved: placeholder/example snippet text uses `print("Hello, World!")`.
 - Resolved: editor has a fixed max height and internal vertical scroll for long input.
+- Resolved: the footer is `EditorStatusBar` (Ln/Col + Spaces/UTF-8/lines), matching the design exactly — no raw character count, reversing the earlier "both line and character count" decision.
+- Resolved: adopt `.github/skills/SKILL.md`'s component naming/scope going forward (`EditorStatusBar`, `CodeEditorCard`, etc.) rather than the originally invented names.
+- Resolved: apply `verifyTheme` dark tokens now rather than deferring theming to a later ticket.
+- Open: `frontend/src/fixtures/exampleSnippets.ts` includes `cpp` and `go`, which are not in the skill's authoritative `LANGUAGE_OPTIONS` (`typescript`, `javascript`, `python`, `java`). Not yet reconciled — flag before `LanguageSelector` is built.
 
 ## Notes
 
@@ -140,5 +163,5 @@ Write these tests first; implement components to make them pass.
 - It must handle pasted code snippets without requiring file upload.
 - The editor should preserve whitespace exactly as pasted.
 - Should remain readable and usable at scale for large snippets.
-- The design should match the reference in [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png).
+- The design should match the reference in [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) and the authoritative spec in `.github/skills/SKILL.md` ("verify-code-snippet-ui").
 
