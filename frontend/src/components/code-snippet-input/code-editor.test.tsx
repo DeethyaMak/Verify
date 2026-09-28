@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CodeEditor } from "@/components/code-snippet-input/code-editor";
-import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
+import { defaultLanguage } from "@/lib/languages";
 
 /**
  * TDD tests for CodeEditor (FE-02A, subtask 2).
@@ -9,11 +9,11 @@ import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
  * src/components/code-snippet-input/code-editor.tsx exists.
  */
 describe("CodeEditor", () => {
-    it("given an empty value, when it mounts, then it displays the placeholder/example text", () => {
+    it("given an empty value, when it mounts, then it displays the skill's static placeholder text", () => {
         render(<CodeEditor value="" onChange={jest.fn()} language={defaultLanguage} />);
 
         expect(screen.getByTestId("editor-placeholder")).toHaveTextContent(
-            exampleSnippets[defaultLanguage]
+            "Paste a function or module to analyze…"
         );
     });
 

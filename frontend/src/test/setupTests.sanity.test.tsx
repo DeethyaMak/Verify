@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Editor from "@monaco-editor/react";
-import { exampleSnippets } from "@/fixtures/exampleSnippets";
+import { LANGUAGE_OPTIONS, defaultLanguage } from "@/lib/languages";
 
 /**
  * Sanity check for the FE-02A test harness (Jest + RTL + jsdom + Monaco mock).
@@ -21,8 +21,13 @@ describe("test harness setup", () => {
         expect(handleChange).toHaveBeenCalled();
     });
 
-    it("given the example snippet fixtures, when loaded, then every language has a snippet", () => {
-        expect(exampleSnippets.python).toBe('print("Hello, World!")');
-        expect(Object.keys(exampleSnippets).length).toBeGreaterThan(0);
+    it("given the supported language list, when loaded, then it matches the skill's authoritative LANGUAGE_OPTIONS and default", () => {
+        expect(LANGUAGE_OPTIONS.map((option) => option.value)).toEqual([
+            "typescript",
+            "javascript",
+            "python",
+            "java",
+        ]);
+        expect(defaultLanguage).toBe("typescript");
     });
 });
