@@ -9,20 +9,20 @@ import { exampleSnippets } from "@/fixtures/exampleSnippets";
  * in the next subtask.
  */
 describe("test harness setup", () => {
-  it("given the Monaco mock, when rendered, then it behaves like a text input", async () => {
-    const user = userEvent.setup();
-    const handleChange = jest.fn();
+    it("given the Monaco mock, when rendered, then it behaves like a text input", async () => {
+        const user = userEvent.setup();
+        const handleChange = jest.fn();
 
-    render(<Editor value="" onChange={handleChange} />);
+        render(<Editor value="" onChange={handleChange} />);
 
-    const editor = screen.getByTestId("monaco-editor-mock");
-    await user.type(editor, "hi");
+        const editor = screen.getByTestId("monaco-editor-mock");
+        await user.type(editor, "hi");
 
-    expect(handleChange).toHaveBeenCalled();
-  });
+        expect(handleChange).toHaveBeenCalled();
+    });
 
-  it("given the example snippet fixtures, when loaded, then every language has a snippet", () => {
-    expect(exampleSnippets.python).toBe('print("Hello, World!")');
-    expect(Object.keys(exampleSnippets).length).toBeGreaterThan(0);
-  });
+    it("given the example snippet fixtures, when loaded, then every language has a snippet", () => {
+        expect(exampleSnippets.python).toBe('print("Hello, World!")');
+        expect(Object.keys(exampleSnippets).length).toBeGreaterThan(0);
+    });
 });

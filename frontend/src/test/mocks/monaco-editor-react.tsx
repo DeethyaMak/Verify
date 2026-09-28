@@ -1,12 +1,12 @@
 export interface MockEditorProps {
-  value?: string;
-  defaultValue?: string;
-  language?: string;
-  onChange?: (value: string | undefined) => void;
-  onMount?: (editor: unknown, monaco: unknown) => void;
-  height?: string | number;
-  options?: Record<string, unknown>;
-  [key: string]: unknown;
+    value?: string;
+    defaultValue?: string;
+    language?: string;
+    onChange?: (value: string | undefined) => void;
+    onMount?: (editor: unknown, monaco: unknown) => void;
+    height?: string | number;
+    options?: Record<string, unknown>;
+    [key: string]: unknown;
 }
 
 /**
@@ -16,17 +16,17 @@ export interface MockEditorProps {
  * plain textarea so whitespace/newlines behave identically to the real editor.
  */
 export default function Editor({
-  value,
-  defaultValue,
-  onChange,
+    value,
+    defaultValue,
+    onChange,
 }: MockEditorProps) {
-  return (
-    <textarea
-      data-testid="monaco-editor-mock"
-      aria-label="code editor"
-      value={value}
-      defaultValue={defaultValue}
-      onChange={(event) => onChange?.(event.target.value)}
-    />
-  );
+    return (
+        <textarea
+            data-testid="monaco-editor-mock"
+            aria-label="code editor"
+            value={value}
+            defaultValue={defaultValue}
+            onChange={(event) => onChange?.(event.target.value)}
+        />
+    );
 }
