@@ -2,8 +2,14 @@ import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
 import Editor from "@monaco-editor/react";
 
 export interface CursorPosition {
-  line: number;
-  column: number;
+    line: number;
+    column: number;
+}
+
+interface MonacoEditorInstance {
+  onDidChangeCursorPosition: (
+    listener: (event: { position: { lineNumber: number; column: number } }) => void
+  ) => void;
 }
 
 export interface CodeEditorProps {
@@ -17,11 +23,21 @@ export interface CodeEditorProps {
 export function CodeEditor({
   value,
   onChange,
+  onCursorChange,
   language = defaultLanguage,
   maxHeight = 400,
 }: CodeEditorProps) {
   const placeholder = exampleSnippets[language] ?? exampleSnippets[defaultLanguage];
   const isEmpty = value.length === 0;
+
+  const handleMount = (editor: unknown) => {
+    (editor as MonacoEditorInstance).onDidChangeCursorPosition((event) => {
+      onCursorChange?.({
+        line: event.position.lineNumber,
+        column: event.position.column,
+      });
+    });
+  };
 
   return (
     <div
@@ -41,10 +57,9 @@ export function CodeEditor({
         value={value}
         language={language}
         onChange={(newValue) => onChange(newValue ?? "")}
+        onMount={handleMount}
         options={{ minimap: { enabled: false } }}
       />
     </div>
   );
 }
-
-

@@ -72,7 +72,7 @@ describe("CodeEditor", () => {
         const handleCursorChange = jest.fn();
         render(
             <CodeEditor
-                value="if True:\n    print(1)"
+                value={"if True:\n    print(1)"}
                 onChange={jest.fn()}
                 onCursorChange={handleCursorChange}
             />
@@ -82,6 +82,6 @@ describe("CodeEditor", () => {
         editor.setSelectionRange(14, 14);
         fireEvent.select(editor);
 
-        expect(handleCursorChange).toHaveBeenCalledWith({ line: 2, column: 5 });
+        expect(handleCursorChange).toHaveBeenCalledWith({ line: 2, column: 6 });
     });
 });

@@ -44,7 +44,7 @@ export default function Editor({
         const fakeEditor = {
             onDidChangeCursorPosition: (listener: CursorListener) => {
                 listenersRef.current.push(listener);
-                return { dispose: () => {} };
+                return { dispose: () => { } };
             },
         };
         onMount?.(fakeEditor, {});
