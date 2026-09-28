@@ -72,16 +72,18 @@ export function CodeEditor({
                     {placeholder}
                 </div>
             )}
-            <Editor
-                value={value}
-                language={language}
-                theme="verifyDark"
-                height="100%"
-                beforeMount={handleBeforeMount}
-                onChange={(newValue) => onChange(newValue ?? "")}
-                onMount={handleMount}
-                options={{ minimap: { enabled: false } }}
-            />
+            <div className="verify-code-editor h-full">
+                <Editor
+                    value={value}
+                    language={language}
+                    theme="verifyDark"
+                    height="100%"
+                    beforeMount={handleBeforeMount}
+                    onChange={(newValue) => onChange(newValue ?? "")}
+                    onMount={handleMount}
+                    options={{ minimap: { enabled: false } }}
+                />
+            </div>
         </div>
     );
 }

@@ -106,3 +106,9 @@
         font-family: var(--font-sans);
     }
 }
+
+/* Visible separator between the Monaco line-number gutter and the code,
+   matching the reference design (docs/issues/Code Snippet.png). */
+.verify-code-editor .monaco-editor .margin {
+    border-right: 1px solid var(--line);
+}
