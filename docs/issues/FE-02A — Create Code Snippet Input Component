@@ -4,7 +4,7 @@
 **Priority:** High
 **Estimate:** 1 week
 **Branch:** `feature/FE-02A`
-**Status:** In progress
+**Status:** Implementation complete — pending review/merge
 
 ## Workflow
 
@@ -92,6 +92,14 @@ Verify currently has no way to input a code snippet directly in the UI. This tic
 - [x] Given/when/then tests written first (red) for `EditorStatusBar` and `CodeEditor` cursor tracking, committed.
 - [x] Implementation passes all tests (green); `npm run build` succeeds, committed.
 
+### Subtask 4 — `CodeSnippetInput`
+
+**Goal:** Compose `CodeEditor` + `EditorStatusBar` into the reusable, self-contained top-level input surface, supporting both controlled (`value`/`onChange`) and uncontrolled usage.
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red), committed.
+- [x] `CodeSnippetInput` implemented to pass all tests (green); `npm run build` succeeds, committed.
+
 ## TDD Test Plan (Given / When / Then)
 
 Write these tests first; implement components to make them pass.
@@ -121,20 +129,20 @@ Write these tests first; implement components to make them pass.
 
 ## Acceptance Criteria
 
-- [ ] Test framework (Jest + React Testing Library) installed and configured for the frontend.
-- [ ] Component tests written first for all components listed above, following given/when/then.
-- [ ] `CodeSnippetInput` reusable component created.
-- [ ] Multiline code editor area implemented using Monaco.
-- [ ] Indentation and line breaks preserved exactly as typed/pasted.
-- [ ] Large pasted code snippets supported without truncation or performance issues.
-- [ ] Placeholder/example text shown when empty, using `print("Hello, World!")`.
-- [ ] Editor has a fixed max height with internal scroll for large content.
+- [x] Test framework (Jest + React Testing Library) installed and configured for the frontend.
+- [x] Component tests written first for all components listed above, following given/when/then.
+- [x] `CodeSnippetInput` reusable component created.
+- [x] Multiline code editor area implemented using Monaco.
+- [x] Indentation and line breaks preserved exactly as typed/pasted.
+- [x] Large pasted code snippets supported without truncation or performance issues.
+- [x] Placeholder/example text shown when empty, using `print("Hello, World!")`.
+- [x] Editor has a fixed max height with internal scroll for large content.
 - [x] Status bar displays `Ln {line}, Col {column}`, `Spaces: {n}`, `UTF-8`, and `{lineCount} lines`, matching `docs/issues/Code Snippet.png` — no raw character count.
 - [x] Dark `verifyTheme` tokens (colors + Inter/JetBrains Mono fonts) applied per `.github/skills/SKILL.md`.
-- [ ] Code value exposed via props/callback (`value` / `onChange`).
-- [ ] Component renders independently of the analysis page.
-- [ ] No backend connection required or present.
-- [ ] All tests pass; `npm run build` succeeds with no type errors.
+- [x] Code value exposed via props/callback (`value` / `onChange`).
+- [x] Component renders independently of the analysis page.
+- [x] No backend connection required or present.
+- [x] All tests pass; `npm run build` succeeds with no type errors.
 
 ## Definition of Done
 
