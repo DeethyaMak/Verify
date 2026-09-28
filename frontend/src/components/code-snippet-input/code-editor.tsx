@@ -1,5 +1,5 @@
 import { exampleSnippets, defaultLanguage } from "@/fixtures/exampleSnippets";
-import Editor from "@monaco-editor/react";
+import Editor, { type Monaco } from "@monaco-editor/react";
 
 export interface CursorPosition {
     line: number;
@@ -18,6 +18,25 @@ export interface CodeEditorProps {
     onCursorChange?: (position: CursorPosition) => void;
     language?: string;
     maxHeight?: number | string;
+}
+
+/** Registers the dark `verifyTheme` Monaco theme before the editor mounts. */
+function handleBeforeMount(monaco: Monaco) {
+    monaco.editor.defineTheme("verifyDark", {
+        base: "vs-dark",
+        inherit: true,
+        rules: [],
+        colors: {
+            "editor.background": "#121927",
+            "editor.foreground": "#F3F5FA",
+            "editorLineNumber.foreground": "#707D93",
+            "editorLineNumber.activeForeground": "#A8B2C5",
+            "editorCursor.foreground": "#A79DFF",
+            "editor.selectionBackground": "#25304766",
+            "editor.inactiveSelectionBackground": "#25304744",
+            "editorGutter.background": "#121927",
+        },
+    });
 }
 
 export function CodeEditor({
@@ -43,7 +62,7 @@ export function CodeEditor({
         <div
             data-testid="code-editor-container"
             className="relative rounded-[12px] border border-line bg-surface-raised"
-            style={{ maxHeight, overflow: "auto" }}
+            style={{ height: maxHeight, maxHeight, overflow: "auto" }}
         >
             {isEmpty && (
                 <div
@@ -56,6 +75,9 @@ export function CodeEditor({
             <Editor
                 value={value}
                 language={language}
+                theme="verifyDark"
+                height="100%"
+                beforeMount={handleBeforeMount}
                 onChange={(newValue) => onChange(newValue ?? "")}
                 onMount={handleMount}
                 options={{ minimap: { enabled: false } }}
