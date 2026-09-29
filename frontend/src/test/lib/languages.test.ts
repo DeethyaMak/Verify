@@ -1,4 +1,9 @@
-import { isSupportedLanguage, LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
+import {
+    getDefaultFileName,
+    isSupportedLanguage,
+    LANGUAGE_OPTIONS,
+    type SupportedLanguage,
+} from "@/lib/languages";
 
 /**
  * TDD tests for the shared SupportedLanguage contract (FE-02B, subtask 1).
@@ -28,5 +33,12 @@ describe("SupportedLanguage contract", () => {
         } else {
             throw new Error("expected 'python' to be a supported language");
         }
+    });
+
+    it("given each supported language, when deriving a default file name, then it matches the expected extension and casing", () => {
+        expect(getDefaultFileName("python")).toBe("snippet.py");
+        expect(getDefaultFileName("java")).toBe("Snippet.java");
+        expect(getDefaultFileName("javascript")).toBe("snippet.js");
+        expect(getDefaultFileName("typescript")).toBe("snippet.ts");
     });
 });
