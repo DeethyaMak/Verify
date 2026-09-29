@@ -70,6 +70,37 @@ describe("CodeSnippetInput", () => {
 
         expect(editor).toHaveValue("y");
     });
+
+    it("given no value, when rendered, then the status bar falls back to Spaces: 2", () => {
+        render(<CodeSnippetInput />);
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Spaces: 2");
+    });
+
+    it("given a snippet indented with 4 spaces, when rendered, then the status bar shows Spaces: 4", () => {
+        render(
+            <CodeSnippetInput
+                value={"function greet() {\n    return 'hi';\n}\n"}
+                onChange={jest.fn()}
+            />
+        );
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Spaces: 4");
+    });
+
+    it("given a snippet's indentation changes, when the value is updated, then the status bar's Spaces reading updates to match", () => {
+        const { rerender } = render(
+            <CodeSnippetInput value={"if True:\n  pass\n"} onChange={jest.fn()} />
+        );
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Spaces: 2");
+
+        rerender(
+            <CodeSnippetInput value={"if True:\n    pass\n"} onChange={jest.fn()} />
+        );
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Spaces: 4");
+    });
 });
 
 /**
@@ -150,7 +181,7 @@ describe("CodeSnippetInput file name and formatting controls", () => {
 
         await user.click(screen.getByRole("button", { name: /format code/i }));
 
-        expect(handleChange).toHaveBeenCalledWith("function test() {\n  return 1;\n}\n");
+        expect(handleChange).toHaveBeenCalledWith("function test() {\n  return 1\n}\n");
         expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("typescript");
     });
 

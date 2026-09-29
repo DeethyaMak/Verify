@@ -33,6 +33,7 @@
     --color-brand-soft: var(--brand-accent-soft);
     --color-brand-cool: var(--brand-accent-cool);
     --color-success: var(--success);
+    --color-warning: var(--warning);
 
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -60,6 +61,7 @@
     --brand-accent-cool: #61a9ff;
 
     --success: #52c99a;
+    --warning: #e5a63d;
 
     /* shadcn semantic slots mapped onto the Verify dark palette */
     --background: var(--canvas);

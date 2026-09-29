@@ -1,127 +1,225 @@
 import type { SupportedLanguage } from "@/lib/languages";
 
-function assertNoInvalidScriptSyntax(code: string) {
-    if (/=\s*;/.test(code)) {
+/**
+ * Guards against attempting to "format" code with an incomplete assignment
+ * (e.g. `const x = ;`), which has no sensible formatted form. Shared by the
+ * script-like (JS/TS/Java) and Python formatters instead of duplicating the
+ * same regex in each.
+ */
+function assertNoDanglingAssignment(code: string) {
+    if (/=\s*;/.test(code) || /=\s*$/m.test(code)) {
         throw new Error("Formatting failed.");
     }
 }
 
-function formatScriptLike(code: string) {
+/**
+ * Lexically-aware re-indenter for brace/semicolon languages (JavaScript,
+ * TypeScript, Java). Unlike a naive regex replace, this walks the code
+ * character-by-character and tracks whether it is inside a string literal
+ * (', ", `), a line comment (//), or a block comment (/* ... *\/), so
+ * structural reformatting (line breaks + indentation around `{`, `}`, `;`)
+ * is only ever applied to actual code — string and comment *contents* are
+ * copied through byte-for-byte and can never be corrupted. Parenthesis depth
+ * is tracked so a `;` inside a `for (...)` head is left inline instead of
+ * being split onto its own line.
+ *
+ * This intentionally does not invent missing semicolons or otherwise rewrite
+ * statements it doesn't fully understand — it only re-flows existing
+ * structural characters, which keeps it safe on arbitrary pasted code.
+ */
+function formatScriptLike(code: string): string {
     const trimmed = code.trim();
     if (trimmed.length === 0) {
         return trimmed;
     }
 
-    assertNoInvalidScriptSyntax(trimmed);
+    assertNoDanglingAssignment(trimmed);
 
-    const withLineBreaks = trimmed
-        .replace(/;\s*/g, ";\n")
-        .replace(/\s*\{\s*/g, " {\n")
-        .replace(/\s*\}\s*/g, "\n}\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-
-    const lines = withLineBreaks
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-            if (line.startsWith("return ") && !line.endsWith(";")) {
-                return `${line};`;
-            }
-
-            if (/^(const|let|var)\s/.test(line) && !line.endsWith(";")) {
-                return `${line};`;
-            }
-
-            return line;
-        });
-
-    const output: string[] = [];
     let indentLevel = 0;
+    let parenDepth = 0;
+    let output = "";
+    let stringChar: string | null = null;
+    let inLineComment = false;
+    let inBlockComment = false;
+    let atLineStart = true;
+    let pendingSpace = false;
 
-    for (const line of lines) {
-        if (line === "}") {
+    const indent = () => "  ".repeat(indentLevel);
+
+    const newline = () => {
+        output = output.replace(/[ \t]+$/, "");
+        output += "\n";
+        atLineStart = true;
+        pendingSpace = false;
+    };
+
+    const emit = (char: string) => {
+        if (atLineStart) {
+            output += indent();
+            atLineStart = false;
+        }
+        output += char;
+    };
+
+    const flushPendingSpace = () => {
+        if (pendingSpace) {
+            emit(" ");
+            pendingSpace = false;
+        }
+    };
+
+    for (let i = 0; i < trimmed.length; i++) {
+        const char = trimmed[i];
+        const next = trimmed[i + 1];
+
+        if (inLineComment) {
+            if (char === "\n") {
+                inLineComment = false;
+                newline();
+            } else {
+                emit(char);
+            }
+            continue;
+        }
+
+        if (inBlockComment) {
+            emit(char);
+            if (char === "*" && next === "/") {
+                emit(next);
+                i++;
+                inBlockComment = false;
+            }
+            continue;
+        }
+
+        if (stringChar) {
+            emit(char);
+            if (char === "\\" && next !== undefined) {
+                emit(next);
+                i++;
+                continue;
+            }
+            if (char === stringChar) {
+                stringChar = null;
+            }
+            continue;
+        }
+
+        if (char === '"' || char === "'" || char === "`") {
+            flushPendingSpace();
+            stringChar = char;
+            emit(char);
+            continue;
+        }
+
+        if (char === "/" && next === "/") {
+            flushPendingSpace();
+            inLineComment = true;
+            emit(char);
+            continue;
+        }
+
+        if (char === "/" && next === "*") {
+            flushPendingSpace();
+            inBlockComment = true;
+            emit(char);
+            continue;
+        }
+
+        if (char === "(" || char === "[") {
+            flushPendingSpace();
+            parenDepth++;
+            emit(char);
+            continue;
+        }
+
+        if (char === ")" || char === "]") {
+            flushPendingSpace();
+            parenDepth = Math.max(0, parenDepth - 1);
+            emit(char);
+            continue;
+        }
+
+        if (char === "{") {
+            if (!atLineStart) {
+                flushPendingSpace();
+                emit(" ");
+            }
+            emit("{");
+            indentLevel++;
+            newline();
+            continue;
+        }
+
+        if (char === "}") {
+            pendingSpace = false;
             indentLevel = Math.max(0, indentLevel - 1);
+            if (!atLineStart) {
+                newline();
+            }
+            emit("}");
+            newline();
+            continue;
         }
 
-        output.push(`${"  ".repeat(indentLevel)}${line}`);
-
-        if (line.includes("{")) {
-            indentLevel += 1;
+        if (char === ";" && parenDepth === 0) {
+            pendingSpace = false;
+            emit(";");
+            newline();
+            continue;
         }
+
+        if (char === " " || char === "\t" || char === "\n" || char === "\r") {
+            if (!atLineStart) {
+                pendingSpace = true;
+            }
+            continue;
+        }
+
+        flushPendingSpace();
+        emit(char);
     }
 
-    const formatted = output.join("\n");
-    return `${formatted}\n`;
+    return output.replace(/\s+$/, "") + "\n";
 }
 
-function formatJava(code: string) {
+function formatJava(code: string): string {
+    return formatScriptLike(code);
+}
+
+function formatPython(code: string): string {
     const trimmed = code.trim();
     if (trimmed.length === 0) {
         return trimmed;
     }
 
-    if (/\b\w+\s*=\s*;/.test(trimmed)) {
-        throw new Error("Formatting failed.");
-    }
-
-    return formatScriptLike(trimmed);
-}
-
-function formatPython(code: string) {
-    const trimmed = code.trim();
-    if (trimmed.length === 0) {
-        return trimmed;
-    }
+    assertNoDanglingAssignment(trimmed);
 
     if (trimmed.includes("def ") && !trimmed.includes(":")) {
         throw new Error("Formatting failed.");
     }
 
-    const lines = trimmed.split("\n");
     const output: string[] = [];
     let indentLevel = 0;
 
-    for (const rawLine of lines) {
+    for (const rawLine of trimmed.split("\n")) {
         const line = rawLine.trim();
         if (!line) {
-            continue;
-        }
-
-        if (line.startsWith("return ") && !line.endsWith(":")) {
-            output.push(`${"  ".repeat(indentLevel)}${line}`);
-            continue;
-        }
-
-        if (line.endsWith(":")) {
-            output.push(`${"  ".repeat(indentLevel)}${line}`);
-            indentLevel += 1;
-            continue;
-        }
-
-        if (line === "") {
             continue;
         }
 
         if (line.startsWith("else:") || line.startsWith("elif ") || line.startsWith("except:")) {
             indentLevel = Math.max(0, indentLevel - 1);
             output.push(`${"  ".repeat(indentLevel)}${line}`);
-            indentLevel += 1;
-            continue;
-        }
-
-        if (line === "pass") {
-            output.push(`${"  ".repeat(indentLevel)}pass`);
-            continue;
-        }
-
-        if (line.startsWith("print(")) {
-            output.push(`${"  ".repeat(indentLevel)}${line}`);
+            indentLevel++;
             continue;
         }
 
         output.push(`${"  ".repeat(indentLevel)}${line}`);
+
+        if (line.endsWith(":")) {
+            indentLevel++;
+        }
     }
 
     return `${output.join("\n")}\n`;

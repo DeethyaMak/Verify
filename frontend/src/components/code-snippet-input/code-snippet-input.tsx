@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CodeEditor, type CursorPosition } from "@/components/code-snippet-input/code-editor";
 import { CodeInputHeader } from "@/components/code-snippet-input/code-input-header";
 import { EditorStatusBar } from "@/components/code-snippet-input/editor-status-bar";
 import { formatCode } from "@/lib/formatting";
+import { detectIndentSpaces } from "@/lib/indentation";
 import { defaultLanguage, getDefaultFileName, type SupportedLanguage } from "@/lib/languages";
 
 export interface CodeSnippetInputProps {
@@ -12,6 +13,8 @@ export interface CodeSnippetInputProps {
     onLanguageChange?: (language: SupportedLanguage) => void;
     fileName?: string;
     maxHeight?: number | string;
+    /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
+    isAnalyzed?: boolean;
 }
 
 function countLines(value: string) {
@@ -32,6 +35,7 @@ export function CodeSnippetInput({
     onLanguageChange,
     fileName,
     maxHeight,
+    isAnalyzed,
 }: CodeSnippetInputProps) {
     const [internalValue, setInternalValue] = useState("");
     const [internalLanguage, setInternalLanguage] = useState<SupportedLanguage>(defaultLanguage);
@@ -46,6 +50,7 @@ export function CodeSnippetInput({
     const language = isLanguageControlled ? controlledLanguage : internalLanguage;
     const resolvedFileName = fileName ?? getDefaultFileName(language);
     const isBlank = value.trim().length === 0;
+    const spaces = useMemo(() => detectIndentSpaces(value), [value]);
 
     const handleChange = (newValue: string) => {
         if (!isControlled) {
@@ -93,6 +98,7 @@ export function CodeSnippetInput({
                 onFormat={handleFormat}
                 isFormatting={isFormatting}
                 formatDisabled={isBlank || isFormatting}
+                isAnalyzed={isAnalyzed}
             />
             <CodeEditor
                 value={value}
@@ -109,7 +115,11 @@ export function CodeSnippetInput({
                     {formatError}
                 </div>
             ) : null}
-            <EditorStatusBar cursor={cursor} lineCount={countLines(value)} />
+            <EditorStatusBar
+                cursor={cursor}
+                lineCount={countLines(value)}
+                spaces={spaces}
+            />
         </div>
     );
 }
