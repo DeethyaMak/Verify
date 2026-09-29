@@ -5,6 +5,7 @@ export interface CursorPositionEvent {
 }
 
 type CursorListener = (event: CursorPositionEvent) => void;
+type FocusListener = () => void;
 
 export interface MockEditorProps {
     value?: string;
@@ -13,7 +14,7 @@ export interface MockEditorProps {
     onChange?: (value: string | undefined) => void;
     onMount?: (editor: unknown, monaco: unknown) => void;
     height?: string | number;
-    options?: Record<string, unknown>;
+    options?: { readOnly?: boolean; [key: string]: unknown };
     [key: string]: unknown;
 }
 
@@ -38,13 +39,24 @@ export default function Editor({
     language,
     onChange,
     onMount,
+    options,
 }: MockEditorProps) {
     const listenersRef = useRef<CursorListener[]>([]);
+    const focusListenersRef = useRef<FocusListener[]>([]);
+    const blurListenersRef = useRef<FocusListener[]>([]);
 
     useEffect(() => {
         const fakeEditor = {
             onDidChangeCursorPosition: (listener: CursorListener) => {
                 listenersRef.current.push(listener);
+                return { dispose: () => { } };
+            },
+            onDidFocusEditorWidget: (listener: FocusListener) => {
+                focusListenersRef.current.push(listener);
+                return { dispose: () => { } };
+            },
+            onDidBlurEditorWidget: (listener: FocusListener) => {
+                blurListenersRef.current.push(listener);
                 return { dispose: () => { } };
             },
         };
@@ -64,10 +76,13 @@ export default function Editor({
             aria-label="code editor"
             value={value}
             defaultValue={defaultValue}
+            readOnly={options?.readOnly}
             onChange={(event) => {
                 onChange?.(event.target.value);
                 notifyCursor(event.target);
             }}
+            onFocus={() => focusListenersRef.current.forEach((listener) => listener())}
+            onBlur={() => blurListenersRef.current.forEach((listener) => listener())}
             onSelect={(event) => notifyCursor(event.target as HTMLTextAreaElement)}
             onClick={(event) => notifyCursor(event.target as HTMLTextAreaElement)}
             onKeyUp={(event) => notifyCursor(event.target as HTMLTextAreaElement)}

@@ -16,6 +16,8 @@ export interface CodeSnippetInputProps {
     onLanguageChange?: (language: SupportedLanguage) => void;
     fileName?: string;
     maxHeight?: number | string;
+    /** Locks the entire input (editor, language selector, format action) as unavailable. Takes priority over every other visual state. */
+    disabled?: boolean;
     /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
     /**
@@ -45,6 +47,7 @@ export function CodeSnippetInput({
     onLanguageChange,
     fileName,
     maxHeight,
+    disabled,
     isAnalyzed,
     onValidationChange,
 }: CodeSnippetInputProps) {
@@ -63,6 +66,18 @@ export function CodeSnippetInput({
     const isBlank = value.trim().length === 0;
     const spaces = useMemo(() => detectIndentSpaces(value), [value]);
     const validation = useMemo(() => validateCodeInput(value, language), [value, language]);
+
+    /**
+     * Resolved interaction state, in priority order (FE-02D): Disabled >
+     * Loading > Error > Focused > Populated > Default. Only "disabled" and
+     * "error"/"default" are wired so far; loading/focused/populated land in
+     * later subtasks.
+     */
+    const visualState: "disabled" | "error" | "default" = disabled
+        ? "disabled"
+        : !validation.isValid
+            ? "error"
+            : "default";
 
     useEffect(() => {
         onValidationChange?.(validation);
@@ -109,9 +124,14 @@ export function CodeSnippetInput({
     return (
         <div
             data-testid="code-snippet-input"
+            data-state={visualState}
             className={cn(
-                "overflow-hidden rounded-[12px] border",
-                validation.isValid ? "border-line" : "border-destructive"
+                "overflow-hidden rounded-[12px] border transition-colors",
+                visualState === "disabled"
+                    ? "border-line opacity-50 cursor-not-allowed"
+                    : visualState === "error"
+                        ? "border-destructive"
+                        : "border-line"
             )}
         >
             <CodeInputHeader
@@ -121,6 +141,7 @@ export function CodeSnippetInput({
                 onFormat={handleFormat}
                 isFormatting={isFormatting}
                 formatDisabled={isBlank || isFormatting}
+                controlsDisabled={disabled}
                 isAnalyzed={isAnalyzed}
                 hasError={!validation.isValid}
             />
@@ -130,6 +151,7 @@ export function CodeSnippetInput({
                 onCursorChange={setCursor}
                 language={language}
                 maxHeight={maxHeight}
+                readOnly={disabled}
             />
             {formatError ? (
                 <div
