@@ -10,8 +10,10 @@ export interface CodeInputHeaderProps {
     onFormat: () => void;
     isFormatting?: boolean;
     formatDisabled?: boolean;
-    /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
+    /** Hides the file name's status dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
+    /** Shows the file name's status dot in the destructive color when the current input is invalid. */
+    hasError?: boolean;
 }
 
 export function CodeInputHeader({
@@ -22,13 +24,14 @@ export function CodeInputHeader({
     isFormatting,
     formatDisabled,
     isAnalyzed,
+    hasError,
 }: CodeInputHeaderProps) {
     return (
         <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-raised px-3 py-2">
             <FileNameDisplay
                 fileName={fileName}
                 className="max-w-[55%]"
-                showStatusDot={!isAnalyzed}
+                status={isAnalyzed ? undefined : hasError ? "error" : "pending"}
             />
             <div className="ml-auto flex items-center gap-2">
                 <LanguageSelector value={language} onChange={onLanguageChange} />

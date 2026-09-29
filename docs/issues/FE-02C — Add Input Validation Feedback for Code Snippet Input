@@ -105,12 +105,12 @@ This ticket must follow the authoritative `verify-code-snippet-ui` design skill 
 - Define error-state styling per the "Error State Styling Spec" above (`border-destructive` on the card, matching status-dot color next to the file name, no heavy shadows/neon, restrained status color, updates live as the user types).
 
 **Definition of Done:**
-- [ ] Given/when/then tests are written first and committed.
-- [ ] `ValidationMessage` renders the correct message for each validation state.
-- [ ] `FileNameDisplay`'s new `status` prop shape is implemented and existing FE-02E tests are updated to match without regressing the pending-analysis behavior.
-- [ ] Error-state styling matches the "Error State Styling Spec" (including the file-name status dot turning `bg-destructive`), updating in real time as the user types.
-- [ ] Message is exposed via an accessible, announced region (e.g. `aria-live`).
-- [ ] Commit made before moving to Subtask 3.
+- [x] Given/when/then tests are written first and committed.
+- [x] `ValidationMessage` renders the correct message for each validation state.
+- [x] `FileNameDisplay`'s new `status` prop shape is implemented and existing FE-02E tests are updated to match without regressing the pending-analysis behavior.
+- [x] Error-state styling matches the "Error State Styling Spec" (including the file-name status dot turning `bg-destructive`), updating in real time as the user types.
+- [x] Message is exposed via an accessible, announced region (e.g. `aria-live`).
+- [x] Commit made before moving to Subtask 3.
 
 ### Subtask 3 — Integration with disabled/enabled Analyze action
 
