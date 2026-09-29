@@ -1,14 +1,21 @@
 import { FileCode2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export type FileNameStatus = "pending" | "error";
+
 export interface FileNameDisplayProps {
     fileName: string;
     className?: string;
-    /** Shows a pending-analysis indicator next to the file name. Hide this once the snippet has been analyzed. */
-    showStatusDot?: boolean;
+    /**
+     * Controls the small status dot next to the file name: `"pending"`
+     * renders it in the brand color (analysis not yet run), `"error"`
+     * renders it in the destructive color (invalid input). Omit to hide the
+     * dot entirely (e.g. once the snippet has been analyzed).
+     */
+    status?: FileNameStatus;
 }
 
-export function FileNameDisplay({ fileName, className, showStatusDot = true }: FileNameDisplayProps) {
+export function FileNameDisplay({ fileName, className, status }: FileNameDisplayProps) {
     return (
         <div
             data-testid="file-name-display"
@@ -19,11 +26,14 @@ export function FileNameDisplay({ fileName, className, showStatusDot = true }: F
             <span className="truncate font-mono text-xs font-medium tracking-[0.02em] text-text-muted">
                 {fileName}
             </span>
-            {showStatusDot && (
+            {status && (
                 <span
                     aria-hidden="true"
                     data-testid="file-name-status-dot"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                    className={cn(
+                        "h-1.5 w-1.5 shrink-0 rounded-full",
+                        status === "error" ? "bg-destructive" : "bg-brand"
+                    )}
                 />
             )}
         </div>

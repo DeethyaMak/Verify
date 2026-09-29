@@ -1,10 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CodeEditor, type CursorPosition } from "@/components/code-snippet-input/code-editor";
 import { CodeInputHeader } from "@/components/code-snippet-input/code-input-header";
 import { EditorStatusBar } from "@/components/code-snippet-input/editor-status-bar";
+import { ValidationMessage } from "@/components/code-snippet-input/validation-message";
 import { formatCode } from "@/lib/formatting";
 import { detectIndentSpaces } from "@/lib/indentation";
 import { defaultLanguage, getDefaultFileName, type SupportedLanguage } from "@/lib/languages";
+import { cn } from "@/lib/utils";
+import { validateCodeInput, type CodeInputValidationResult } from "@/lib/validation";
 
 export interface CodeSnippetInputProps {
     value?: string;
@@ -15,6 +18,13 @@ export interface CodeSnippetInputProps {
     maxHeight?: number | string;
     /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
+    /**
+     * Called whenever the computed validation result changes, so a
+     * parent-rendered "Analyze Code" action (e.g. FE-04D's
+     * StartAnalysisButton) can be disabled/enabled without duplicating
+     * validation logic.
+     */
+    onValidationChange?: (result: CodeInputValidationResult) => void;
 }
 
 function countLines(value: string) {
@@ -36,6 +46,7 @@ export function CodeSnippetInput({
     fileName,
     maxHeight,
     isAnalyzed,
+    onValidationChange,
 }: CodeSnippetInputProps) {
     const [internalValue, setInternalValue] = useState("");
     const [internalLanguage, setInternalLanguage] = useState<SupportedLanguage>(defaultLanguage);
@@ -51,6 +62,15 @@ export function CodeSnippetInput({
     const resolvedFileName = fileName ?? getDefaultFileName(language);
     const isBlank = value.trim().length === 0;
     const spaces = useMemo(() => detectIndentSpaces(value), [value]);
+    const validation = useMemo(() => validateCodeInput(value, language), [value, language]);
+
+    useEffect(() => {
+        onValidationChange?.(validation);
+        // `onValidationChange` is intentionally excluded: notifications should fire
+        // only when the computed validation result changes, not on every parent
+        // re-render that passes a new callback identity.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [validation]);
 
     const handleChange = (newValue: string) => {
         if (!isControlled) {
@@ -89,7 +109,10 @@ export function CodeSnippetInput({
     return (
         <div
             data-testid="code-snippet-input"
-            className="overflow-hidden rounded-[12px] border border-line"
+            className={cn(
+                "overflow-hidden rounded-[12px] border",
+                validation.isValid ? "border-line" : "border-destructive"
+            )}
         >
             <CodeInputHeader
                 fileName={resolvedFileName}
@@ -99,6 +122,7 @@ export function CodeSnippetInput({
                 isFormatting={isFormatting}
                 formatDisabled={isBlank || isFormatting}
                 isAnalyzed={isAnalyzed}
+                hasError={!validation.isValid}
             />
             <CodeEditor
                 value={value}
@@ -120,6 +144,7 @@ export function CodeSnippetInput({
                 lineCount={countLines(value)}
                 spaces={spaces}
             />
+            <ValidationMessage message={validation.message} />
         </div>
     );
 }
