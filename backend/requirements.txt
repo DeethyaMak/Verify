@@ -3,3 +3,7 @@ uvicorn[standard]
 openai
 instructor
 python-dotenv
+tree-sitter
+tree-sitter-python
+tree-sitter-typescript
+tree-sitter-javascript

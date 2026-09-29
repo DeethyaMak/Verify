@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-import ast
-
+import tree_sitter_python as tspython
 from pydantic import BaseModel
+from tree_sitter import Language, Node, Parser
+
+_LANGUAGE = Language(tspython.language())
 
 
 class FunctionInfo(BaseModel):
@@ -30,63 +32,112 @@ class AstSummary(BaseModel):
 
 
 def parse(source: str) -> AstSummary:
-    tree = ast.parse(source)
-    total_lines = len(source.splitlines())
+    parser = Parser(_LANGUAGE)
+    tree = parser.parse(source.encode())
+    root = tree.root_node
 
     functions = [
         _function_info(node)
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        for node in root.children
+        if node.type == "function_definition"
     ]
     classes = [
         _class_info(node)
-        for node in tree.body
-        if isinstance(node, ast.ClassDef)
+        for node in root.children
+        if node.type == "class_definition"
     ]
-    return AstSummary(total_lines=total_lines, functions=functions, classes=classes)
+    return AstSummary(
+        total_lines=len(source.splitlines()),
+        functions=functions,
+        classes=classes,
+    )
 
 
-def _function_info(node: ast.FunctionDef | ast.AsyncFunctionDef) -> FunctionInfo:
+def _function_info(node: Node) -> FunctionInfo:
+    name_node = node.child_by_field_name("name")
+    params_node = node.child_by_field_name("parameters")
+    body_node = node.child_by_field_name("body")
+
     return FunctionInfo(
-        name=node.name,
-        line_start=node.lineno,
-        line_end=node.end_lineno or node.lineno,
-        arg_count=len(node.args.args),
-        has_docstring=ast.get_docstring(node) is not None,
+        name=name_node.text.decode() if name_node else "<anonymous>",
+        line_start=node.start_point[0] + 1,
+        line_end=node.end_point[0] + 1,
+        arg_count=_count_params(params_node),
+        has_docstring=_has_docstring(body_node),
         complexity=_cyclomatic_complexity(node),
         max_nesting_depth=_max_nesting_depth(node),
     )
 
 
-def _class_info(node: ast.ClassDef) -> ClassInfo:
+def _class_info(node: Node) -> ClassInfo:
+    name_node = node.child_by_field_name("name")
+    body_node = node.child_by_field_name("body")
+
     methods = [
-        _function_info(item)
-        for item in node.body
-        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+        _function_info(child)
+        for child in (body_node.children if body_node else [])
+        if child.type == "function_definition"
     ]
     return ClassInfo(
-        name=node.name,
-        line_start=node.lineno,
-        line_end=node.end_lineno or node.lineno,
-        has_docstring=ast.get_docstring(node) is not None,
+        name=name_node.text.decode() if name_node else "<anonymous>",
+        line_start=node.start_point[0] + 1,
+        line_end=node.end_point[0] + 1,
+        has_docstring=_has_docstring(body_node),
         methods=methods,
     )
 
 
-_DECISION_NODES = (
-    ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler,
-    ast.With, ast.AsyncWith, ast.BoolOp, ast.IfExp, ast.comprehension,
-)
+_PARAM_TYPES = {
+    "identifier", "typed_parameter", "default_parameter",
+    "typed_default_parameter", "list_splat_pattern", "dictionary_splat_pattern",
+}
 
 
-def _cyclomatic_complexity(node: ast.AST) -> int:
-    return 1 + sum(1 for n in ast.walk(node) if isinstance(n, _DECISION_NODES))
+def _count_params(params_node: Node | None) -> int:
+    if params_node is None:
+        return 0
+    return sum(1 for c in params_node.children if c.type in _PARAM_TYPES)
 
 
-def _max_nesting_depth(node: ast.AST, depth: int = 0) -> int:
-    compound = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try)
+def _has_docstring(body_node: Node | None) -> bool:
+    if body_node is None or not body_node.children:
+        return False
+    first = body_node.children[0]
+    return (
+        first.type == "expression_statement"
+        and bool(first.children)
+        and first.children[0].type == "string"
+    )
+
+
+_DECISION_TYPES = {
+    "if_statement", "for_statement", "while_statement", "except_clause",
+    "with_statement", "boolean_operator", "conditional_expression",
+    "list_comprehension", "set_comprehension", "dictionary_comprehension",
+    "generator_expression",
+}
+
+
+def _cyclomatic_complexity(node: Node) -> int:
+    count = 1
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if current.type in _DECISION_TYPES:
+            count += 1
+        stack.extend(current.children)
+    return count
+
+
+_COMPOUND_TYPES = {
+    "if_statement", "for_statement", "while_statement",
+    "with_statement", "try_statement",
+}
+
+
+def _max_nesting_depth(node: Node, depth: int = 0) -> int:
     deepest = depth
-    for child in ast.iter_child_nodes(node):
-        child_depth = depth + 1 if isinstance(child, compound) else depth
+    for child in node.children:
+        child_depth = depth + 1 if child.type in _COMPOUND_TYPES else depth
         deepest = max(deepest, _max_nesting_depth(child, child_depth))
     return deepest

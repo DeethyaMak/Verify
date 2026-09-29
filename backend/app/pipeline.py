@@ -1,12 +1,13 @@
-from app.analysis.ast_parser import AstSummary, parse
+from app.analysis.ast_parser import AstSummary
+from app.analysis.registry import parse
 from app.config import MODEL_NAME
 from app.llm.client import get_client
 from app.llm.prompts import SYSTEM_PROMPT, build_review_prompt
 from app.llm.schemas import ReviewResult
 
 
-def review_code(source: str) -> ReviewResult:
-    ast_summary = parse(source)
+def review_code(source: str, language: str) -> ReviewResult:
+    ast_summary = parse(source, language)
     prompt = build_review_prompt(source, _format_ast_summary(ast_summary))
 
     return get_client().chat.completions.create(
