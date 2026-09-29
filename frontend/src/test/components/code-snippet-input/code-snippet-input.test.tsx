@@ -121,3 +121,53 @@ describe("CodeSnippetInput language selection", () => {
         expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("data-language", "java");
     });
 });
+
+describe("CodeSnippetInput file name and formatting controls", () => {
+    it("given a snippet with no uploaded source, when rendered, then the header shows a language-derived default file name", () => {
+        render(<CodeSnippetInput value="print('hi')" onChange={jest.fn()} />);
+
+        expect(screen.getByText("snippet.ts")).toBeInTheDocument();
+    });
+
+    it("given a source name is available, when rendered, then the header uses that file name instead of the default", () => {
+        render(
+            <CodeSnippetInput
+                value="print('hi')"
+                onChange={jest.fn()}
+                fileName="main.py"
+                language="python"
+            />
+        );
+
+        expect(screen.getByText("main.py")).toBeInTheDocument();
+        expect(screen.queryByText("snippet.py")).not.toBeInTheDocument();
+    });
+
+    it("given a non-empty snippet, when the format button is clicked, then it formats the code and preserves the selected language", async () => {
+        const user = userEvent.setup();
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="function test(){return 1}" onChange={handleChange} />);
+
+        await user.click(screen.getByRole("button", { name: /format code/i }));
+
+        expect(handleChange).toHaveBeenCalledWith("function test() {\n  return 1;\n}\n");
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("typescript");
+    });
+
+    it("given an empty snippet, when the format button is rendered, then it is disabled", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        expect(screen.getByRole("button", { name: /format code/i })).toBeDisabled();
+    });
+
+    it("given format code fails, when the action runs, then the original content remains and an error is shown", async () => {
+        const user = userEvent.setup();
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="const x = ;" onChange={handleChange} />);
+
+        await user.click(screen.getByRole("button", { name: /format code/i }));
+
+        expect(handleChange).not.toHaveBeenCalled();
+        expect(screen.getByText(/formatting failed/i)).toBeInTheDocument();
+    });
+});

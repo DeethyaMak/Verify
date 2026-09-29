@@ -34,6 +34,17 @@ export const LANGUAGE_OPTIONS = [
 
 export const defaultLanguage: SupportedLanguage = "typescript";
 
+export function getDefaultFileName(language: SupportedLanguage): string {
+    const defaultNames: Record<SupportedLanguage, string> = {
+        typescript: "snippet.ts",
+        javascript: "snippet.js",
+        python: "snippet.py",
+        java: "Snippet.java",
+    };
+
+    return defaultNames[language];
+}
+
 const SUPPORTED_LANGUAGE_VALUES: ReadonlySet<string> = new Set(
     LANGUAGE_OPTIONS.map((option) => option.value)
 );
