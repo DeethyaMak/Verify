@@ -46,4 +46,3 @@ const SUPPORTED_LANGUAGE_VALUES: ReadonlySet<string> = new Set(
 export function isSupportedLanguage(value: string): value is SupportedLanguage {
     return SUPPORTED_LANGUAGE_VALUES.has(value);
 }
-

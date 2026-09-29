@@ -55,8 +55,14 @@ export function CodeSnippetInput({
     };
 
     return (
-        <div data-testid="code-snippet-input">
-            <div data-testid="code-snippet-toolbar" className="mb-2 flex items-center justify-end">
+        <div
+            data-testid="code-snippet-input"
+            className="overflow-hidden rounded-[12px] border border-line"
+        >
+            <div
+                data-testid="code-snippet-toolbar"
+                className="flex items-center justify-end border-b border-line bg-surface-raised px-3 py-2"
+            >
                 <LanguageSelector value={language} onChange={handleLanguageChange} />
             </div>
             <CodeEditor

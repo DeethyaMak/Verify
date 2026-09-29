@@ -19,7 +19,7 @@ export function EditorStatusBar({
     return (
         <div
             data-testid="editor-status-bar"
-            className="flex items-center justify-between rounded-b-[12px] border-t border-line bg-surface-raised px-3 py-1.5 font-mono text-[10px] text-subtle"
+            className="flex items-center justify-between border-t border-line bg-surface-raised px-3 py-1.5 font-mono text-[10px] text-subtle"
         >
             <span>
                 Ln {cursor.line}, Col {cursor.column}

@@ -70,7 +70,7 @@ export function CodeEditor({
     return (
         <div
             data-testid="code-editor-container"
-            className="relative rounded-[12px] border border-line bg-surface-raised"
+            className="relative bg-surface-raised"
             style={{ height: maxHeight, maxHeight, overflow: "auto" }}
         >
             {isEmpty && (
