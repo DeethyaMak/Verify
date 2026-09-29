@@ -18,6 +18,13 @@ export interface CodeSnippetInputProps {
     maxHeight?: number | string;
     /** Locks the entire input (editor, language selector, format action) as unavailable. Takes priority over every other visual state. */
     disabled?: boolean;
+    /**
+     * Indicates content is being loaded/restored (e.g. an existing snippet or
+     * externally supplied code), independent of the FE-02E format-in-progress
+     * (`isFormatting`) state. Not intended for the Analyze Code submission
+     * flow, which is page-level state owned outside this component.
+     */
+    loading?: boolean;
     /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
     /**
@@ -48,6 +55,7 @@ export function CodeSnippetInput({
     fileName,
     maxHeight,
     disabled,
+    loading,
     isAnalyzed,
     onValidationChange,
 }: CodeSnippetInputProps) {
@@ -69,15 +77,18 @@ export function CodeSnippetInput({
 
     /**
      * Resolved interaction state, in priority order (FE-02D): Disabled >
-     * Loading > Error > Focused > Populated > Default. Only "disabled" and
-     * "error"/"default" are wired so far; loading/focused/populated land in
-     * later subtasks.
+     * Loading > Error > Focused > Populated > Default. Focused/populated
+     * land in later subtasks.
      */
-    const visualState: "disabled" | "error" | "default" = disabled
+    const visualState: "disabled" | "loading" | "error" | "default" = disabled
         ? "disabled"
-        : !validation.isValid
-            ? "error"
-            : "default";
+        : loading
+            ? "loading"
+            : !validation.isValid
+                ? "error"
+                : "default";
+    const controlsDisabled = disabled || loading;
+    const isReadOnly = disabled || loading;
 
     useEffect(() => {
         onValidationChange?.(validation);
@@ -129,9 +140,11 @@ export function CodeSnippetInput({
                 "overflow-hidden rounded-[12px] border transition-colors",
                 visualState === "disabled"
                     ? "border-line opacity-50 cursor-not-allowed"
-                    : visualState === "error"
-                        ? "border-destructive"
-                        : "border-line"
+                    : visualState === "loading"
+                        ? "border-line cursor-wait"
+                        : visualState === "error"
+                            ? "border-destructive"
+                            : "border-line"
             )}
         >
             <CodeInputHeader
@@ -141,7 +154,7 @@ export function CodeSnippetInput({
                 onFormat={handleFormat}
                 isFormatting={isFormatting}
                 formatDisabled={isBlank || isFormatting}
-                controlsDisabled={disabled}
+                controlsDisabled={controlsDisabled}
                 isAnalyzed={isAnalyzed}
                 hasError={!validation.isValid}
             />
@@ -151,7 +164,8 @@ export function CodeSnippetInput({
                 onCursorChange={setCursor}
                 language={language}
                 maxHeight={maxHeight}
-                readOnly={disabled}
+                readOnly={isReadOnly}
+                loading={loading}
             />
             {formatError ? (
                 <div
