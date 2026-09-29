@@ -17,5 +17,5 @@ module.exports = {
             },
         ],
     },
-    testMatch: ["<rootDir>/src/**/*.test.{ts,tsx}"],
+    testMatch: ["<rootDir>/src/test/**/*.test.{ts,tsx}"],
 };
