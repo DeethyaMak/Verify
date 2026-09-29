@@ -91,19 +91,23 @@ export function CodeSnippetInput({
      */
     const effectiveErrorMessage = error ?? (validation.isValid ? null : validation.message);
     const hasError = Boolean(effectiveErrorMessage);
+    /** Populated is defined as meaningful non-whitespace content; whitespace-only input is treated as empty. */
+    const isPopulated = value.trim().length > 0;
 
     /**
      * Resolved interaction state, in priority order (FE-02D): Disabled >
-     * Loading > Error > Focused > Populated > Default. Focused/populated
-     * land in later subtasks.
+     * Loading > Error > Focused > Populated > Default. Focused lands in a
+     * later subtask.
      */
-    const visualState: "disabled" | "loading" | "error" | "default" = disabled
+    const visualState: "disabled" | "loading" | "error" | "populated" | "default" = disabled
         ? "disabled"
         : loading
             ? "loading"
             : hasError
                 ? "error"
-                : "default";
+                : isPopulated
+                    ? "populated"
+                    : "default";
     const controlsDisabled = disabled || loading;
     const isReadOnly = disabled || loading;
 
