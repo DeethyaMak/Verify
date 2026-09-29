@@ -38,7 +38,7 @@ export function LanguageSelector({ value, onChange, disabled, className }: Langu
                         onChange(nextValue);
                     }
                 }}
-                className="appearance-none rounded-full border border-line bg-surface-raised py-1 pl-3 pr-7 font-mono text-xs font-medium text-brand-cool outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="h-8 appearance-none rounded-md border border-line bg-surface-raised pl-3 pr-7 font-mono text-xs font-medium text-brand-cool outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
                 {LANGUAGE_OPTIONS.map((option) => (
                     <LanguageOption key={option.value} option={option} />
@@ -46,7 +46,7 @@ export function LanguageSelector({ value, onChange, disabled, className }: Langu
             </select>
             <ChevronDown
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-subtle"
+                className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle"
             />
         </div>
     );
