@@ -462,3 +462,39 @@ describe("CodeSnippetInput focused state", () => {
         expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "error");
     });
 });
+
+describe("CodeSnippetInput state priority and integration", () => {
+    it("given disabled is true and the code is empty (which would otherwise be an error), when rendered, then the container's data-state is disabled, not error", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given loading is true and an external error is present, when rendered, then the container's data-state is loading, not error", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading error="Failed to load snippet." />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "loading");
+    });
+
+    it("given valid populated code with no error, when the editor is focused, then focused still takes priority over populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the component is disabled, when tabbing through controls, then the language selector and format button are removed from the tab order", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveAttribute("disabled");
+        expect(screen.getByRole("button", { name: /format code/i })).toHaveAttribute("disabled");
+    });
+
+    it("given the component is in its default interactive state, when tabbing, then the language selector and format button remain keyboard-reachable", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).not.toBeDisabled();
+        expect(screen.getByRole("button", { name: /format code/i })).not.toBeDisabled();
+    });
+});
