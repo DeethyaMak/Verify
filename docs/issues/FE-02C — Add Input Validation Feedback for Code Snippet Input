@@ -88,10 +88,10 @@ This ticket must follow the authoritative `verify-code-snippet-ui` design skill 
 - Implement `validateCodeInput()` to satisfy the tests.
 
 **Definition of Done:**
-- [ ] Tests for all validation states are written first and committed as a failing (red) pass.
-- [ ] `validateCodeInput()` is implemented as a pure, framework-agnostic helper.
-- [ ] Helper correctly handles empty, whitespace-only, and missing-language cases.
-- [ ] Commit made before moving to Subtask 2.
+- [x] Tests for all validation states are written first and committed as a failing (red) pass.
+- [x] `validateCodeInput()` is implemented as a pure, framework-agnostic helper.
+- [x] Helper correctly handles empty, whitespace-only, and missing-language cases.
+- [x] Commit made before moving to Subtask 2.
 
 ### Subtask 2 — `ValidationMessage` (and `CodeInputError` if needed)
 
