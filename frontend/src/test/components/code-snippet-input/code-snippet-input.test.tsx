@@ -288,3 +288,42 @@ describe("CodeSnippetInput validation", () => {
         expect(screen.queryByTestId("file-name-status-dot")).not.toBeInTheDocument();
     });
 });
+
+/**
+ * TDD tests for interaction states (FE-02D). Written before implementation —
+ * expected to fail (red) until CodeSnippetInput supports `disabled`,
+ * `loading`, `error`, and Monaco-driven `focused` state, with a
+ * `data-state` attribute reflecting the resolved priority order:
+ * Disabled > Loading > Error > Focused > Populated > Default.
+ */
+describe("CodeSnippetInput disabled state", () => {
+    it("given no disabled prop, when rendered with valid code, then the container's data-state is not disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given disabled is true, when rendered, then the container's data-state is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given disabled is true, when rendered, then the language selector is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toBeDisabled();
+    });
+
+    it("given disabled is true, when rendered, then the format code button is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("button", { name: /format code/i })).toBeDisabled();
+    });
+
+    it("given disabled is true, when rendered, then the underlying editor is read-only", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
+    });
+});
