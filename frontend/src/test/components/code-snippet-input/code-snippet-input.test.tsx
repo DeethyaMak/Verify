@@ -425,3 +425,40 @@ describe("CodeSnippetInput populated state", () => {
         expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
     });
 });
+
+describe("CodeSnippetInput focused state", () => {
+    it("given valid code, when the Monaco editor gains focus, then the container's data-state is focused", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the Monaco editor is focused, when it loses focus, then the container's data-state reverts to populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        fireEvent.focus(editor);
+        fireEvent.blur(editor);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "populated");
+    });
+
+    it("given the Monaco editor is focused, when the language selector is interacted with, then the focused state is not triggered by that interaction alone", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "python");
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the Monaco editor is focused, when the input also has an error, then error takes priority over focused", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "error");
+    });
+});
