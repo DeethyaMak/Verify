@@ -399,3 +399,29 @@ describe("CodeSnippetInput error state", () => {
         expect(screen.getByTestId("validation-message")).toHaveTextContent("Failed to load snippet.");
     });
 });
+
+describe("CodeSnippetInput populated state", () => {
+    it("given valid non-empty code, when rendered, then the container's data-state is populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "populated");
+    });
+
+    it("given no code, when rendered, then the container's data-state is not populated (the empty-code validation error takes precedence)", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+
+    it("given whitespace-only code, when rendered, then the container's data-state is not populated (the empty-code validation error takes precedence)", () => {
+        render(<CodeSnippetInput value={"   \n  "} onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+
+    it("given whitespace-only code and a suppressed internal error (external error explicitly cleared has no effect on emptiness), when rendered, then it is still not treated as populated", () => {
+        render(<CodeSnippetInput value={"   \n  "} onChange={jest.fn()} error={null} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+});
