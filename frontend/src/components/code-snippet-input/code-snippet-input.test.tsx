@@ -1,0 +1,73 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { CodeSnippetInput } from "@/components/code-snippet-input/code-snippet-input";
+
+/**
+ * TDD tests for CodeSnippetInput (FE-02A, subtask 4).
+ * Composes CodeEditor + EditorStatusBar into the reusable, self-contained
+ * top-level input surface. Written before implementation — expected to
+ * fail (red) until code-snippet-input.tsx exists.
+ */
+describe("CodeSnippetInput", () => {
+    it("given the component with no parent state, when rendered standalone, then it renders without errors and without a backend connection", () => {
+        render(<CodeSnippetInput />);
+
+        expect(screen.getByTestId("code-editor-container")).toBeInTheDocument();
+        expect(screen.getByTestId("editor-status-bar")).toBeInTheDocument();
+    });
+
+    it("given no value, when rendered, then the status bar shows Ln 1, Col 1 and 0 lines", () => {
+        render(<CodeSnippetInput />);
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Ln 1, Col 1");
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("0 lines");
+    });
+
+    it("given an initial value prop, when rendered, then the editor displays that value", () => {
+        render(<CodeSnippetInput value="print('hi')" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveValue("print('hi')");
+        expect(screen.queryByTestId("editor-placeholder")).not.toBeInTheDocument();
+    });
+
+    it("given an initial multiline value prop, when rendered, then the status bar line count matches the number of lines", () => {
+        render(<CodeSnippetInput value={"line1\nline2\nline3"} onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("3 lines");
+    });
+
+    it("given a user edits the code, when the value changes, then the onChange prop is called with the updated code string", async () => {
+        const handleChange = jest.fn();
+        const user = userEvent.setup();
+        render(<CodeSnippetInput value="" onChange={handleChange} />);
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        await user.type(editor, "x");
+
+        expect(handleChange).toHaveBeenCalledWith("x");
+    });
+
+    it("given the component is rendered outside the analysis page, when mounted, then it functions independently with no analysis-page dependencies", () => {
+        expect(() => render(<CodeSnippetInput />)).not.toThrow();
+    });
+
+    it("given the user moves the caret, when the cursor position changes, then the status bar updates to reflect Ln/Col", () => {
+        render(<CodeSnippetInput value={"if True:\n    pass"} onChange={jest.fn()} />);
+
+        const editor = screen.getByTestId("monaco-editor-mock") as HTMLTextAreaElement;
+        editor.setSelectionRange(13, 13);
+        fireEvent.select(editor);
+
+        expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Ln 2, Col 5");
+    });
+
+    it("given uncontrolled usage with no value/onChange props, when the user types, then the editor updates its own internal value", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput />);
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        await user.type(editor, "y");
+
+        expect(editor).toHaveValue("y");
+    });
+});
