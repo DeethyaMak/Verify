@@ -25,6 +25,13 @@ export interface CodeSnippetInputProps {
      * flow, which is page-level state owned outside this component.
      */
     loading?: boolean;
+    /**
+     * Externally supplied error (e.g. a load failure), shown alongside or in
+     * place of internal validation errors. Takes precedence over the
+     * internal validation message when both are present. Never mutates or
+     * clears the current code value.
+     */
+    error?: string | null;
     /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
     /**
@@ -56,6 +63,7 @@ export function CodeSnippetInput({
     maxHeight,
     disabled,
     loading,
+    error,
     isAnalyzed,
     onValidationChange,
 }: CodeSnippetInputProps) {
@@ -76,6 +84,15 @@ export function CodeSnippetInput({
     const validation = useMemo(() => validateCodeInput(value, language), [value, language]);
 
     /**
+     * Effective error message, combining the externally supplied `error`
+     * prop with internal validation: the external error takes precedence
+     * when present, since it typically reflects a more specific/urgent
+     * failure (e.g. a load failure) than generic input validation.
+     */
+    const effectiveErrorMessage = error ?? (validation.isValid ? null : validation.message);
+    const hasError = Boolean(effectiveErrorMessage);
+
+    /**
      * Resolved interaction state, in priority order (FE-02D): Disabled >
      * Loading > Error > Focused > Populated > Default. Focused/populated
      * land in later subtasks.
@@ -84,7 +101,7 @@ export function CodeSnippetInput({
         ? "disabled"
         : loading
             ? "loading"
-            : !validation.isValid
+            : hasError
                 ? "error"
                 : "default";
     const controlsDisabled = disabled || loading;
@@ -156,7 +173,7 @@ export function CodeSnippetInput({
                 formatDisabled={isBlank || isFormatting}
                 controlsDisabled={controlsDisabled}
                 isAnalyzed={isAnalyzed}
-                hasError={!validation.isValid}
+                hasError={hasError}
             />
             <CodeEditor
                 value={value}
@@ -180,7 +197,7 @@ export function CodeSnippetInput({
                 lineCount={countLines(value)}
                 spaces={spaces}
             />
-            <ValidationMessage message={validation.message} />
+            <ValidationMessage message={effectiveErrorMessage} />
         </div>
     );
 }
