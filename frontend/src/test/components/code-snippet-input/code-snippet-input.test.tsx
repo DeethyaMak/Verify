@@ -227,7 +227,7 @@ describe("CodeSnippetInput validation", () => {
     });
 
     it("given whitespace-only code, when rendered, then the inline validation message is still shown", () => {
-        render(<CodeSnippetInput value="   \n  " onChange={jest.fn()} />);
+        render(<CodeSnippetInput value={"   \n  "} onChange={jest.fn()} />);
 
         expect(screen.getByTestId("validation-message")).toHaveTextContent(
             "Paste code before starting an analysis."

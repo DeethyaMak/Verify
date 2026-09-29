@@ -4,7 +4,7 @@
 **Priority:** High
 **Estimate:** 3-5 days
 **Branch:** `feature/FE-02C`
-**Status:** Draft
+**Status:** Implemented — all subtasks complete, tests passing, build succeeds
 
 ## Workflow
 
@@ -126,12 +126,12 @@ This ticket must follow the authoritative `verify-code-snippet-ui` design skill 
 - Ensure whitespace-only snippets and missing language selection both correctly report an invalid result.
 
 **Definition of Done:**
-- [ ] Given/when/then integration tests are written first and committed.
-- [ ] `CodeSnippetInput` exposes validation state via `onValidationChange` so a future "Analyze Code" action can be disabled when invalid and enabled when valid.
-- [ ] Inline validation messages appear/disappear correctly as input changes, in real time.
-- [ ] File-name status dot reflects `"error"` vs `"pending"` correctly and is hidden when `isAnalyzed`.
-- [ ] Tests pass and build succeeds.
-- [ ] Commit made before considering the ticket complete.
+- [x] Given/when/then integration tests are written first and committed.
+- [x] `CodeSnippetInput` exposes validation state via `onValidationChange` so a future "Analyze Code" action can be disabled when invalid and enabled when valid.
+- [x] Inline validation messages appear/disappear correctly as input changes, in real time.
+- [x] File-name status dot reflects `"error"` vs `"pending"` correctly and is hidden when `isAnalyzed`.
+- [x] Tests pass and build succeeds.
+- [x] Commit made before considering the ticket complete.
 
 ## TDD Test Plan (Given / When / Then)
 
@@ -156,15 +156,15 @@ This ticket must follow the authoritative `verify-code-snippet-ui` design skill 
 
 ## Acceptance Criteria
 
-- [ ] Tests written before implementation for all validation states.
-- [ ] Empty code cannot be submitted.
-- [ ] Language must be selected before submission is allowed.
-- [ ] Inline validation messages are displayed via `ValidationMessage`.
-- [ ] Disabled/enabled state for the analysis action is driven by validation.
-- [ ] Whitespace-only snippets are handled and treated as invalid.
-- [ ] Error state styling is defined and consistent with the skill's design tokens, and the status dot next to the file name turns the same error hue when invalid.
-- [ ] `validateCodeInput()` is reusable and imported (not duplicated) by FE-04.
-- [ ] All tests pass; `npm run build` succeeds.
+- [x] Tests written before implementation for all validation states.
+- [x] Empty code cannot be submitted (reported invalid via `onValidationChange`; no submit action exists in this repo yet — see Subtask 3 scope clarification).
+- [x] Language must be selected before submission is allowed (validated, though `CodeSnippetInput` always defaults a language today; the check exists for FE-04C reuse).
+- [x] Inline validation messages are displayed via `ValidationMessage`.
+- [x] Disabled/enabled state for the analysis action is driven by validation (via `onValidationChange`, for the future FE-04D action).
+- [x] Whitespace-only snippets are handled and treated as invalid.
+- [x] Error state styling is defined and consistent with the skill's design tokens, and the status dot next to the file name turns the same error hue when invalid.
+- [x] `validateCodeInput()` is reusable and imported (not duplicated) by FE-04.
+- [x] All tests pass; `npm run build` succeeds.
 
 ## Definition of Done
 
