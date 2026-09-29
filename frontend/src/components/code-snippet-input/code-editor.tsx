@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { defaultLanguage } from "@/lib/languages";
 import Editor, { type Monaco } from "@monaco-editor/react";
 
@@ -6,10 +7,11 @@ export interface CursorPosition {
     column: number;
 }
 
-interface MonacoEditorInstance {
+/** Minimal structural subset of Monaco's real `editor.IStandaloneCodeEditor` that this component relies on. */
+interface MonacoCodeEditor {
     onDidChangeCursorPosition: (
         listener: (event: { position: { lineNumber: number; column: number } }) => void
-    ) => void;
+    ) => { dispose: () => void };
 }
 
 export interface CodeEditorProps {
@@ -50,9 +52,14 @@ export function CodeEditor({
     maxHeight = 400,
 }: CodeEditorProps) {
     const isEmpty = value.length === 0;
+    const cursorSubscriptionRef = useRef<{ dispose(): void } | null>(null);
 
-    const handleMount = (editor: unknown) => {
-        (editor as MonacoEditorInstance).onDidChangeCursorPosition((event) => {
+    useEffect(() => {
+        return () => cursorSubscriptionRef.current?.dispose();
+    }, []);
+
+    const handleMount = (editor: MonacoCodeEditor) => {
+        cursorSubscriptionRef.current = editor.onDidChangeCursorPosition((event) => {
             onCursorChange?.({
                 line: event.position.lineNumber,
                 column: event.position.column,
@@ -69,6 +76,7 @@ export function CodeEditor({
             {isEmpty && (
                 <div
                     data-testid="editor-placeholder"
+                    aria-hidden="true"
                     className="pointer-events-none absolute inset-0 whitespace-pre-wrap p-3 font-mono text-sm text-muted-foreground"
                 >
                     {EMPTY_PLACEHOLDER}

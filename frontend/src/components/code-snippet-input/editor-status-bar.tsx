@@ -24,9 +24,12 @@ export function EditorStatusBar({
             <span>
                 Ln {cursor.line}, Col {cursor.column}
             </span>
-            <span>
-                Spaces: {spaces} &nbsp;&nbsp; {encoding} &nbsp;&nbsp; {lineCount}{" "}
-                {lineCount === 1 ? "line" : "lines"}
+            <span className="flex items-center gap-x-4">
+                <span>Spaces: {spaces}</span>
+                <span>{encoding}</span>
+                <span>
+                    {lineCount} {lineCount === 1 ? "line" : "lines"}
+                </span>
             </span>
         </div>
     );
