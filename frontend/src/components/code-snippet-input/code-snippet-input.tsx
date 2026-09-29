@@ -66,6 +66,9 @@ export function CodeSnippetInput({
 
     useEffect(() => {
         onValidationChange?.(validation);
+        // `onValidationChange` is intentionally excluded: notifications should fire
+        // only when the computed validation result changes, not on every parent
+        // re-render that passes a new callback identity.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [validation]);
 

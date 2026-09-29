@@ -39,4 +39,3 @@ export function FileNameDisplay({ fileName, className, status }: FileNameDisplay
         </div>
     );
 }
-
