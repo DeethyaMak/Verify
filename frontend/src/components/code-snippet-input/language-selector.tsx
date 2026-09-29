@@ -38,7 +38,7 @@ export function LanguageSelector({ value, onChange, disabled, className }: Langu
                         onChange(nextValue);
                     }
                 }}
-                className="appearance-none rounded-full border border-line bg-surface-raised py-1 pl-3 pr-7 font-mono text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="appearance-none rounded-full border border-line bg-surface-raised py-1 pl-3 pr-7 font-mono text-xs font-medium text-brand-cool outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
                 {LANGUAGE_OPTIONS.map((option) => (
                     <LanguageOption key={option.value} option={option} />
