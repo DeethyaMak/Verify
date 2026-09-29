@@ -1,0 +1,157 @@
+# FE-02B — Add Language Selector to Code Snippet Input
+
+**Type:** Feature
+**Priority:** High
+**Estimate:** 3-5 days
+**Branch:** `feature/FE-02B`
+**Status:** Draft
+
+## Workflow
+
+Work on this ticket proceeds one subtask at a time. After each subtask (test harness setup, each red/failing-test pass, and each green/implementation pass), stop, `git add` + `git commit` with a message describing exactly what was done, then pause for review before starting the next subtask.
+
+## User Story
+
+As a Verify user, I want to specify the language of my code so that Verify can run the correct analyzers.
+
+## Background
+
+The code snippet input is currently implemented as a standalone editor surface, but it does not yet allow the user to declare which language the snippet is written in. The frontend should be able to pass a selected language alongside snippet content for later analysis workflows without coupling the selector to the analyzer implementation.
+
+This ticket must follow the authoritative `verify-code-snippet-ui` design skill in [.github/skills/SKILL.md](.github/skills/SKILL.md) — including its `LanguageSelector`/`SupportedLanguage` spec, `EditorToolbar` placement, and design tokens — and must match the language-selector placement and styling shown in the reference design [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) (the `TypeScript` dropdown in the editor toolbar).
+
+## Scope
+
+- Add a reusable language selector to the code snippet input experience.
+- Define a shared `SupportedLanguage` type/enum for allowed values.
+- Expose the selected language to the parent component via props or callback.
+- Keep the selector independent of analyzer logic and backend behavior.
+- Cover behavior with tests written first.
+- Frontend-only: no backend implementation, endpoints, or server-side changes are part of this ticket.
+
+## Out of Scope
+
+- Analyzer execution logic.
+- Language detection or auto-detection.
+- Syntax validation or linting.
+- File upload integration.
+- Any backend work — no API endpoints, server-side language handling, or backend analyzer wiring should be implemented. This component must work standalone with no backend dependency.
+
+## Technical Approach
+
+- Use a small reusable component structure:
+  - `LanguageSelector`
+  - `LanguageOption`
+  - shared `SupportedLanguage` type/enum
+- Initial supported languages:
+  - Python
+  - Java
+  - JavaScript
+  - TypeScript
+- Use a controlled component pattern for the selected language in the parent model.
+- Prevent arbitrary unsupported values via a constrained type and validation.
+- Keep the selector as a UI concern only; do not bind it to the analysis engine.
+- **Reference the authoritative spec:** the `SupportedLanguage` union and `LANGUAGE_OPTIONS` list (value/label/extension for `typescript`, `javascript`, `python`, `java`) are already defined verbatim in [.github/skills/SKILL.md](.github/skills/SKILL.md) under `LanguageSelector` — reuse `frontend/src/lib/languages.ts` rather than redefining these.
+- **Match the reference design:** [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) shows the language selector as a compact dropdown (e.g. `TypeScript ⌄`) on the right side of the editor toolbar, next to the format-code action — placement and styling should match this pixel-for-pixel per the skill's `EditorToolbar` guidance.
+
+## Components to Create
+
+| Component | Responsibility |
+|---|---|
+| `LanguageSelector` | Displays the available language choices and emits the selected language |
+| `LanguageOption` | Presents a single supported language option |
+| `SupportedLanguage` | Shared union/enum of valid language values |
+
+## TDD Subtasks
+
+### Subtask 1 — Shared language type and initial fixtures
+
+**Goal:** Define the supported-language contract and first failing tests.
+
+**Tasks:**
+- Define the shared language type/enum with the initial values:
+  - `python`
+  - `java`
+  - `javascript`
+  - `typescript`
+- Add a test that rejects unsupported values via TypeScript typing or runtime guard behavior.
+- Define initial language fixtures used by selector tests.
+
+**Definition of Done:**
+- [ ] Type/enum is defined and shared across the frontend.
+- [ ] Unsupported values are excluded by contract or validation.
+- [ ] Initial failing selector tests are in place.
+
+### Subtask 2 — `LanguageSelector` UI
+
+**Goal:** Implement a test-driven language chooser for the snippet experience.
+
+**Definition of Done:**
+- [ ] Given/when/then tests are written first and committed.
+- [ ] `LanguageSelector` renders the supported language list.
+- [ ] The selected language is exposed to the parent component.
+- [ ] The component is usable in the snippet input experience without analyzer coupling.
+
+### Subtask 3 — Integration with `CodeSnippetInput`
+
+**Goal:** Wire the selector into the snippet input surface while keeping the UI reusable.
+
+**Definition of Done:**
+- [ ] Selector is incorporated into the snippet UI.
+- [ ] Language choice is exposed alongside snippet content.
+- [ ] Component remains independent from analyzer implementation.
+- [ ] Tests pass and build succeeds.
+
+## TDD Test Plan (Given / When / Then)
+
+### `LanguageSelector`
+
+- **Given** the component is rendered **When** it mounts **Then** it shows the supported languages: Python, Java, JavaScript, TypeScript.
+- **Given** a value is selected **When** the user changes the selection **Then** the parent callback receives that language value.
+- **Given** an unsupported language value **When** it is passed in **Then** the component should ignore or guard against it.
+- **Given** the selector is used in a snippet input **When** the value changes **Then** it remains independent of analysis implementation.
+
+### `SupportedLanguage`
+
+- **Given** the shared type/enum **When** used in code **Then** only the approved values are allowed.
+- **Given** a non-supported value **When** it is passed **Then** TypeScript or runtime validation prevents it.
+
+## Acceptance Criteria
+
+- [ ] Tests written before implementation.
+- [ ] `LanguageSelector` and `LanguageOption` components exist.
+- [ ] Shared `SupportedLanguage` type/enum defined and reused.
+- [ ] Supported languages include: Python, Java, JavaScript, TypeScript.
+- [ ] Language selection is exposed to parent component/state.
+- [ ] Unsupported arbitrary values are prevented.
+- [ ] Selector remains independent of analyzer implementation.
+- [ ] Component works in code snippet experience without backend dependency.
+- [ ] All tests pass; `npm run build` succeeds.
+
+## Definition of Done
+
+- All acceptance criteria met.
+- Tests green and CI/local pass.
+- Code reviewed and merged into the correct feature branch.
+- No console errors in standalone rendering.
+- No backend code, endpoints, or server-side changes were introduced.
+
+## Dependencies
+
+- None (frontend-only, no backend required).
+
+## Example Payload
+
+Plain text
+{
+  sourceType: "snippet",
+  language: "python",
+  code: "..."
+}
+
+## Notes
+
+- The selector should not decide how the code is analyzed; it only identifies the language.
+- The data contract should remain simple and reusable for future analyzer integration.
+- The design should remain lightweight and self-contained, consistent with the rest of the frontend UI work.
+- The authoritative source of truth for scope, component contracts, and visuals is [.github/skills/SKILL.md](.github/skills/SKILL.md) (the "verify-code-snippet-ui" design skill) and the reference image [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) — consult both before implementing or reviewing any subtask.

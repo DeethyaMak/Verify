@@ -33,3 +33,16 @@ export const LANGUAGE_OPTIONS = [
 }>;
 
 export const defaultLanguage: SupportedLanguage = "typescript";
+
+const SUPPORTED_LANGUAGE_VALUES: ReadonlySet<string> = new Set(
+    LANGUAGE_OPTIONS.map((option) => option.value)
+);
+
+/**
+ * Runtime guard that narrows an arbitrary string (e.g. from a native
+ * `<select>` change event) to `SupportedLanguage`, rejecting any value not
+ * present in `LANGUAGE_OPTIONS`.
+ */
+export function isSupportedLanguage(value: string): value is SupportedLanguage {
+    return SUPPORTED_LANGUAGE_VALUES.has(value);
+}

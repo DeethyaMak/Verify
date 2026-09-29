@@ -71,3 +71,53 @@ describe("CodeSnippetInput", () => {
         expect(editor).toHaveValue("y");
     });
 });
+
+/**
+ * TDD tests for LanguageSelector integration (FE-02B, subtask 3). Written
+ * before implementation — expected to fail (red) until CodeSnippetInput
+ * renders a LanguageSelector and wires it to the editor language.
+ */
+describe("CodeSnippetInput language selection", () => {
+    it("given the component renders, when mounted, then a language selector is shown with the default language selected", () => {
+        render(<CodeSnippetInput />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("typescript");
+    });
+
+    it("given a controlled language and onLanguageChange callback, when the user selects a different language, then the parent callback receives that language", async () => {
+        const user = userEvent.setup();
+        const handleLanguageChange = jest.fn();
+        render(<CodeSnippetInput language="python" onLanguageChange={handleLanguageChange} />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+
+        expect(handleLanguageChange).toHaveBeenCalledWith("java");
+    });
+
+    it("given uncontrolled language usage, when the user selects a language, then the selector reflects the new selection", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("java");
+    });
+
+    it("given an existing snippet value, when the language is changed, then the snippet code is preserved", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput value="print('hi')" onChange={jest.fn()} />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "python");
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveValue("print('hi')");
+    });
+
+    it("given a language is selected, when the editor renders, then the selected language is passed through to the code editor", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("data-language", "java");
+    });
+});

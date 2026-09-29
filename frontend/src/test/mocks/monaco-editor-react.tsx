@@ -35,6 +35,7 @@ function computeCursorPosition(text: string, caretIndex: number) {
 export default function Editor({
     value,
     defaultValue,
+    language,
     onChange,
     onMount,
 }: MockEditorProps) {
@@ -59,6 +60,7 @@ export default function Editor({
     return (
         <textarea
             data-testid="monaco-editor-mock"
+            data-language={language}
             aria-label="code editor"
             value={value}
             defaultValue={defaultValue}
