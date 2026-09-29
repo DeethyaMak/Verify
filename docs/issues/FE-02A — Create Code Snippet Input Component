@@ -1,0 +1,188 @@
+# FE-02A — Create Code Snippet Input Component
+
+**Type:** Feature
+**Priority:** High
+**Estimate:** 1 week
+**Branch:** `feature/FE-02A`
+**Status:** Implementation complete — pending review/merge
+
+## Workflow
+
+Work on this ticket proceeds one subtask at a time. After each subtask (test harness setup, each red/failing-test pass, and each green/implementation pass), stop, `git add` + `git commit` with a message describing exactly what was done, then pause for review before starting the next subtask.
+
+## User Story
+
+
+As a Verify user, I want to paste code directly into the application so that I can analyze a code snippet without uploading a file.
+
+## Background
+
+Verify currently has no way to input a code snippet directly in the UI. This ticket introduces a self-contained input surface that will later feed the analysis pipeline. It must work standalone, with no backend dependency, so it can be built and tested in isolation.
+
+## Scope
+
+- Build the input UI and its supporting sub-components.
+- Cover behavior with tests written before implementation (TDD).
+- Expose the snippet value via props/callback for a parent to consume later.
+
+## Out of Scope
+
+- Wiring to the analysis page or backend.
+- Language detection / syntax validation logic.
+- File upload support.
+
+## Technical Approach
+
+- **Editor:** Monaco Editor (`@monaco-editor/react`, already installed).
+- **Testing:** Jest + React Testing Library.
+  - Setup subtask required: install `jest`, `ts-jest` or `babel-jest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, and jest config for the Vite/TS project. Mock `@monaco-editor/react` in tests (Monaco does not render in JSDOM).
+- **Styling:** Tailwind + existing shadcn/ui primitives (`cn()` from `src/lib/utils.ts`), restyled to the dark `verifyTheme` palette and component specs defined in [.github/skills/SKILL.md](.github/skills/SKILL.md) (the authoritative "verify-code-snippet-ui" design skill) and matched pixel-for-pixel against [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png).
+- **State:** Controlled component pattern — value and onChange passed via props, with optional internal uncontrolled fallback for standalone rendering.
+
+> **Design pivot (see `.github/skills/SKILL.md` and the reference PNG):** the footer under the editor is a Monaco-style **`EditorStatusBar`**, not separate `LineCount`/`CharacterCount` components. It shows cursor position and line count only — **no raw character count**. The app also adopts dark `verifyTheme` tokens (canvas/surface/border/text/accent colors, Inter + JetBrains Mono fonts) applied via `frontend/src/index.css`. This ticket (FE-02A) covers `CodeEditor` and `EditorStatusBar`; the skill's broader scope (`CodeSnippetPage`, `CodeEditorCard`, `EditorToolbar`, `EditorFileName`, `LanguageSelector`, `FormatCodeButton`) is tracked separately and out of scope here.
+
+## Components to Create
+
+| Component | Responsibility |
+|---|---|
+| `CodeSnippetInput` | Top-level container composing editor + status bar, manages/forwards code value |
+| `CodeEditor` | Wraps Monaco Editor, preserves indentation/line breaks, handles large paste input, reports cursor position via `onCursorChange` |
+| `EditorStatusBar` | Bottom status row matching the design: `Ln {line}, Col {column}` and `Spaces: {n}   UTF-8   {lineCount} lines` |
+
+## TDD Subtasks
+
+### Subtask 1 — Test harness and initial snippet fixture
+
+**Goal:** Set up the frontend test environment to support TDD, and define the initial snippet curriculum used by the component.
+
+**Tasks:**
+- Install and configure Jest + React Testing Library in the frontend.
+- Add a `jsdom` test environment and config for Vite/TypeScript.
+- Add a simple Monaco Editor mock for tests.
+- Create the base placeholder/example snippet fixture: `print("Hello, World!")` for each language the app can audit.
+- Confirm the first failing tests reflect the expected behavior before implementing the component.
+- Define the empty-state placeholder behavior and max-height/scroll UX as part of the first TDD pass.
+
+**Definition of Done:**
+- [x] Jest + RTL runs locally in the frontend.
+- [x] A basic editor mock is in place so component tests can render the editor in JSDOM.
+- [x] The example snippet fixture is defined for every supported language.
+
+### Subtask 2 — `CodeEditor`
+
+**Goal:** Implement the Monaco-wrapping editor with placeholder text, whitespace/paste fidelity, and max-height scroll behavior.
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red), committed.
+- [x] `CodeEditor` implemented to pass all tests (green), committed.
+
+### Subtask 3 — Design pivot: dark theme, `EditorStatusBar`, cursor tracking
+
+**Goal:** Reconcile the implementation with `.github/skills/SKILL.md` and `docs/issues/Code Snippet.png`: apply dark `verifyTheme` tokens, add cursor-position tracking to `CodeEditor`, and implement `EditorStatusBar` in place of `CodeInputFooter`/`LineCount`/`CharacterCount`.
+
+**Tasks:**
+- Add Inter + JetBrains Mono fonts (`frontend/index.html`).
+- Rewrite `frontend/src/index.css` with `verifyTheme` dark tokens (canvas, sidebar, surface, border, text, accent, success) mapped onto Tailwind/shadcn semantic slots.
+- Extend the Monaco test mock to fake `editor.onDidChangeCursorPosition` so tests can exercise cursor tracking without a real Monaco instance.
+- Add `onCursorChange?: (position: { line, column }) => void` to `CodeEditor`, wired via Monaco's `onMount`/`onDidChangeCursorPosition`.
+- Restyle `CodeEditor`'s container to the dark surface/border tokens and 12px radius per `CodeEditorCard`.
+- Implement `EditorStatusBar` per the design: `Ln {line}, Col {column}` (left), `Spaces: {n}   UTF-8   {lineCount} lines` (right).
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red) for `EditorStatusBar` and `CodeEditor` cursor tracking, committed.
+- [x] Implementation passes all tests (green); `npm run build` succeeds, committed.
+
+### Subtask 4 — `CodeSnippetInput`
+
+**Goal:** Compose `CodeEditor` + `EditorStatusBar` into the reusable, self-contained top-level input surface, supporting both controlled (`value`/`onChange`) and uncontrolled usage.
+
+**Definition of Done:**
+- [x] Given/when/then tests written first (red), committed.
+- [x] `CodeSnippetInput` implemented to pass all tests (green); `npm run build` succeeds, committed.
+
+### Subtask 5 — Reconcile placeholder text and supported-language list with the skill
+
+**Goal:** Replace the ad hoc `exampleSnippets.ts` fixture (per-language "Hello, World!" snippets, `python` default) with the skill's actual spec: a single static empty-state placeholder and the authoritative `SupportedLanguage`/`LANGUAGE_OPTIONS`/`defaultLanguage` (`typescript`).
+
+**Tasks:**
+- Add `frontend/src/lib/languages.ts` exporting `SupportedLanguage`, `LANGUAGE_OPTIONS`, and `defaultLanguage` (`"typescript"`), verbatim from `.github/skills/SKILL.md`.
+- Replace `CodeEditor`'s per-language placeholder with the skill's static empty-state copy: `Paste a function or module to analyze…`.
+- Delete the now-redundant `frontend/src/fixtures/exampleSnippets.ts`.
+
+**Definition of Done:**
+- [x] Given/when/then tests updated first (red) to expect the static placeholder and the authoritative language list, committed.
+- [x] Implementation passes all tests (green); `npm run build` succeeds; fixture removed, committed.
+
+## TDD Test Plan (Given / When / Then)
+
+Write these tests first; implement components to make them pass.
+
+### `CodeEditor`
+
+- **Given** the component is rendered with an empty value **When** it mounts **Then** it displays the skill's static placeholder text `Paste a function or module to analyze…`.
+- **Given** a user types multiline code with indentation **When** the value changes **Then** the exact whitespace and line breaks are preserved in the emitted value.
+- **Given** a user pastes a large code snippet (e.g. 1000+ lines) **When** the paste event completes **Then** the full content is captured without truncation.
+- **Given** an `onChange` callback prop **When** the editor value changes **Then** the callback is called with the new code string.
+- **Given** the editor has a large amount of content **When** the content exceeds the max-height **Then** the editor area remains scrollable internally instead of expanding the container.
+- **Given** an `onCursorChange` callback prop **When** the caret moves **Then** the callback is called with the current `{ line, column }` (1-indexed, matching Monaco).
+
+### `EditorStatusBar`
+
+- **Given** a cursor position and line count **When** rendered **Then** it displays `Ln {line}, Col {column}` and `{lineCount} lines`.
+- **Given** default `spaces`/`encoding` props **When** rendered **Then** it displays `Spaces: 2` and `UTF-8`.
+- **Given** an empty editor (line count `0`) **When** rendered **Then** it displays `Ln 1, Col 1` and `0 lines`.
+- **Given** custom `spaces`/`encoding` props **When** rendered **Then** it displays the provided values instead of the defaults.
+
+### `CodeSnippetInput`
+
+- **Given** the component with no parent state **When** rendered standalone **Then** it renders without errors and without a backend connection.
+- **Given** an initial `value` prop **When** rendered **Then** the editor displays that value.
+- **Given** a user edits the code **When** the value changes **Then** the `onChange` prop is called with the updated code string.
+- **Given** the component is rendered outside the analysis page **When** mounted **Then** it functions independently with no analysis-page dependencies.
+
+## Acceptance Criteria
+
+- [x] Test framework (Jest + React Testing Library) installed and configured for the frontend.
+- [x] Component tests written first for all components listed above, following given/when/then.
+- [x] `CodeSnippetInput` reusable component created.
+- [x] Multiline code editor area implemented using Monaco.
+- [x] Indentation and line breaks preserved exactly as typed/pasted.
+- [x] Large pasted code snippets supported without truncation or performance issues.
+- [x] Placeholder text shown when empty: `Paste a function or module to analyze…` (per `.github/skills/SKILL.md`).
+- [x] Editor has a fixed max height with internal scroll for large content.
+- [x] Status bar displays `Ln {line}, Col {column}`, `Spaces: {n}`, `UTF-8`, and `{lineCount} lines`, matching `docs/issues/Code Snippet.png` — no raw character count.
+- [x] Dark `verifyTheme` tokens (colors + Inter/JetBrains Mono fonts) applied per `.github/skills/SKILL.md`.
+- [x] Code value exposed via props/callback (`value` / `onChange`).
+- [x] Component renders independently of the analysis page.
+- [x] No backend connection required or present.
+- [x] All tests pass; `npm run build` succeeds with no type errors.
+
+## Definition of Done
+
+- All acceptance criteria checked off.
+- Tests written before implementation, passing in CI/local run.
+- Code reviewed and merged into `feature/FE-02A` target branch.
+- No console errors/warnings when rendering the component standalone.
+
+## Dependencies
+
+- None (frontend-only, no backend required).
+
+## Open Questions / Decisions Needed
+
+- Resolved: empty `LineCount` should display `0`.
+- Resolved: placeholder text is the skill's static instructional copy, `Paste a function or module to analyze…` — not a per-language "Hello, World!" snippet (superseded; see subtask 5).
+- Resolved: editor has a fixed max height and internal vertical scroll for long input.
+- Resolved: the footer is `EditorStatusBar` (Ln/Col + Spaces/UTF-8/lines), matching the design exactly — no raw character count, reversing the earlier "both line and character count" decision.
+- Resolved: adopt `.github/skills/SKILL.md`'s component naming/scope going forward (`EditorStatusBar`, `CodeEditorCard`, etc.) rather than the originally invented names.
+- Resolved: apply `verifyTheme` dark tokens now rather than deferring theming to a later ticket.
+- Resolved: `frontend/src/fixtures/exampleSnippets.ts` (which included non-authoritative `cpp`/`go` entries) was redundant and has been deleted; `frontend/src/lib/languages.ts` is now the single source of truth for `SupportedLanguage`/`LANGUAGE_OPTIONS`/`defaultLanguage`, matching the skill exactly.
+
+## Notes
+
+- The component should be self-contained and reusable in other parts of the app.
+- It must handle pasted code snippets without requiring file upload.
+- The editor should preserve whitespace exactly as pasted.
+- Should remain readable and usable at scale for large snippets.
+- The design should match the reference in [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) and the authoritative spec in `.github/skills/SKILL.md` ("verify-code-snippet-ui").
+
