@@ -202,3 +202,89 @@ describe("CodeSnippetInput file name and formatting controls", () => {
         expect(screen.getByText(/formatting failed/i)).toBeInTheDocument();
     });
 });
+
+/**
+ * TDD tests for validation integration (FE-02C, subtask 3). Written before
+ * implementation — expected to fail (red) until CodeSnippetInput wires
+ * validateCodeInput() into an inline ValidationMessage, the file-name
+ * status dot, and an onValidationChange callback that a parent-rendered
+ * "Analyze Code" action (e.g. FE-04D's StartAnalysisButton) can use to
+ * drive its disabled/enabled state.
+ */
+describe("CodeSnippetInput validation", () => {
+    it("given empty code, when rendered, then the inline validation message asks the user to paste code", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent(
+            "Paste code before starting an analysis."
+        );
+    });
+
+    it("given empty code, when rendered, then the file name status dot uses the destructive color", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("file-name-status-dot")).toHaveClass("bg-destructive");
+    });
+
+    it("given whitespace-only code, when rendered, then the inline validation message is still shown", () => {
+        render(<CodeSnippetInput value="   \n  " onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent(
+            "Paste code before starting an analysis."
+        );
+    });
+
+    it("given non-empty code and a selected language, when rendered, then no validation message is shown", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.queryByTestId("validation-message")).not.toBeInTheDocument();
+    });
+
+    it("given non-empty code and a selected language, when rendered, then the file name status dot uses the pending (brand) color", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("file-name-status-dot")).toHaveClass("bg-brand");
+    });
+
+    it("given the user types code into an empty editor, when the value becomes non-empty, then the validation message updates in real time", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput />);
+
+        expect(screen.getByTestId("validation-message")).toBeInTheDocument();
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        await user.type(editor, "x");
+
+        expect(screen.queryByTestId("validation-message")).not.toBeInTheDocument();
+    });
+
+    it("given an onValidationChange callback, when rendered with empty code, then it is called with an invalid, empty-code result", () => {
+        const handleValidationChange = jest.fn();
+        render(<CodeSnippetInput value="" onChange={jest.fn()} onValidationChange={handleValidationChange} />);
+
+        expect(handleValidationChange).toHaveBeenCalledWith(
+            expect.objectContaining({ isValid: false, error: "empty" })
+        );
+    });
+
+    it("given an onValidationChange callback, when rendered with valid code, then it is called with a valid result", () => {
+        const handleValidationChange = jest.fn();
+        render(
+            <CodeSnippetInput
+                value="const x = 1;"
+                onChange={jest.fn()}
+                onValidationChange={handleValidationChange}
+            />
+        );
+
+        expect(handleValidationChange).toHaveBeenCalledWith(
+            expect.objectContaining({ isValid: true, error: null })
+        );
+    });
+
+    it("given the snippet has already been analyzed, when rendered with empty code, then the status dot is hidden regardless of the error state", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} isAnalyzed />);
+
+        expect(screen.queryByTestId("file-name-status-dot")).not.toBeInTheDocument();
+    });
+});
