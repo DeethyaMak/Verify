@@ -355,3 +355,47 @@ describe("CodeSnippetInput loading state", () => {
         expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
     });
 });
+
+describe("CodeSnippetInput error state", () => {
+    it("given an external error prop, when rendered with otherwise-valid code, then the container's data-state is error", () => {
+        render(
+            <CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error="Failed to load snippet." />
+        );
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "error");
+    });
+
+    it("given an external error prop, when rendered, then the external message is shown in the validation message", () => {
+        render(
+            <CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error="Failed to load snippet." />
+        );
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent("Failed to load snippet.");
+    });
+
+    it("given an external error prop, when the format button renders, then the original code value is left untouched", () => {
+        const handleChange = jest.fn();
+        render(
+            <CodeSnippetInput
+                value="const x = 1;"
+                onChange={handleChange}
+                error="Failed to load snippet."
+            />
+        );
+
+        expect(handleChange).not.toHaveBeenCalled();
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveValue("const x = 1;");
+    });
+
+    it("given no external error and valid non-empty code, when rendered, then no validation message is shown", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error={null} />);
+
+        expect(screen.queryByTestId("validation-message")).not.toBeInTheDocument();
+    });
+
+    it("given both an internal validation failure and an external error, when rendered, then the external error message takes precedence", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} error="Failed to load snippet." />);
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent("Failed to load snippet.");
+    });
+});
