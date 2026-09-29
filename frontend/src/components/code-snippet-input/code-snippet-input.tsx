@@ -72,6 +72,8 @@ export function CodeSnippetInput({
     const [isFormatting, setIsFormatting] = useState(false);
     const [formatError, setFormatError] = useState<string | null>(null);
     const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
+    /** Tracks focus of the Monaco editor widget itself, not the header controls. */
+    const [isEditorFocused, setIsEditorFocused] = useState(false);
 
     const isControlled = controlledValue !== undefined;
     const value = isControlled ? controlledValue : internalValue;
@@ -96,18 +98,19 @@ export function CodeSnippetInput({
 
     /**
      * Resolved interaction state, in priority order (FE-02D): Disabled >
-     * Loading > Error > Focused > Populated > Default. Focused lands in a
-     * later subtask.
+     * Loading > Error > Focused > Populated > Default.
      */
-    const visualState: "disabled" | "loading" | "error" | "populated" | "default" = disabled
+    const visualState: "disabled" | "loading" | "error" | "focused" | "populated" | "default" = disabled
         ? "disabled"
         : loading
             ? "loading"
             : hasError
                 ? "error"
-                : isPopulated
-                    ? "populated"
-                    : "default";
+                : isEditorFocused
+                    ? "focused"
+                    : isPopulated
+                        ? "populated"
+                        : "default";
     const controlsDisabled = disabled || loading;
     const isReadOnly = disabled || loading;
 
@@ -165,7 +168,9 @@ export function CodeSnippetInput({
                         ? "border-line cursor-wait"
                         : visualState === "error"
                             ? "border-destructive"
-                            : "border-line"
+                            : visualState === "focused"
+                                ? "border-brand ring-2 ring-ring/40"
+                                : "border-line"
             )}
         >
             <CodeInputHeader
@@ -187,6 +192,7 @@ export function CodeSnippetInput({
                 maxHeight={maxHeight}
                 readOnly={isReadOnly}
                 loading={loading}
+                onFocusChange={setIsEditorFocused}
             />
             {formatError ? (
                 <div
