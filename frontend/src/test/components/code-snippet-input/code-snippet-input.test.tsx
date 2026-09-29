@@ -327,3 +327,31 @@ describe("CodeSnippetInput disabled state", () => {
         expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
     });
 });
+
+describe("CodeSnippetInput loading state", () => {
+    it("given loading is true, when rendered, then the container's data-state is loading", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "loading");
+    });
+
+    it("given loading is true, when rendered, then the language selector and format button are disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /format code/i })).toBeDisabled();
+    });
+
+    it("given loading is true, when rendered, then the underlying editor is read-only and shows a loading indicator", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
+        expect(screen.getByTestId("editor-loading-indicator")).toBeInTheDocument();
+    });
+
+    it("given both disabled and loading are true, when rendered, then the container's data-state is disabled, not loading", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled loading />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+});
