@@ -1,0 +1,194 @@
+# FE-02C — Add Input Validation Feedback for Code Snippet Input
+
+**Type:** Feature
+**Priority:** High
+**Estimate:** 3-5 days
+**Branch:** `feature/FE-02C`
+**Status:** Draft
+
+## Workflow
+
+Work on this ticket proceeds one subtask at a time. Between each subtask (test harness setup, each red/failing-test pass, and each green/implementation pass), **stop and `git add` + `git commit` with a message describing exactly what was done before starting the next subtask.** Do not batch multiple subtasks into a single commit. Pause for review after each commit before continuing.
+
+Before starting any subtask, and before reviewing any subtask, consult:
+
+- The authoritative `verify-code-snippet-ui` design skill in [.github/skills/SKILL.md](.github/skills/SKILL.md).
+- The reference design image [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png).
+
+## User Story
+
+As a Verify user, I want clear feedback when my input is incomplete so that I know what needs to be fixed before running an analysis.
+
+## Background
+
+The code snippet input currently allows a user to type or paste code and choose a language, but it does not yet tell the user when their input is incomplete or invalid. Users need immediate, inline feedback when the snippet is empty, whitespace-only, or missing a language selection, and the "Analyze Code" action must reflect that invalid state by being disabled.
+
+This ticket must follow the authoritative `verify-code-snippet-ui` design skill in [.github/skills/SKILL.md](.github/skills/SKILL.md) — including its validation rules (`validateSnippet`), error-state guidance, and semantic design tokens — and must match the error/empty-state presentation implied by the reference design [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) (inline messaging near the editor/submission area, restrained status coloring, no heavy visual noise).
+
+## Scope
+
+- Add a reusable `validateCodeInput()` helper that determines whether the current snippet input is valid.
+- Add a `ValidationMessage` component to surface inline validation feedback.
+- Add a `CodeInputError` type/component only if a dedicated error-state abstraction is needed beyond `ValidationMessage`.
+- Wire validation into the disabled/enabled state of the "Analyze Code" action.
+- Cover all validation states with tests written first.
+- Frontend-only: no backend implementation, endpoints, or server-side changes are part of this ticket.
+
+## Out of Scope
+
+- Backend validation or API-side error handling.
+- Analyzer execution logic.
+- File upload validation (separate input method).
+- Any backend work — no API endpoints, server-side validation, or backend wiring should be implemented. This component must work standalone with no backend dependency.
+
+## Technical Approach
+
+- Implement `validateCodeInput()` as a small, pure, reusable helper (similar in spirit to the skill's `validateSnippet()`), extended to also account for language selection.
+- Return a discriminated result (e.g. `null`/no error vs. a specific error message or code) so consumers can render messaging and drive disabled state without duplicating logic.
+- Treat whitespace-only code as equivalent to empty code.
+- Require a selected language before the input is considered valid. Accept `language: SupportedLanguage | null | undefined` in the helper's signature so it stays reusable by FE-04 (which may not default the language), even though `CodeSnippetInput` today always initializes `language` to `defaultLanguage` and will not itself exercise the "missing language" branch.
+- Validate in real time as the user types (not only on blur/submit) — the error state (message, card border, status dot) should update immediately as `code`/`language` change.
+- Keep `validateCodeInput()` free of React/UI concerns so it can be imported and reused by FE-04C's `validateAnalysisRequest()` without pulling in component code. FE-04C ("Build Analysis Request State") defines the shared `SupportedLanguage`, `AnalysisSource`, and `AnalysisRequest` types plus `validateAnalysisRequest()`, which is expected to call into `validateCodeInput()` for the snippet source case rather than re-implementing snippet validation — keep the signature and return shape simple enough to compose into that larger validator.
+- `ValidationMessage` should be a small, presentational, reusable component (icon + message), using semantic tokens and restrained status coloring per the skill.
+- Disable the "Analyze Code" action whenever `validateCodeInput()` reports an error.
+- Do not couple validation logic to analyzer/backend behavior.
+
+### Error State Styling Spec
+
+- Placement: render `ValidationMessage` below the editor's border (above the status bar), or above the Analyze Code button in the setup column — errors surface near the editor/submission area per the skill, not as a popup or toast.
+- Error color token: reuse the existing `destructive` token already defined in [frontend/src/index.css](frontend/src/index.css) (`--destructive: #e5484d`, exposed as `bg-destructive`/`text-destructive`/`border-destructive`) rather than introducing a new color — do not invent a separate error/danger token.
+- Card border: when validation fails, switch `CodeEditorCard`'s `1px` border from the default border color to `border-destructive` — no added shadow or glow, consistent with using thin borders instead of strong shadows.
+- File name status dot: update [file-name-display.tsx](frontend/src/components/code-snippet-input/file-name-display.tsx)'s dot to support a new status shape, e.g. `status?: "pending" | "error"` (replacing the current boolean `showStatusDot`), so the dot renders `bg-brand` for `"pending"` and `bg-destructive` for `"error"`. Update `CodeInputHeader`'s `isAnalyzed` wiring and the existing FE-02E `file-name-display.test.tsx`/`code-input-header` tests to match the new prop shape.
+- No full-card fill: do not apply a red background wash to the card — only the border, status dot, and inline message change color, keeping the surface calm per the skill's tone.
+- Real-time feedback: the border/dot/message should update as the user types, not only after blur or a submit attempt.
+- Accessibility: wrap the message in an aria-live="polite" region so it's announced without being disruptive.
+
+## Components / Utilities to Create
+
+| Component / Utility | Responsibility |
+|---|---|
+| `validateCodeInput()` | Pure helper that inspects code + language and returns validation state/error |
+| `ValidationMessage` | Presentational component that renders an inline validation/error message |
+| `CodeInputError` | (If needed) dedicated error-state type/component, only if `ValidationMessage` alone is insufficient |
+
+## TDD Subtasks
+
+> Commit after completing each subtask below, before moving to the next one.
+
+### Subtask 1 — `validateCodeInput()` helper and failing tests
+
+**Goal:** Define the validation contract and first failing tests.
+
+**Tasks:**
+- Write tests first for:
+  - Empty code is invalid.
+  - Whitespace-only code is invalid.
+  - Missing/unselected language is invalid.
+  - Valid non-empty code with a selected language passes validation.
+- Implement `validateCodeInput()` to satisfy the tests.
+
+**Definition of Done:**
+- [ ] Tests for all validation states are written first and committed as a failing (red) pass.
+- [ ] `validateCodeInput()` is implemented as a pure, framework-agnostic helper.
+- [ ] Helper correctly handles empty, whitespace-only, and missing-language cases.
+- [ ] Commit made before moving to Subtask 2.
+
+### Subtask 2 — `ValidationMessage` (and `CodeInputError` if needed)
+
+**Goal:** Implement test-driven inline validation messaging.
+
+**Tasks:**
+- Write tests first for rendering behavior (message shown/hidden, correct text, accessible markup).
+- Implement `ValidationMessage` to render inline validation feedback using semantic design tokens (`destructive`) and restrained error styling.
+- Only introduce `CodeInputError` if `ValidationMessage` cannot cleanly represent the needed error states.
+- Update `file-name-display.tsx`'s dot prop from the current boolean `showStatusDot` to a `status?: "pending" | "error"` shape (`bg-brand` for `"pending"`, `bg-destructive` for `"error"`), and update `code-input-header.tsx`'s `isAnalyzed` wiring plus the existing FE-02E tests (`file-name-display.test.tsx`, any `code-input-header` tests) accordingly.
+- Define error-state styling per the "Error State Styling Spec" above (`border-destructive` on the card, matching status-dot color next to the file name, no heavy shadows/neon, restrained status color, updates live as the user types).
+
+**Definition of Done:**
+- [ ] Given/when/then tests are written first and committed.
+- [ ] `ValidationMessage` renders the correct message for each validation state.
+- [ ] `FileNameDisplay`'s new `status` prop shape is implemented and existing FE-02E tests are updated to match without regressing the pending-analysis behavior.
+- [ ] Error-state styling matches the "Error State Styling Spec" (including the file-name status dot turning `bg-destructive`), updating in real time as the user types.
+- [ ] Message is exposed via an accessible, announced region (e.g. `aria-live`).
+- [ ] Commit made before moving to Subtask 3.
+
+### Subtask 3 — Integration with disabled/enabled Analyze action
+
+**Goal:** Wire validation into the code snippet input surface and the "Analyze Code" action.
+
+**Tasks:**
+- Write tests first for the integration behavior (disabled/enabled transitions, inline message visibility).
+- Connect `validateCodeInput()` output to the "Analyze Code" action's disabled state.
+- Display the appropriate `ValidationMessage` near the editor or submission section per the skill's guidance.
+- Ensure whitespace-only snippets and missing language selection both correctly disable submission.
+
+**Definition of Done:**
+- [ ] Given/when/then integration tests are written first and committed.
+- [ ] "Analyze Code" action is disabled when validation fails and enabled when valid.
+- [ ] Inline validation messages appear/disappear correctly as input changes.
+- [ ] Tests pass and build succeeds.
+- [ ] Commit made before considering the ticket complete.
+
+## TDD Test Plan (Given / When / Then)
+
+### `validateCodeInput()`
+
+- **Given** empty code **When** validated **Then** it returns an error indicating code is required.
+- **Given** whitespace-only code **When** validated **Then** it is treated as invalid, same as empty code.
+- **Given** valid code but no language selected **When** validated **Then** it returns an error indicating a language must be selected.
+- **Given** valid non-empty code and a selected language **When** validated **Then** no error is returned.
+
+### `ValidationMessage`
+
+- **Given** no validation error **When** rendered **Then** no message is shown.
+- **Given** a validation error **When** rendered **Then** the corresponding message is displayed inline.
+- **Given** a validation error appears **When** rendered **Then** it is announced via an accessible live region.
+
+### Analyze action integration
+
+- **Given** empty or whitespace-only code **When** the user attempts to submit **Then** the "Analyze Code" action is disabled.
+- **Given** no language is selected **When** the user attempts to submit **Then** the "Analyze Code" action is disabled.
+- **Given** valid code and a selected language **When** the user views the action **Then** the "Analyze Code" action is enabled.
+
+## Acceptance Criteria
+
+- [ ] Tests written before implementation for all validation states.
+- [ ] Empty code cannot be submitted.
+- [ ] Language must be selected before submission is allowed.
+- [ ] Inline validation messages are displayed via `ValidationMessage`.
+- [ ] Disabled/enabled state for the analysis action is driven by validation.
+- [ ] Whitespace-only snippets are handled and treated as invalid.
+- [ ] Error state styling is defined and consistent with the skill's design tokens, and the status dot next to the file name turns the same error hue when invalid.
+- [ ] `validateCodeInput()` is reusable and imported (not duplicated) by FE-04.
+- [ ] All tests pass; `npm run build` succeeds.
+
+## Definition of Done
+
+- All acceptance criteria met.
+- A commit was made after each subtask, before starting the next one.
+- Tests green and CI/local pass.
+- Code reviewed and merged into the correct feature branch.
+- No console errors in standalone rendering.
+- No backend code, endpoints, or server-side changes were introduced.
+
+## Dependencies
+
+- None (frontend-only, no backend required).
+- `validateCodeInput()` must be structured so FE-04C's `validateAnalysisRequest()` can import and compose it (for the snippet `AnalysisSource`) without modification or duplication.
+
+## Example Payload
+
+Plain text
+{
+  sourceType: "snippet",
+  language: "typescript",
+  code: "   "
+}
+// validateCodeInput() should return an error for the above (whitespace-only code)
+
+## Notes
+
+- Validation should never mutate or discard the user's code — only report state.
+- Keep `validateCodeInput()` UI-agnostic so it can be reused by FE-04C's `validateAnalysisRequest()` without pulling in component/rendering code.
+- The design should remain lightweight and self-contained, consistent with the rest of the frontend UI work.
+- The authoritative source of truth for scope, component contracts, and visuals is [.github/skills/SKILL.md](.github/skills/SKILL.md) (the "verify-code-snippet-ui" design skill) and the reference image [docs/issues/Code Snippet.png](docs/issues/Code%20Snippet.png) — consult both before implementing or reviewing any subtask.
