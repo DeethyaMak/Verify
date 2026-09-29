@@ -27,15 +27,22 @@ describe("LanguageSelector", () => {
         expect(handleChange).toHaveBeenCalledWith("python");
     });
 
-    it("given an unsupported language value, when it is passed in via a change event, then the component ignores it and does not notify the parent", () => {
+    it("given a change event whose value does not match any rendered option, when it fires, then the component treats it as unsupported and does not notify the parent", () => {
         const handleChange = jest.fn();
         render(<LanguageSelector value="typescript" onChange={handleChange} />);
 
-        fireEvent.change(screen.getByRole("combobox", { name: /language/i }), {
-            target: { value: "cobol" },
-        });
+        const select = screen.getByRole("combobox", { name: /language/i });
+
+        // Per the HTML spec, a native <select>'s value resets to "" when set
+        // to something that matches no <option> — it can never actually
+        // deliver an arbitrary string like "cobol" through a change event.
+        // The guard rejects that reset "" value too, so onChange is never
+        // called and, since this is a controlled component, the select
+        // stays at its last valid controlled value.
+        fireEvent.change(select, { target: { value: "cobol" } });
 
         expect(handleChange).not.toHaveBeenCalled();
+        expect(select).toHaveValue("typescript");
     });
 
     it("given the selector is rendered, when inspected, then it reflects the currently selected language value", () => {
