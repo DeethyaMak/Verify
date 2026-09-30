@@ -116,6 +116,12 @@ describe("CodeEditor interaction states", () => {
         expect(screen.queryByTestId("editor-loading-indicator")).not.toBeInTheDocument();
     });
 
+    it("given loading is true, when rendered, then the loading indicator is announced to screen readers via role=status", () => {
+        render(<CodeEditor value="" onChange={jest.fn()} loading />);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    });
+
     it("given an onFocusChange prop, when the Monaco editor gains focus, then it is called with true", () => {
         const handleFocusChange = jest.fn();
         render(<CodeEditor value="" onChange={jest.fn()} onFocusChange={handleFocusChange} />);
