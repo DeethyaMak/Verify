@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CodeSnippetInput } from "@/components/code-snippet-input/code-snippet-input";
 
@@ -55,8 +55,10 @@ describe("CodeSnippetInput", () => {
         render(<CodeSnippetInput value={"if True:\n    pass"} onChange={jest.fn()} />);
 
         const editor = screen.getByTestId("monaco-editor-mock") as HTMLTextAreaElement;
-        editor.setSelectionRange(13, 13);
-        fireEvent.select(editor);
+        act(() => {
+            editor.setSelectionRange(13, 13);
+            fireEvent.select(editor);
+        });
 
         expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Ln 2, Col 5");
     });
