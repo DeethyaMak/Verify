@@ -14,7 +14,7 @@ export interface MockEditorProps {
     onChange?: (value: string | undefined) => void;
     onMount?: (editor: unknown, monaco: unknown) => void;
     height?: string | number;
-    options?: { readOnly?: boolean; [key: string]: unknown };
+    options?: { readOnly?: boolean;[key: string]: unknown };
     [key: string]: unknown;
 }
 
