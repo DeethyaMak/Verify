@@ -94,7 +94,7 @@ export function CodeSnippetInput({
     const effectiveErrorMessage = error ?? (validation.isValid ? null : validation.message);
     const hasError = Boolean(effectiveErrorMessage);
     /** Populated is defined as meaningful non-whitespace content; whitespace-only input is treated as empty. */
-    const isPopulated = value.trim().length > 0;
+    const isPopulated = !isBlank;
 
     /**
      * Resolved interaction state, in priority order (FE-02D): Disabled >
@@ -123,6 +123,10 @@ export function CodeSnippetInput({
     }, [validation]);
 
     const handleChange = (newValue: string) => {
+        if (disabled || loading) {
+            return;
+        }
+
         if (!isControlled) {
             setInternalValue(newValue);
         }
@@ -137,7 +141,7 @@ export function CodeSnippetInput({
     };
 
     const handleFormat = () => {
-        if (isBlank || isFormatting) {
+        if (disabled || loading || isBlank || isFormatting) {
             return;
         }
 
