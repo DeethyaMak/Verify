@@ -326,6 +326,15 @@ describe("CodeSnippetInput disabled state", () => {
 
         expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
     });
+
+    it("given disabled is true, when the editor's onChange fires directly (bypassing readOnly), then onChange is not invoked and the value is unchanged", () => {
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="const x = 1;" onChange={handleChange} disabled />);
+
+        fireEvent.change(screen.getByTestId("monaco-editor-mock"), { target: { value: "const x = 2;" } });
+
+        expect(handleChange).not.toHaveBeenCalled();
+    });
 });
 
 describe("CodeSnippetInput loading state", () => {
@@ -353,6 +362,15 @@ describe("CodeSnippetInput loading state", () => {
         render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled loading />);
 
         expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given loading is true, when the editor's onChange fires directly (bypassing readOnly), then onChange is not invoked and the value is unchanged", () => {
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="const x = 1;" onChange={handleChange} loading />);
+
+        fireEvent.change(screen.getByTestId("monaco-editor-mock"), { target: { value: "const x = 2;" } });
+
+        expect(handleChange).not.toHaveBeenCalled();
     });
 });
 
