@@ -100,7 +100,7 @@ export function CodeEditor({
             {loading ? (
                 <div
                     data-testid="editor-loading-indicator"
-                    aria-hidden="true"
+                    role="status"
                     className="pointer-events-none absolute inset-0 flex items-center gap-2 whitespace-pre-wrap p-3 font-mono text-sm text-muted-foreground"
                 >
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
