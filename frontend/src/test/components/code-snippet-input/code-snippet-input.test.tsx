@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CodeSnippetInput } from "@/components/code-snippet-input/code-snippet-input";
 
@@ -55,8 +55,10 @@ describe("CodeSnippetInput", () => {
         render(<CodeSnippetInput value={"if True:\n    pass"} onChange={jest.fn()} />);
 
         const editor = screen.getByTestId("monaco-editor-mock") as HTMLTextAreaElement;
-        editor.setSelectionRange(13, 13);
-        fireEvent.select(editor);
+        act(() => {
+            editor.setSelectionRange(13, 13);
+            fireEvent.select(editor);
+        });
 
         expect(screen.getByTestId("editor-status-bar")).toHaveTextContent("Ln 2, Col 5");
     });
@@ -286,5 +288,233 @@ describe("CodeSnippetInput validation", () => {
         render(<CodeSnippetInput value="" onChange={jest.fn()} isAnalyzed />);
 
         expect(screen.queryByTestId("file-name-status-dot")).not.toBeInTheDocument();
+    });
+});
+
+/**
+ * TDD tests for interaction states (FE-02D). Written before implementation —
+ * expected to fail (red) until CodeSnippetInput supports `disabled`,
+ * `loading`, `error`, and Monaco-driven `focused` state, with a
+ * `data-state` attribute reflecting the resolved priority order:
+ * Disabled > Loading > Error > Focused > Populated > Default.
+ */
+describe("CodeSnippetInput disabled state", () => {
+    it("given no disabled prop, when rendered with valid code, then the container's data-state is not disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given disabled is true, when rendered, then the container's data-state is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given disabled is true, when rendered, then the language selector is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toBeDisabled();
+    });
+
+    it("given disabled is true, when rendered, then the format code button is disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("button", { name: /format code/i })).toBeDisabled();
+    });
+
+    it("given disabled is true, when rendered, then the underlying editor is read-only", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
+    });
+
+    it("given disabled is true, when the editor's onChange fires directly (bypassing readOnly), then onChange is not invoked and the value is unchanged", () => {
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="const x = 1;" onChange={handleChange} disabled />);
+
+        fireEvent.change(screen.getByTestId("monaco-editor-mock"), { target: { value: "const x = 2;" } });
+
+        expect(handleChange).not.toHaveBeenCalled();
+    });
+});
+
+describe("CodeSnippetInput loading state", () => {
+    it("given loading is true, when rendered, then the container's data-state is loading", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "loading");
+    });
+
+    it("given loading is true, when rendered, then the language selector and format button are disabled", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /format code/i })).toBeDisabled();
+    });
+
+    it("given loading is true, when rendered, then the underlying editor is read-only and shows a loading indicator", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
+        expect(screen.getByTestId("editor-loading-indicator")).toBeInTheDocument();
+    });
+
+    it("given both disabled and loading are true, when rendered, then the container's data-state is disabled, not loading", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled loading />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given loading is true, when the editor's onChange fires directly (bypassing readOnly), then onChange is not invoked and the value is unchanged", () => {
+        const handleChange = jest.fn();
+        render(<CodeSnippetInput value="const x = 1;" onChange={handleChange} loading />);
+
+        fireEvent.change(screen.getByTestId("monaco-editor-mock"), { target: { value: "const x = 2;" } });
+
+        expect(handleChange).not.toHaveBeenCalled();
+    });
+});
+
+describe("CodeSnippetInput error state", () => {
+    it("given an external error prop, when rendered with otherwise-valid code, then the container's data-state is error", () => {
+        render(
+            <CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error="Failed to load snippet." />
+        );
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "error");
+    });
+
+    it("given an external error prop, when rendered, then the external message is shown in the validation message", () => {
+        render(
+            <CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error="Failed to load snippet." />
+        );
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent("Failed to load snippet.");
+    });
+
+    it("given an external error prop, when the format button renders, then the original code value is left untouched", () => {
+        const handleChange = jest.fn();
+        render(
+            <CodeSnippetInput
+                value="const x = 1;"
+                onChange={handleChange}
+                error="Failed to load snippet."
+            />
+        );
+
+        expect(handleChange).not.toHaveBeenCalled();
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveValue("const x = 1;");
+    });
+
+    it("given no external error and valid non-empty code, when rendered, then no validation message is shown", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} error={null} />);
+
+        expect(screen.queryByTestId("validation-message")).not.toBeInTheDocument();
+    });
+
+    it("given both an internal validation failure and an external error, when rendered, then the external error message takes precedence", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} error="Failed to load snippet." />);
+
+        expect(screen.getByTestId("validation-message")).toHaveTextContent("Failed to load snippet.");
+    });
+});
+
+describe("CodeSnippetInput populated state", () => {
+    it("given valid non-empty code, when rendered, then the container's data-state is populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "populated");
+    });
+
+    it("given no code, when rendered, then the container's data-state is not populated (the empty-code validation error takes precedence)", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+
+    it("given whitespace-only code, when rendered, then the container's data-state is not populated (the empty-code validation error takes precedence)", () => {
+        render(<CodeSnippetInput value={"   \n  "} onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+
+    it("given whitespace-only code and a suppressed internal error (external error explicitly cleared has no effect on emptiness), when rendered, then it is still not treated as populated", () => {
+        render(<CodeSnippetInput value={"   \n  "} onChange={jest.fn()} error={null} />);
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "populated");
+    });
+});
+
+describe("CodeSnippetInput focused state", () => {
+    it("given valid code, when the Monaco editor gains focus, then the container's data-state is focused", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the Monaco editor is focused, when it loses focus, then the container's data-state reverts to populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        fireEvent.focus(editor);
+        fireEvent.blur(editor);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "populated");
+    });
+
+    it("given the Monaco editor is focused, when the language selector is interacted with, then the focused state is not triggered by that interaction alone", async () => {
+        const user = userEvent.setup();
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "python");
+
+        expect(screen.getByTestId("code-snippet-input")).not.toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the Monaco editor is focused, when the input also has an error, then error takes priority over focused", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "error");
+    });
+});
+
+describe("CodeSnippetInput state priority and integration", () => {
+    it("given disabled is true and the code is empty (which would otherwise be an error), when rendered, then the container's data-state is disabled, not error", () => {
+        render(<CodeSnippetInput value="" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "disabled");
+    });
+
+    it("given loading is true and an external error is present, when rendered, then the container's data-state is loading, not error", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} loading error="Failed to load snippet." />);
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "loading");
+    });
+
+    it("given valid populated code with no error, when the editor is focused, then focused still takes priority over populated", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(screen.getByTestId("code-snippet-input")).toHaveAttribute("data-state", "focused");
+    });
+
+    it("given the component is disabled, when tabbing through controls, then the language selector and format button are removed from the tab order", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} disabled />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveAttribute("disabled");
+        expect(screen.getByRole("button", { name: /format code/i })).toHaveAttribute("disabled");
+    });
+
+    it("given the component is in its default interactive state, when tabbing, then the language selector and format button remain keyboard-reachable", () => {
+        render(<CodeSnippetInput value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByRole("combobox", { name: /language/i })).not.toBeDisabled();
+        expect(screen.getByRole("button", { name: /format code/i })).not.toBeDisabled();
     });
 });

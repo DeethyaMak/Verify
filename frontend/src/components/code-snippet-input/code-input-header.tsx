@@ -10,6 +10,8 @@ export interface CodeInputHeaderProps {
     onFormat: () => void;
     isFormatting?: boolean;
     formatDisabled?: boolean;
+    /** Disables the language selector and format action, e.g. for the disabled/loading interaction states. */
+    controlsDisabled?: boolean;
     /** Hides the file name's status dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
     /** Shows the file name's status dot in the destructive color when the current input is invalid. */
@@ -23,6 +25,7 @@ export function CodeInputHeader({
     onFormat,
     isFormatting,
     formatDisabled,
+    controlsDisabled,
     isAnalyzed,
     hasError,
 }: CodeInputHeaderProps) {
@@ -34,10 +37,10 @@ export function CodeInputHeader({
                 status={isAnalyzed ? undefined : hasError ? "error" : "pending"}
             />
             <div className="ml-auto flex items-center gap-2">
-                <LanguageSelector value={language} onChange={onLanguageChange} />
+                <LanguageSelector value={language} onChange={onLanguageChange} disabled={controlsDisabled} />
                 <FormatCodeButton
                     onClick={onFormat}
-                    disabled={formatDisabled}
+                    disabled={controlsDisabled || formatDisabled}
                     isLoading={isFormatting}
                 />
             </div>

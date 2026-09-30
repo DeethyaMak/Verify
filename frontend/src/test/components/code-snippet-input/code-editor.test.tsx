@@ -85,3 +85,60 @@ describe("CodeEditor", () => {
         expect(handleCursorChange).toHaveBeenCalledWith({ line: 2, column: 6 });
     });
 });
+
+/**
+ * TDD tests for CodeEditor interaction states (FE-02D subtask 1: disabled,
+ * subtask 2: loading, subtask 5: focused). Written before implementation.
+ */
+describe("CodeEditor interaction states", () => {
+    it("given readOnly is true, when rendered, then the underlying editor is read-only", () => {
+        render(<CodeEditor value="const x = 1;" onChange={jest.fn()} readOnly />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("readonly");
+    });
+
+    it("given readOnly is false or omitted, when rendered, then the underlying editor is editable", () => {
+        render(<CodeEditor value="const x = 1;" onChange={jest.fn()} />);
+
+        expect(screen.getByTestId("monaco-editor-mock")).not.toHaveAttribute("readonly");
+    });
+
+    it("given loading is true, when rendered, then a loading indicator is shown instead of the placeholder", () => {
+        render(<CodeEditor value="" onChange={jest.fn()} loading />);
+
+        expect(screen.getByTestId("editor-loading-indicator")).toBeInTheDocument();
+        expect(screen.queryByTestId("editor-placeholder")).not.toBeInTheDocument();
+    });
+
+    it("given loading is false or omitted and the value is empty, when rendered, then no loading indicator is shown", () => {
+        render(<CodeEditor value="" onChange={jest.fn()} />);
+
+        expect(screen.queryByTestId("editor-loading-indicator")).not.toBeInTheDocument();
+    });
+
+    it("given loading is true, when rendered, then the loading indicator is announced to screen readers via role=status", () => {
+        render(<CodeEditor value="" onChange={jest.fn()} loading />);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    });
+
+    it("given an onFocusChange prop, when the Monaco editor gains focus, then it is called with true", () => {
+        const handleFocusChange = jest.fn();
+        render(<CodeEditor value="" onChange={jest.fn()} onFocusChange={handleFocusChange} />);
+
+        fireEvent.focus(screen.getByTestId("monaco-editor-mock"));
+
+        expect(handleFocusChange).toHaveBeenCalledWith(true);
+    });
+
+    it("given an onFocusChange prop, when the Monaco editor loses focus, then it is called with false", () => {
+        const handleFocusChange = jest.fn();
+        render(<CodeEditor value="" onChange={jest.fn()} onFocusChange={handleFocusChange} />);
+
+        const editor = screen.getByTestId("monaco-editor-mock");
+        fireEvent.focus(editor);
+        fireEvent.blur(editor);
+
+        expect(handleFocusChange).toHaveBeenLastCalledWith(false);
+    });
+});

@@ -16,6 +16,22 @@ export interface CodeSnippetInputProps {
     onLanguageChange?: (language: SupportedLanguage) => void;
     fileName?: string;
     maxHeight?: number | string;
+    /** Locks the entire input (editor, language selector, format action) as unavailable. Takes priority over every other visual state. */
+    disabled?: boolean;
+    /**
+     * Indicates content is being loaded/restored (e.g. an existing snippet or
+     * externally supplied code), independent of the FE-02E format-in-progress
+     * (`isFormatting`) state. Not intended for the Analyze Code submission
+     * flow, which is page-level state owned outside this component.
+     */
+    loading?: boolean;
+    /**
+     * Externally supplied error (e.g. a load failure), shown alongside or in
+     * place of internal validation errors. Takes precedence over the
+     * internal validation message when both are present. Never mutates or
+     * clears the current code value.
+     */
+    error?: string | null;
     /** Hides the file name's pending-analysis dot once the snippet has been analyzed. */
     isAnalyzed?: boolean;
     /**
@@ -45,6 +61,9 @@ export function CodeSnippetInput({
     onLanguageChange,
     fileName,
     maxHeight,
+    disabled,
+    loading,
+    error,
     isAnalyzed,
     onValidationChange,
 }: CodeSnippetInputProps) {
@@ -53,6 +72,8 @@ export function CodeSnippetInput({
     const [isFormatting, setIsFormatting] = useState(false);
     const [formatError, setFormatError] = useState<string | null>(null);
     const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
+    /** Tracks focus of the Monaco editor widget itself, not the header controls. */
+    const [isEditorFocused, setIsEditorFocused] = useState(false);
 
     const isControlled = controlledValue !== undefined;
     const value = isControlled ? controlledValue : internalValue;
@@ -64,6 +85,35 @@ export function CodeSnippetInput({
     const spaces = useMemo(() => detectIndentSpaces(value), [value]);
     const validation = useMemo(() => validateCodeInput(value, language), [value, language]);
 
+    /**
+     * Effective error message, combining the externally supplied `error`
+     * prop with internal validation: the external error takes precedence
+     * when present, since it typically reflects a more specific/urgent
+     * failure (e.g. a load failure) than generic input validation.
+     */
+    const effectiveErrorMessage = error ?? (validation.isValid ? null : validation.message);
+    const hasError = Boolean(effectiveErrorMessage);
+    /** Populated is defined as meaningful non-whitespace content; whitespace-only input is treated as empty. */
+    const isPopulated = !isBlank;
+
+    /**
+     * Resolved interaction state, in priority order (FE-02D): Disabled >
+     * Loading > Error > Focused > Populated > Default.
+     */
+    const visualState: "disabled" | "loading" | "error" | "focused" | "populated" | "default" = disabled
+        ? "disabled"
+        : loading
+            ? "loading"
+            : hasError
+                ? "error"
+                : isEditorFocused
+                    ? "focused"
+                    : isPopulated
+                        ? "populated"
+                        : "default";
+    const controlsDisabled = disabled || loading;
+    const isReadOnly = disabled || loading;
+
     useEffect(() => {
         onValidationChange?.(validation);
         // `onValidationChange` is intentionally excluded: notifications should fire
@@ -73,6 +123,10 @@ export function CodeSnippetInput({
     }, [validation]);
 
     const handleChange = (newValue: string) => {
+        if (disabled || loading) {
+            return;
+        }
+
         if (!isControlled) {
             setInternalValue(newValue);
         }
@@ -87,7 +141,7 @@ export function CodeSnippetInput({
     };
 
     const handleFormat = () => {
-        if (isBlank || isFormatting) {
+        if (disabled || loading || isBlank || isFormatting) {
             return;
         }
 
@@ -109,9 +163,18 @@ export function CodeSnippetInput({
     return (
         <div
             data-testid="code-snippet-input"
+            data-state={visualState}
             className={cn(
-                "overflow-hidden rounded-[12px] border",
-                validation.isValid ? "border-line" : "border-destructive"
+                "overflow-hidden rounded-[12px] border transition-colors",
+                visualState === "disabled"
+                    ? "border-line opacity-50 cursor-not-allowed"
+                    : visualState === "loading"
+                        ? "border-line cursor-wait"
+                        : visualState === "error"
+                            ? "border-destructive"
+                            : visualState === "focused"
+                                ? "border-brand ring-2 ring-ring/40"
+                                : "border-line"
             )}
         >
             <CodeInputHeader
@@ -121,8 +184,9 @@ export function CodeSnippetInput({
                 onFormat={handleFormat}
                 isFormatting={isFormatting}
                 formatDisabled={isBlank || isFormatting}
+                controlsDisabled={controlsDisabled}
                 isAnalyzed={isAnalyzed}
-                hasError={!validation.isValid}
+                hasError={hasError}
             />
             <CodeEditor
                 value={value}
@@ -130,6 +194,9 @@ export function CodeSnippetInput({
                 onCursorChange={setCursor}
                 language={language}
                 maxHeight={maxHeight}
+                readOnly={isReadOnly}
+                loading={loading}
+                onFocusChange={setIsEditorFocused}
             />
             {formatError ? (
                 <div
@@ -144,7 +211,7 @@ export function CodeSnippetInput({
                 lineCount={countLines(value)}
                 spaces={spaces}
             />
-            <ValidationMessage message={validation.message} />
+            <ValidationMessage message={effectiveErrorMessage} />
         </div>
     );
 }
