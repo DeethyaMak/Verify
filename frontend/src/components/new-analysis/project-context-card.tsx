@@ -10,7 +10,7 @@ export function ProjectContextCard() {
             className="rounded-2xl border border-line bg-surface-raised p-5"
         >
             <div className="flex items-center justify-between">
-                <h2 className="text-base font-medium text-foreground">Project context</h2>
+                <h2 className="text-[17px] font-medium text-foreground">Project context</h2>
                 <span className="text-xs font-semibold uppercase tracking-wide text-subtle">
                     Optional
                 </span>

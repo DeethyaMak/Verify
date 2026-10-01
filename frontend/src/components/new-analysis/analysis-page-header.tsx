@@ -22,7 +22,7 @@ export function AnalysisPageHeader({ inputMethod = "upload" }: AnalysisPageHeade
 
     return (
         <header data-testid="analysis-page-header" className="flex flex-col gap-2">
-            <h1 className="font-sans text-[30px] font-medium leading-tight text-foreground">
+            <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
                 {title}
             </h1>
             <p className="font-sans text-sm font-normal text-subtle">{subtitle}</p>
