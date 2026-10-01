@@ -50,4 +50,27 @@ describe("NewAnalysisPage", () => {
         expect(screen.getByTestId("project-context-card")).toBeInTheDocument();
         expect(screen.getByTestId("analysis-ready-card")).toBeInTheDocument();
     });
+
+    it("given the user switches to Paste code, when the tab changes, then the header title/subtitle match the Code Snippet reference (docs/issues/Code Snippet.png)", async () => {
+        const user = userEvent.setup();
+        render(<NewAnalysisPage />);
+
+        expect(screen.getByRole("heading", { name: /start a new analysis/i })).toBeInTheDocument();
+
+        await user.click(screen.getByTestId("input-method-tab-snippet"));
+
+        expect(screen.getByRole("heading", { name: /analyze a code snippet/i })).toBeInTheDocument();
+        expect(screen.getByTestId("analysis-page-header")).toHaveTextContent(/paste a focused function or module/i);
+    });
+
+    it("given the user switches back to File upload, when the tab changes, then the header title/subtitle match the File Upload reference (docs/issues/File Upload.png)", async () => {
+        const user = userEvent.setup();
+        render(<NewAnalysisPage />);
+
+        await user.click(screen.getByTestId("input-method-tab-snippet"));
+        await user.click(screen.getByTestId("input-method-tab-upload"));
+
+        expect(screen.getByRole("heading", { name: /start a new analysis/i })).toBeInTheDocument();
+        expect(screen.getByTestId("analysis-page-header")).toHaveTextContent(/upload source files or paste a focused snippet/i);
+    });
 });

@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { AnalysisInputWorkspace } from "@/components/new-analysis/analysis-input-workspace";
 import { AnalysisPageHeader } from "@/components/new-analysis/analysis-page-header";
 import { AnalysisSidebar } from "@/components/new-analysis/analysis-sidebar";
+import { type AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
 
 /**
@@ -10,12 +12,21 @@ import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout
  * FE-04A Scope Clarifications), so it can later be embedded inside a
  * shared application shell and mounted at a route without internal
  * restructuring.
+ *
+ * Owns the active input method so AnalysisPageHeader's title/subtitle can
+ * match the selected tab (see docs/issues/File Upload.png and Code
+ * Snippet.png).
  */
 export function NewAnalysisPage() {
+    const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>("upload");
+
     return (
         <div data-testid="new-analysis-page" className="flex flex-col gap-6 px-6 py-8">
-            <AnalysisPageHeader />
-            <NewAnalysisLayout workspace={<AnalysisInputWorkspace />} sidebar={<AnalysisSidebar />} />
+            <AnalysisPageHeader inputMethod={inputMethod} />
+            <NewAnalysisLayout
+                workspace={<AnalysisInputWorkspace inputMethod={inputMethod} onInputMethodChange={setInputMethod} />}
+                sidebar={<AnalysisSidebar />}
+            />
         </div>
     );
 }

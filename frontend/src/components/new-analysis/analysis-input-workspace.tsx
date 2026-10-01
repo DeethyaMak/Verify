@@ -9,12 +9,28 @@ import { InputMethodTabs, type AnalysisInputMethod } from "@/components/new-anal
  * temporary FileUploadPanel placeholder (see FE-04A Scope Clarifications).
  * Defaults to File Upload on initial render.
  */
-export function AnalysisInputWorkspace() {
-    const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>("upload");
+export interface AnalysisInputWorkspaceProps {
+    /** Controlled active input method; omit to let the workspace manage its own state (defaults to "upload"). */
+    inputMethod?: AnalysisInputMethod;
+    /** Notified whenever the active input method changes, whether controlled or uncontrolled. */
+    onInputMethodChange?: (inputMethod: AnalysisInputMethod) => void;
+}
+
+export function AnalysisInputWorkspace({ inputMethod: controlledInputMethod, onInputMethodChange }: AnalysisInputWorkspaceProps = {}) {
+    const [internalInputMethod, setInternalInputMethod] = useState<AnalysisInputMethod>("upload");
+    const isControlled = controlledInputMethod !== undefined;
+    const inputMethod = isControlled ? controlledInputMethod : internalInputMethod;
+
+    const handleInputMethodChange = (nextInputMethod: AnalysisInputMethod) => {
+        if (!isControlled) {
+            setInternalInputMethod(nextInputMethod);
+        }
+        onInputMethodChange?.(nextInputMethod);
+    };
 
     return (
         <section data-testid="analysis-input-workspace" className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-6">
-            <InputMethodTabs value={inputMethod} onChange={setInputMethod} />
+            <InputMethodTabs value={inputMethod} onChange={handleInputMethodChange} />
             {inputMethod === "upload" ? <FileUploadPanelPlaceholder /> : <CodeSnippetInput />}
         </section>
     );
