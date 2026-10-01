@@ -4,6 +4,14 @@
  * or file list — see FE-04A Scope Clarifications. Replace with
  * `<FileUploadPanel />` once it exists; no other restructuring should be
  * required.
+ *
+ * Note for Developer 1: the real FileUploadPanel should match the
+ * CodeSnippetInput's footprint (same width/height within the shared
+ * AnalysisInputWorkspace card) so toggling between "File upload" and
+ * "Paste code" doesn't resize the surrounding layout. Any content that
+ * overflows those dimensions (e.g. a long file list) should scroll within
+ * the panel rather than growing it. Do not change CodeSnippetInput itself
+ * to accommodate this — it is out of scope here.
  */
 export function FileUploadPanelPlaceholder() {
     return (
