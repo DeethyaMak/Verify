@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NewAnalysisPage } from "@/components/new-analysis/new-analysis-page";
 
 /**
@@ -35,5 +36,18 @@ describe("NewAnalysisPage", () => {
 
         const sidebarColumn = screen.getByTestId("analysis-layout-sidebar-column");
         expect(sidebarColumn).toContainElement(screen.getByTestId("analysis-sidebar"));
+    });
+
+    it("given the user switches the active input method, when the tab changes, then the sidebar cards remain rendered unchanged", async () => {
+        const user = userEvent.setup();
+        render(<NewAnalysisPage />);
+
+        expect(screen.getByTestId("project-context-card")).toBeInTheDocument();
+        expect(screen.getByTestId("analysis-ready-card")).toBeInTheDocument();
+
+        await user.click(screen.getByTestId("input-method-tab-snippet"));
+
+        expect(screen.getByTestId("project-context-card")).toBeInTheDocument();
+        expect(screen.getByTestId("analysis-ready-card")).toBeInTheDocument();
     });
 });
