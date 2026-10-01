@@ -17,6 +17,9 @@ export interface AnalysisInputWorkspaceProps {
 }
 
 export function AnalysisInputWorkspace({ inputMethod: controlledInputMethod, onInputMethodChange }: AnalysisInputWorkspaceProps = {}) {
+    // Supports both controlled (NewAnalysisPage passes inputMethod/onInputMethodChange
+    // so the page header can react to tab changes) and uncontrolled (internal state)
+    // operation, so existing standalone tests/usages that don't pass these props keep working.
     const [internalInputMethod, setInternalInputMethod] = useState<AnalysisInputMethod>("upload");
     const isControlled = controlledInputMethod !== undefined;
     const inputMethod = isControlled ? controlledInputMethod : internalInputMethod;
