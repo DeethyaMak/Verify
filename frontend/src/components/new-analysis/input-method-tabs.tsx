@@ -14,7 +14,7 @@ export interface InputMethodTabsProps {
  */
 export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
     return (
-        <div role="tablist" data-testid="input-method-tabs" className="flex w-full gap-1 rounded-lg border border-line bg-surface p-1">
+        <div role="tablist" data-testid="input-method-tabs" className="flex w-full gap-1 rounded-lg border border-line bg-canvas p-1">
             <button
                 type="button"
                 role="tab"
@@ -22,12 +22,12 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "upload"}
                 className={
                     value === "upload"
-                        ? "flex flex-1 items-center justify-center gap-2 rounded-md bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
-                        : "flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-subtle"
+                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-canvas px-4 py-2 text-sm font-medium text-foreground"
+                        : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("upload")}
             >
-                <UploadCloud className="size-4" />
+                <UploadCloud className={value === "upload" ? "size-4 text-brand" : "size-4 text-subtle"} />
                 File upload
             </button>
             <button
@@ -37,12 +37,12 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "snippet"}
                 className={
                     value === "snippet"
-                        ? "flex flex-1 items-center justify-center gap-2 rounded-md bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
-                        : "flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-subtle"
+                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-canvas px-4 py-2 text-sm font-medium text-foreground"
+                        : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("snippet")}
             >
-                <Code2 className="size-4" />
+                <Code2 className={value === "snippet" ? "size-4 text-brand" : "size-4 text-subtle"} />
                 Paste code
             </button>
         </div>
