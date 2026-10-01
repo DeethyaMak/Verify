@@ -13,7 +13,7 @@ export function AnalysisInputWorkspace() {
     const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>("upload");
 
     return (
-        <section data-testid="analysis-input-workspace" className="flex min-w-0 flex-col gap-4">
+        <section data-testid="analysis-input-workspace" className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-6">
             <InputMethodTabs value={inputMethod} onChange={setInputMethod} />
             {inputMethod === "upload" ? <FileUploadPanelPlaceholder /> : <CodeSnippetInput />}
         </section>
