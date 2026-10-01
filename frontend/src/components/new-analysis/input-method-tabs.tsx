@@ -22,7 +22,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "upload"}
                 className={
                     value === "upload"
-                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-canvas px-4 py-2 text-sm font-medium text-foreground"
+                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
                         : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("upload")}
@@ -37,7 +37,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "snippet"}
                 className={
                     value === "snippet"
-                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-canvas px-4 py-2 text-sm font-medium text-foreground"
+                        ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
                         : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("snippet")}
