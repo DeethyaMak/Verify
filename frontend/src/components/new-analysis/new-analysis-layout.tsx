@@ -15,7 +15,7 @@ export function NewAnalysisLayout({ workspace, sidebar }: NewAnalysisLayoutProps
     return (
         <div
             data-testid="new-analysis-layout"
-            className="mx-auto flex w-full max-w-[1200px] items-start gap-6 overflow-x-hidden"
+            className="flex w-full items-start gap-6 overflow-x-hidden"
         >
             <div data-testid="analysis-layout-workspace-column" className="min-w-0 flex-1">
                 {workspace}

@@ -22,11 +22,13 @@ export function NewAnalysisPage() {
 
     return (
         <div data-testid="new-analysis-page" className="flex flex-col gap-6 px-6 py-8">
-            <AnalysisPageHeader inputMethod={inputMethod} />
-            <NewAnalysisLayout
-                workspace={<AnalysisInputWorkspace inputMethod={inputMethod} onInputMethodChange={setInputMethod} />}
-                sidebar={<AnalysisSidebar />}
-            />
+            <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+                <AnalysisPageHeader inputMethod={inputMethod} />
+                <NewAnalysisLayout
+                    workspace={<AnalysisInputWorkspace inputMethod={inputMethod} onInputMethodChange={setInputMethod} />}
+                    sidebar={<AnalysisSidebar />}
+                />
+            </div>
         </div>
     );
 }
