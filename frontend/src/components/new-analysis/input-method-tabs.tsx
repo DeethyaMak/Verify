@@ -1,3 +1,5 @@
+import { Code2, UploadCloud } from "lucide-react";
+
 export type AnalysisInputMethod = "upload" | "snippet";
 
 export interface InputMethodTabsProps {
@@ -12,7 +14,7 @@ export interface InputMethodTabsProps {
  */
 export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
     return (
-        <div role="tablist" data-testid="input-method-tabs" className="inline-flex gap-1 rounded-lg border border-line bg-surface p-1">
+        <div role="tablist" data-testid="input-method-tabs" className="flex w-full gap-1 rounded-lg border border-line bg-surface p-1">
             <button
                 type="button"
                 role="tab"
@@ -20,12 +22,13 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "upload"}
                 className={
                     value === "upload"
-                        ? "rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground"
-                        : "rounded-md px-3 py-1.5 text-sm font-medium text-subtle"
+                        ? "flex flex-1 items-center justify-start gap-2 rounded-md bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
+                        : "flex flex-1 items-center justify-start gap-2 rounded-md px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("upload")}
             >
-                File Upload
+                <UploadCloud className="size-4" />
+                File upload
             </button>
             <button
                 type="button"
@@ -34,12 +37,13 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                 aria-selected={value === "snippet"}
                 className={
                     value === "snippet"
-                        ? "rounded-md bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground"
-                        : "rounded-md px-3 py-1.5 text-sm font-medium text-subtle"
+                        ? "flex flex-1 items-center justify-start gap-2 rounded-md bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
+                        : "flex flex-1 items-center justify-start gap-2 rounded-md px-4 py-2 text-sm font-medium text-subtle"
                 }
                 onClick={() => onChange("snippet")}
             >
-                Paste Code
+                <Code2 className="size-4" />
+                Paste code
             </button>
         </div>
     );
