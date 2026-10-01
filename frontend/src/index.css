@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (bundled via @fontsource) so Inter/JetBrains Mono
+   always load, independent of any external Google Fonts CDN access. */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
