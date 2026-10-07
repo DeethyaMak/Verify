@@ -185,6 +185,6 @@ Required commit pattern:
 
 - [x] Subtask 1: `WorkflowStep` + `WorkflowStepper` (red/green committed)
 - [x] Subtask 2: `FlowContext` (red/green committed)
-- [ ] Subtask 3: `PrivacyBadge` + `AnalysisPageHeader` extension (red/green committed)
+- [x] Subtask 3: `PrivacyBadge` + `AnalysisPageHeader` extension (red/green committed)
 - [ ] Subtask 4: Wire `FlowContext` into `NewAnalysisPage` (red/green committed)
 - [ ] Subtask 5: Final validation committed
