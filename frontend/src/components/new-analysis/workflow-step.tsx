@@ -23,6 +23,11 @@ const LABEL_STYLES: Record<WorkflowStepStatus, string> = {
     inactive: "text-sm font-normal text-subtle",
 };
 
+const CONTAINER_STYLES: Record<WorkflowStepStatus, string> = {
+    current: "flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1",
+    inactive: "flex items-center gap-2",
+};
+
 export function WorkflowStep({ stepNumber, label, status }: WorkflowStepProps) {
     const isCurrent = status === "current";
 
@@ -30,7 +35,7 @@ export function WorkflowStep({ stepNumber, label, status }: WorkflowStepProps) {
         <div
             data-testid={`workflow-step-${label.toLowerCase()}`}
             aria-current={isCurrent ? "step" : undefined}
-            className="flex items-center gap-2"
+            className={CONTAINER_STYLES[status]}
         >
             <span className={BADGE_STYLES[status]}>{stepNumber}</span>
             <span className={LABEL_STYLES[status]}>{label}</span>
