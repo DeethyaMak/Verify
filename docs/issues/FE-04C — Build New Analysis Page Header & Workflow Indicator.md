@@ -127,15 +127,15 @@ type WorkflowStepperProps = {
 
 ## Acceptance Criteria
 
-- [ ] Correct heading appears for File Upload mode.
-- [ ] Correct heading appears for Paste Code mode.
-- [ ] Description changes with the mode.
-- [ ] `Input` is visually and semantically current.
-- [ ] `Analysis` and `Results` remain visible but inactive.
-- [ ] Privacy badge appears at the right side of the heading area.
-- [ ] Current step is not indicated by color alone.
-- [ ] Heading structure uses semantic HTML.
-- [ ] Changing modes updates copy without remounting unrelated page content.
+- [x] Correct heading appears for File Upload mode.
+- [x] Correct heading appears for Paste Code mode.
+- [x] Description changes with the mode.
+- [x] `Input` is visually and semantically current.
+- [x] `Analysis` and `Results` remain visible but inactive.
+- [x] Privacy badge appears at the right side of the heading area.
+- [x] Current step is not indicated by color alone.
+- [x] Heading structure uses semantic HTML.
+- [x] Changing modes updates copy without remounting unrelated page content.
 
 ## Branch / Workflow Requirement
 
@@ -186,5 +186,5 @@ Required commit pattern:
 - [x] Subtask 1: `WorkflowStep` + `WorkflowStepper` (red/green committed)
 - [x] Subtask 2: `FlowContext` (red/green committed)
 - [x] Subtask 3: `PrivacyBadge` + `AnalysisPageHeader` extension (red/green committed)
-- [ ] Subtask 4: Wire `FlowContext` into `NewAnalysisPage` (red/green committed)
-- [ ] Subtask 5: Final validation committed
+- [x] Subtask 4: Wire `FlowContext` into `NewAnalysisPage` (red/green committed)
+- [x] Subtask 5: Final validation committed
