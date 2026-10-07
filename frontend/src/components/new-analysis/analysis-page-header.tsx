@@ -1,4 +1,5 @@
 import type { AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
+import { PrivacyBadge } from "@/components/new-analysis/privacy-badge";
 
 export interface AnalysisPageHeaderProps {
     /** Active input method; selects which title/subtitle copy to show (see docs/issues/File Upload.png and Code Snippet.png). Defaults to "upload". */
@@ -21,11 +22,14 @@ export function AnalysisPageHeader({ inputMethod = "upload" }: AnalysisPageHeade
     const { title, subtitle } = HEADER_COPY[inputMethod];
 
     return (
-        <header data-testid="analysis-page-header" className="flex flex-col gap-2">
-            <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
-                {title}
-            </h1>
-            <p className="font-sans text-sm font-normal text-subtle">{subtitle}</p>
+        <header data-testid="analysis-page-header" className="flex items-start justify-between gap-6">
+            <div className="flex flex-col gap-2">
+                <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
+                    {title}
+                </h1>
+                <p className="font-sans text-sm font-normal text-subtle">{subtitle}</p>
+            </div>
+            <PrivacyBadge />
         </header>
     );
 }
