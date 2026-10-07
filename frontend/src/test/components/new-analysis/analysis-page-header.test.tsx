@@ -28,4 +28,12 @@ describe("AnalysisPageHeader", () => {
         expect(screen.getByRole("heading", { name: /analyze a code snippet/i })).toBeInTheDocument();
         expect(screen.getByTestId("analysis-page-header")).toHaveTextContent(/paste a focused function or module/i);
     });
+
+    it("given the header, when rendered, then it includes the PrivacyBadge (FE-04C)", () => {
+        render(<AnalysisPageHeader />);
+
+        const header = screen.getByTestId("analysis-page-header");
+        expect(header).toContainElement(screen.getByTestId("privacy-badge"));
+        expect(header).toHaveTextContent(/private by default/i);
+    });
 });
