@@ -5,7 +5,7 @@ import { WorkflowStep, type WorkflowStepStatus } from "@/components/new-analysis
  * `currentStep` selects which step is visually/semantically current so
  * this component can be reused by future Analysis/Results pages.
  *
- * Connector lines are static/dashed for this ticket; progress-based
+ * Connector lines are static solid lines for this ticket; progress-based
  * connector styling is out of scope (see FE-04C Clarifications).
  */
 export type WorkflowStepId = "input" | "analysis" | "results";
@@ -33,7 +33,7 @@ export function WorkflowStepper({ currentStep }: WorkflowStepperProps) {
                             <span
                                 aria-hidden="true"
                                 data-testid="workflow-step-connector"
-                                className="h-px w-6 border-t border-dashed border-line"
+                                className="h-px w-6 border-t border-line"
                             />
                         ) : null}
                     </li>
