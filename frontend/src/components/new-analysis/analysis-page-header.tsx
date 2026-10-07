@@ -22,7 +22,7 @@ export function AnalysisPageHeader({ inputMethod = "upload" }: AnalysisPageHeade
     const { title, subtitle } = HEADER_COPY[inputMethod];
 
     return (
-        <header data-testid="analysis-page-header" className="flex items-start justify-between gap-6">
+        <header data-testid="analysis-page-header" className="flex items-end justify-between gap-6">
             <div className="flex flex-col gap-2">
                 <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
                     {title}
