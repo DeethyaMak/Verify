@@ -24,6 +24,15 @@ describe("NewAnalysisPage", () => {
         expect(header.compareDocumentPosition(layout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it("given the page, when rendered, then FlowContext appears above AnalysisPageHeader with Input as the current step (FE-04C)", () => {
+        render(<NewAnalysisPage />);
+
+        const flowContext = screen.getByTestId("flow-context");
+        const header = screen.getByTestId("analysis-page-header");
+        expect(flowContext.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByTestId("workflow-step-input")).toHaveAttribute("aria-current", "step");
+    });
+
     it("given the page, when rendered, then the input workspace renders in the layout's workspace column", () => {
         render(<NewAnalysisPage />);
 
