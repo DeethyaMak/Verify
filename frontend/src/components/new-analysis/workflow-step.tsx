@@ -24,7 +24,7 @@ const LABEL_STYLES: Record<WorkflowStepStatus, string> = {
 };
 
 const CONTAINER_STYLES: Record<WorkflowStepStatus, string> = {
-    current: "flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1",
+    current: "flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 p-2",
     inactive: "flex items-center gap-2",
 };
 
