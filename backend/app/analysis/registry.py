@@ -1,3 +1,5 @@
+from pathlib import PurePath
+
 from app.analysis import ast_parser, javascript_parser, typescript_parser
 from app.analysis.ast_parser import AstSummary
 
@@ -6,6 +8,28 @@ _PARSERS = {
     "typescript": typescript_parser.parse,
     "javascript": javascript_parser.parse,
 }
+
+
+_EXTENSIONS = {
+    ".py": "python",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".mjs": "javascript",
+    ".cjs": "javascript",
+    ".ts": "typescript",
+    ".java": "java",
+}
+
+
+def detect_language(filename: str) -> str:
+    extension = PurePath(filename).suffix.lower()
+    try:
+        return _EXTENSIONS[extension]
+    except KeyError:
+        raise ValueError(
+            f"Cannot detect language from filename {filename!r}. "
+            f"Supported extensions: {sorted(_EXTENSIONS)}"
+        ) from None
 
 
 def parse(source: str, language: str) -> AstSummary:

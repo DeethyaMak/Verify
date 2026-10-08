@@ -8,7 +8,7 @@ from app.llm.schemas import ReviewResult
 
 def review_code(source: str, language: str) -> ReviewResult:
     ast_summary = parse(source, language)
-    prompt = build_review_prompt(source, _format_ast_summary(ast_summary))
+    prompt = build_review_prompt(source, _format_ast_summary(ast_summary), language)
 
     return get_client().chat.completions.create(
         model=MODEL_NAME,
