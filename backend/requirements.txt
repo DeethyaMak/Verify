@@ -8,3 +8,4 @@ tree-sitter-python
 tree-sitter-typescript
 tree-sitter-javascript
 python-multipart
+pytest
