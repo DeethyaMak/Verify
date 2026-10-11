@@ -71,7 +71,7 @@ export function FileUploadPanel({
     return (
         <section
             data-testid="file-upload-panel"
-            className="flex min-h-[474px] min-w-0 flex-col gap-4"
+            className="flex h-[510px] min-w-0 flex-col gap-4 overflow-hidden"
         >
             <input
                 ref={inputRef}
@@ -154,7 +154,7 @@ export function FileUploadPanel({
 
                     <ul
                         aria-label="Selected files"
-                        className="max-h-[260px] min-w-0 space-y-2 overflow-y-auto"
+                        className="min-h-0 flex-1 min-w-0 space-y-2 overflow-y-auto"
                     >
                         {files.map((file) => (
                             <li
