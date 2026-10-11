@@ -1,0 +1,49 @@
+/**
+ * Single step indicator used by WorkflowStepper (FE-04C).
+ *
+ * Only "current" and "inactive" are implemented. The status-keyed style
+ * map below is structured so a future "completed" status can be added
+ * without restructuring this component.
+ */
+export type WorkflowStepStatus = "current" | "inactive";
+
+export interface WorkflowStepProps {
+    stepNumber: number;
+    label: string;
+    status: WorkflowStepStatus;
+}
+
+interface WorkflowStepStyles {
+    container: string;
+    badge: string;
+    label: string;
+}
+
+const STEP_STYLES: Record<WorkflowStepStatus, WorkflowStepStyles> = {
+    current: {
+        container: "flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 p-2",
+        badge: "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-foreground",
+        label: "text-sm font-medium text-foreground",
+    },
+    inactive: {
+        container: "flex items-center gap-2",
+        badge: "flex size-5 shrink-0 items-center justify-center rounded-full border border-line text-[11px] font-medium text-subtle",
+        label: "text-sm font-normal text-subtle",
+    },
+};
+
+export function WorkflowStep({ stepNumber, label, status }: WorkflowStepProps) {
+    const isCurrent = status === "current";
+    const styles = STEP_STYLES[status];
+
+    return (
+        <div
+            data-testid={`workflow-step-${label.toLowerCase()}`}
+            aria-current={isCurrent ? "step" : undefined}
+            className={styles.container}
+        >
+            <span className={styles.badge}>{stepNumber}</span>
+            <span className={styles.label}>{label}</span>
+        </div>
+    );
+}
