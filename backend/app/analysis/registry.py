@@ -17,6 +17,9 @@ _EXTENSIONS = {
     ".mjs": "javascript",
     ".cjs": "javascript",
     ".ts": "typescript",
+    ".tsx": "typescript",
+    ".mts": "typescript",
+    ".cts": "typescript",
     ".java": "java",
 }
 

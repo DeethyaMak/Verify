@@ -1,37 +1,84 @@
 import { useState } from "react";
-import type { FileUploadValidation } from "@/components/code-file-upload/file-validation";
+import type { FileUploadValidation, UploadLimits } from "@/components/code-file-upload/file-validation";
 import { AnalysisInputWorkspace } from "@/components/new-analysis/analysis-input-workspace";
 import { AnalysisPageHeader } from "@/components/new-analysis/analysis-page-header";
 import { AnalysisSidebar } from "@/components/new-analysis/analysis-sidebar";
 import { FlowContext } from "@/components/new-analysis/flow-context";
 import { type AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
+import type { AnalysisDraft } from "@/lib/analysis";
+import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
+
+/**
+ * One file per analysis for now, capped to match the backend's /review/file
+ * limit (200 KB). Remove this (and pass no `fileLimits`) to allow multiple
+ * files once the backend supports them.
+ */
+const SINGLE_FILE_LIMITS: UploadLimits = { maxFiles: 1, maxBytes: 200 * 1024 };
 
 export interface NewAnalysisPageProps {
     files?: File[];
     onFilesChange?: (files: File[]) => void;
     onFileValidationChange?: (validation: FileUploadValidation) => void;
+    /** Called with the current input when the user starts an analysis. */
+    onSubmit?: (draft: AnalysisDraft) => void;
+    /** Seeds the inputs, e.g. when returning from a later stage to edit or retry. */
+    initialDraft?: AnalysisDraft;
 }
 
 /**
- * Top-level New Analysis dashboard page (FE-04A).
+ * Input stage of the Input → Analysis → Results flow (FE-04A).
  *
  * Renders standalone with no dependency on AppShell or a router (see
- * FE-04A Scope Clarifications), so it can later be embedded inside a
- * shared application shell and mounted at a route without internal
- * restructuring.
+ * FE-04A Scope Clarifications). It only collects input: submitting reports
+ * an `AnalysisDraft` through `onSubmit`, and the parent decides what happens
+ * next (see AnalysisFlow).
  *
  * Owns the active input method so AnalysisPageHeader's title/subtitle can
  * match the selected tab (see docs/issues/File Upload.png and Code
  * Snippet.png).
  *
  * Renders FlowContext above AnalysisPageHeader with currentStep="input"
- * (FE-04C) — this page only represents the Input step; future
- * Analysis/Results pages would pass a different currentStep to the same
- * reusable WorkflowStepper.
+ * (FE-04C).
  */
-export function NewAnalysisPage({ files, onFilesChange, onFileValidationChange }: NewAnalysisPageProps = {}) {
-    const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>("upload");
+export function NewAnalysisPage({
+    files: controlledFiles,
+    onFilesChange,
+    onFileValidationChange,
+    onSubmit,
+    initialDraft,
+}: NewAnalysisPageProps = {}) {
+    const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>(
+        initialDraft?.source === "snippet" ? "snippet" : "upload"
+    );
+    const [internalFiles, setInternalFiles] = useState<File[]>(
+        initialDraft?.source === "files" ? initialDraft.files : []
+    );
+    const files = controlledFiles ?? internalFiles;
+    const [snippet, setSnippet] = useState(initialDraft?.source === "snippet" ? initialDraft.code : "");
+    const [snippetLanguage, setSnippetLanguage] = useState<SupportedLanguage>(
+        initialDraft?.source === "snippet" ? initialDraft.language : defaultLanguage
+    );
+    const [isSnippetValid, setIsSnippetValid] = useState(false);
+
+    const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
+
+    const handleFilesChange = (nextFiles: File[]) => {
+        setInternalFiles(nextFiles);
+        onFilesChange?.(nextFiles);
+    };
+
+    const handleAnalyze = () => {
+        if (!isReady) {
+            return;
+        }
+
+        onSubmit?.(
+            inputMethod === "upload"
+                ? { source: "files", files }
+                : { source: "snippet", code: snippet, language: snippetLanguage }
+        );
+    };
 
     return (
         <div data-testid="new-analysis-page" className="flex flex-col gap-6 px-6 py-8">
@@ -44,11 +91,17 @@ export function NewAnalysisPage({ files, onFilesChange, onFileValidationChange }
                             inputMethod={inputMethod}
                             onInputMethodChange={setInputMethod}
                             files={files}
-                            onFilesChange={onFilesChange}
+                            onFilesChange={handleFilesChange}
                             onFileValidationChange={onFileValidationChange}
+                            fileLimits={SINGLE_FILE_LIMITS}
+                            snippet={snippet}
+                            onSnippetChange={setSnippet}
+                            snippetLanguage={snippetLanguage}
+                            onSnippetLanguageChange={setSnippetLanguage}
+                            onSnippetValidationChange={(validation) => setIsSnippetValid(validation.isValid)}
                         />
                     }
-                    sidebar={<AnalysisSidebar />}
+                    sidebar={<AnalysisSidebar isReady={isReady} onAnalyze={handleAnalyze} />}
                 />
             </div>
         </div>

@@ -4,11 +4,15 @@ import { cn } from "@/lib/utils";
 import {
     ACCEPTED_FILE_EXTENSIONS,
     addFilesWithinLimits,
+    describeSize,
     formatFileSize,
     getFilePath,
     getFileTypeLabel,
     getFileUploadValidation,
+    MAX_UPLOAD_BYTES,
+    MAX_UPLOAD_FILES,
     type FileUploadValidation,
+    type UploadLimits,
 } from "./file-validation";
 
 export interface FileUploadPanelProps {
@@ -16,6 +20,8 @@ export interface FileUploadPanelProps {
     onFilesChange: (files: File[]) => void;
     onValidationChange?: (validation: FileUploadValidation) => void;
     disabled?: boolean;
+    /** Overrides the default 25 file / 10 MB limits (e.g. `{ maxFiles: 1 }` for single-file mode). */
+    limits?: UploadLimits;
 }
 
 export function FileUploadPanel({
@@ -23,7 +29,10 @@ export function FileUploadPanel({
     onFilesChange,
     onValidationChange,
     disabled = false,
+    limits,
 }: FileUploadPanelProps) {
+    const maxFiles = limits?.maxFiles ?? MAX_UPLOAD_FILES;
+    const maxBytes = limits?.maxBytes ?? MAX_UPLOAD_BYTES;
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [selectionErrors, setSelectionErrors] = useState<string[]>([]);
@@ -31,7 +40,7 @@ export function FileUploadPanel({
     const accept = ACCEPTED_FILE_EXTENSIONS.join(",");
 
     const addSelection = (selection: FileList | File[]) => {
-        const result = addFilesWithinLimits(files, Array.from(selection));
+        const result = addFilesWithinLimits(files, Array.from(selection), limits);
         if (result.files.length !== files.length) {
             onFilesChange(result.files);
         }
@@ -70,7 +79,7 @@ export function FileUploadPanel({
                 className="sr-only"
                 type="file"
                 accept={accept}
-                multiple
+                multiple={maxFiles > 1}
                 disabled={disabled}
                 tabIndex={-1}
                 onChange={(event) => {
@@ -118,7 +127,10 @@ export function FileUploadPanel({
                     {isDragOver ? "Drop files to add them" : "Drop source files here, or browse"}
                 </span>
                 <span className="text-xs text-subtle">
-                    Up to 25 files · 10 MB total · Python, JavaScript, TypeScript, and Java
+                    {maxFiles === 1
+                        ? `1 file · ${describeSize(maxBytes)} max`
+                        : `Up to ${maxFiles} files · ${describeSize(maxBytes)} total`}
+                    {" · Python, JavaScript, and TypeScript"}
                 </span>
             </button>
 

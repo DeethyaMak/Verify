@@ -21,11 +21,12 @@ export const LANGUAGE_OPTIONS = [
         label: "Python",
         extension: "py",
     },
-    {
-        value: "java",
-        label: "Java",
-        extension: "java",
-    },
+    // Java is disabled until the backend has a Java parser; uncomment to re-enable.
+    // {
+    //     value: "java",
+    //     label: "Java",
+    //     extension: "java",
+    // },
 ] satisfies ReadonlyArray<{
     value: SupportedLanguage;
     label: string;

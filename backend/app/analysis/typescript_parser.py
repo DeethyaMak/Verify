@@ -5,13 +5,22 @@ from tree_sitter import Language, Node, Parser
 
 from app.analysis.ast_parser import AstSummary, ClassInfo, FunctionInfo
 
-_LANGUAGE = Language(tsts.language_typescript())
+_TS_PARSER = Parser(Language(tsts.language_typescript()))
+_TSX_PARSER = Parser(Language(tsts.language_tsx()))
+
+
+def _parse_tree(source: bytes):
+    # The TS grammar can't parse JSX; retry with the TSX grammar so .tsx files work too.
+    tree = _TS_PARSER.parse(source)
+    if tree.root_node.has_error:
+        tsx_tree = _TSX_PARSER.parse(source)
+        if not tsx_tree.root_node.has_error:
+            return tsx_tree
+    return tree
 
 
 def parse(source: str) -> AstSummary:
-    parser = Parser(_LANGUAGE)
-    tree = parser.parse(source.encode())
-    root = tree.root_node
+    root = _parse_tree(source.encode()).root_node
 
     functions = [
         _function_info(node)

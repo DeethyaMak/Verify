@@ -13,11 +13,18 @@ function createFile(name: string, size = 1): File {
 }
 
 describe("file upload validation", () => {
-    it("accepts Python, JavaScript, TypeScript, and Java source file extensions", () => {
-        for (const extension of [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".java"]) {
+    it("accepts Python, JavaScript, and TypeScript source file extensions", () => {
+        for (const extension of [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]) {
             expect(ACCEPTED_FILE_EXTENSIONS).toContain(extension);
             expect(addFilesWithinLimits([], [createFile(`source${extension}`)]).files).toHaveLength(1);
         }
+    });
+
+    it("rejects Java files while Java support is disabled", () => {
+        const result = addFilesWithinLimits([], [createFile("Main.java")]);
+
+        expect(result.files).toHaveLength(0);
+        expect(result.errors).toHaveLength(1);
     });
 
     it("rejects unsupported file types and preserves existing accepted files", () => {
@@ -26,7 +33,7 @@ describe("file upload validation", () => {
 
         expect(result.files).toEqual([existing]);
         expect(result.errors).toContain(
-            "Unsupported file type. Choose Python, JavaScript, TypeScript, or Java source files."
+            "Unsupported file type. Choose Python, JavaScript, or TypeScript source files."
         );
     });
 
@@ -38,6 +45,24 @@ describe("file upload validation", () => {
 
         expect(result.files).toHaveLength(MAX_UPLOAD_FILES);
         expect(result.errors).toContain(`You can select up to ${MAX_UPLOAD_FILES} files.`);
+    });
+
+    it("supports a single-file limit and rejects a second file", () => {
+        const first = createFile("a.ts");
+        const result = addFilesWithinLimits([first], [createFile("b.ts")], { maxFiles: 1 });
+
+        expect(result.files).toEqual([first]);
+        expect(result.errors).toContain("You can select up to 1 file.");
+    });
+
+    it("supports a custom size limit", () => {
+        const result = addFilesWithinLimits([], [createFile("big.ts", 300 * 1024)], {
+            maxFiles: 1,
+            maxBytes: 200 * 1024,
+        });
+
+        expect(result.files).toHaveLength(0);
+        expect(result.errors).toContain("The file size cannot exceed 200 KB.");
     });
 
     it("accepts a total size of exactly 10 MB and rejects files that exceed it", () => {

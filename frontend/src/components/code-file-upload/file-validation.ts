@@ -11,7 +11,7 @@ export const ACCEPTED_FILE_EXTENSIONS = [
     ".tsx",
     ".mts",
     ".cts",
-    ".java",
+    // ".java", // Disabled until the backend has a Java parser.
 ] as const;
 
 export interface FileSelectionResult {
@@ -41,7 +41,21 @@ function hasAcceptedExtension(fileName: string): boolean {
     return ACCEPTED_FILE_EXTENSIONS.some((extension) => normalizedName.endsWith(extension));
 }
 
-export function addFilesWithinLimits(currentFiles: File[], incomingFiles: File[]): FileSelectionResult {
+export interface UploadLimits {
+    maxFiles?: number;
+    maxBytes?: number;
+}
+
+export function describeSize(bytes: number): string {
+    const mb = bytes / (1024 * 1024);
+    return mb >= 1 ? `${Number(mb.toFixed(1))} MB` : `${Number((bytes / 1024).toFixed(1))} KB`;
+}
+
+export function addFilesWithinLimits(
+    currentFiles: File[],
+    incomingFiles: File[],
+    { maxFiles = MAX_UPLOAD_FILES, maxBytes = MAX_UPLOAD_BYTES }: UploadLimits = {}
+): FileSelectionResult {
     const files = [...currentFiles];
     const knownFileKeys = new Set(currentFiles.map(getFileKey));
     const errors = new Set<string>();
@@ -54,17 +68,22 @@ export function addFilesWithinLimits(currentFiles: File[], incomingFiles: File[]
         }
 
         if (!hasAcceptedExtension(file.name)) {
-            errors.add("Unsupported file type. Choose Python, JavaScript, TypeScript, or Java source files.");
+            // Add ", or Java" back to this message with Java support.
+            errors.add("Unsupported file type. Choose Python, JavaScript, or TypeScript source files.");
             continue;
         }
 
-        if (files.length >= MAX_UPLOAD_FILES) {
-            errors.add(`You can select up to ${MAX_UPLOAD_FILES} files.`);
+        if (files.length >= maxFiles) {
+            errors.add(`You can select up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}.`);
             continue;
         }
 
-        if (totalBytes + file.size > MAX_UPLOAD_BYTES) {
-            errors.add("The combined file size cannot exceed 10 MB.");
+        if (totalBytes + file.size > maxBytes) {
+            errors.add(
+                maxFiles === 1
+                    ? `The file size cannot exceed ${describeSize(maxBytes)}.`
+                    : `The combined file size cannot exceed ${describeSize(maxBytes)}.`
+            );
             continue;
         }
 

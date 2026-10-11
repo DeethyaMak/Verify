@@ -122,18 +122,18 @@ describe("CodeSnippetInput language selection", () => {
         const handleLanguageChange = jest.fn();
         render(<CodeSnippetInput language="python" onLanguageChange={handleLanguageChange} />);
 
-        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "javascript");
 
-        expect(handleLanguageChange).toHaveBeenCalledWith("java");
+        expect(handleLanguageChange).toHaveBeenCalledWith("javascript");
     });
 
     it("given uncontrolled language usage, when the user selects a language, then the selector reflects the new selection", async () => {
         const user = userEvent.setup();
         render(<CodeSnippetInput />);
 
-        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "python");
 
-        expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("java");
+        expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("python");
     });
 
     it("given an existing snippet value, when the language is changed, then the snippet code is preserved", async () => {
@@ -149,9 +149,9 @@ describe("CodeSnippetInput language selection", () => {
         const user = userEvent.setup();
         render(<CodeSnippetInput />);
 
-        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "java");
+        await user.selectOptions(screen.getByRole("combobox", { name: /language/i }), "python");
 
-        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("data-language", "java");
+        expect(screen.getByTestId("monaco-editor-mock")).toHaveAttribute("data-language", "python");
     });
 });
 
