@@ -1,30 +1,62 @@
 # Verify
 
-An LLM-assisted chatbot that helps improve code quality, combining an LLM
-pipeline with AST-based analysis. React frontend, FastAPI backend.
+An LLM-assisted code review tool that improves code quality by combining
+AST-based static analysis with an LLM pipeline. React + TypeScript frontend,
+FastAPI backend.
+
+## How it works
+
+1. The user submits a file or pasted snippet (Input → Analysis → Results).
+2. The backend parses it with tree-sitter to get structure and metrics
+   (functions, classes, complexity, nesting).
+3. Those facts plus the source go to an LLM via OpenRouter, with language-specific
+   guidance, and come back as structured findings (line, category, severity, suggestion).
+
+Supported: Python, JavaScript, and TypeScript (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts`).
+Java is stubbed out (commented in the frontend, no backend parser yet, will implement soon).
+Currently **one file per analysis, up to 200 KB**; project-wide analysis is planned,
+along with security standards (OWASP- yet to be implimented, CWE, CERT).
 
 ## Structure
 
-- `frontend/` — React + TypeScript app (Vite)
-- `backend/` — FastAPI app
+- `frontend/` — React + TypeScript app (Vite, Tailwind, shadcn/ui, Jest)
+- `backend/` — FastAPI app (`app/analysis` parsers, `app/llm` prompts/client, `app/routes` API)
 
-## Getting Started
+## Getting started
 
-### Backend
+Requires Python 3.10+ and Node 20+.
 
+### 1. Environment file (shared)
+
+The team shares one `backend/.env` (it holds the OpenRouter API key). Do not copy the api key in plain text and share it anywhere public  **never paste the key anywhere public such as in AI.** If you are using AI and need help with the .env make sure the api key is edited as sk-*************** when you paste the file, such that the key is not visible.
+
+### 2. Backend (port 8123) Always start the backend first before running the frontend 
+# you need to run the backend and frontend in separate terminals 
 ```bash
 cd backend
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env  # then fill in your OPENROUTER_API_KEY
-uvicorn main:app --reload
+uvicorn main:app --reload --port 8123
 ```
 
-### Frontend
+API docs at http://127.0.0.1:8123/docs. The frontend expects port 8123.
+
+### 3. Frontend
 
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+
+Open http://localhost:5173. The dev server proxies `/api` to the backend, so
+start the backend first. Run tests with `npm test`.
+
+## Notes
+
+- The model in `.env` is a free OpenRouter model, so reviews can take 10–30 seconds.
+- Quick API check without the UI:
+  `curl -F "file=@some_file.py" http://127.0.0.1:8123/review/file`
+- Run the Backend and Frontend in separate terminals 
+- If anything fails, check the backend terminals and you can see the FASTAPI info to see where there is an error
