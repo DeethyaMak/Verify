@@ -1,12 +1,13 @@
 import { useState } from "react";
+import type { FileUploadValidation } from "@/components/code-file-upload/file-validation";
 import { CodeSnippetInput } from "@/components/code-snippet-input/code-snippet-input";
-import { FileUploadPanelPlaceholder } from "@/components/new-analysis/file-upload-panel-placeholder";
+import { FileUploadPanel } from "@/components/code-file-upload/file-upload-panel";
 import { InputMethodTabs, type AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
 
 /**
  * Left-column workspace of the New Analysis page (FE-04A).
  * Composes InputMethodTabs with the active input: CodeSnippetInput, or a
- * temporary FileUploadPanel placeholder (see FE-04A Scope Clarifications).
+ * FileUploadPanel for local source-file selection.
  * Defaults to File Upload on initial render.
  */
 export interface AnalysisInputWorkspaceProps {
@@ -14,15 +15,36 @@ export interface AnalysisInputWorkspaceProps {
     inputMethod?: AnalysisInputMethod;
     /** Notified whenever the active input method changes, whether controlled or uncontrolled. */
     onInputMethodChange?: (inputMethod: AnalysisInputMethod) => void;
+    /** Selected source files; omit to let the workspace manage the selection. */
+    files?: File[];
+    /** Notified whenever selected source files change. */
+    onFilesChange?: (files: File[]) => void;
+    /** Notified after file selection/removal with the current readiness and rejection messages. */
+    onFileValidationChange?: (validation: FileUploadValidation) => void;
 }
 
-export function AnalysisInputWorkspace({ inputMethod: controlledInputMethod, onInputMethodChange }: AnalysisInputWorkspaceProps = {}) {
+export function AnalysisInputWorkspace({
+    inputMethod: controlledInputMethod,
+    onInputMethodChange,
+    files: controlledFiles,
+    onFilesChange,
+    onFileValidationChange,
+}: AnalysisInputWorkspaceProps = {}) {
     // Supports both controlled (NewAnalysisPage passes inputMethod/onInputMethodChange
     // so the page header can react to tab changes) and uncontrolled (internal state)
     // operation, so existing standalone tests/usages that don't pass these props keep working.
     const [internalInputMethod, setInternalInputMethod] = useState<AnalysisInputMethod>("upload");
     const isControlled = controlledInputMethod !== undefined;
     const inputMethod = isControlled ? controlledInputMethod : internalInputMethod;
+    const [internalFiles, setInternalFiles] = useState<File[]>([]);
+    const files = controlledFiles ?? internalFiles;
+
+    const handleFilesChange = (nextFiles: File[]) => {
+        if (controlledFiles === undefined) {
+            setInternalFiles(nextFiles);
+        }
+        onFilesChange?.(nextFiles);
+    };
 
     const handleInputMethodChange = (nextInputMethod: AnalysisInputMethod) => {
         if (!isControlled) {
@@ -34,7 +56,15 @@ export function AnalysisInputWorkspace({ inputMethod: controlledInputMethod, onI
     return (
         <section data-testid="analysis-input-workspace" className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-6">
             <InputMethodTabs value={inputMethod} onChange={handleInputMethodChange} />
-            {inputMethod === "upload" ? <FileUploadPanelPlaceholder /> : <CodeSnippetInput />}
+            {inputMethod === "upload"
+                ? (
+                    <FileUploadPanel
+                        files={files}
+                        onFilesChange={handleFilesChange}
+                        onValidationChange={onFileValidationChange}
+                    />
+                )
+                : <CodeSnippetInput />}
         </section>
     );
 }
