@@ -36,14 +36,15 @@ def parse(source: str) -> AstSummary:
     tree = parser.parse(source.encode())
     root = tree.root_node
 
+    top_level = [_unwrap_decorated(node) for node in root.children]
     functions = [
         _function_info(node)
-        for node in root.children
+        for node in top_level
         if node.type == "function_definition"
     ]
     classes = [
         _class_info(node)
-        for node in root.children
+        for node in top_level
         if node.type == "class_definition"
     ]
     return AstSummary(
@@ -51,6 +52,18 @@ def parse(source: str) -> AstSummary:
         functions=functions,
         classes=classes,
     )
+
+
+def _unwrap_decorated(node: Node) -> Node:
+    """A def/class with @decorators is wrapped in a `decorated_definition` node.
+
+    Return the real def/class inside it so decorated code isn't skipped.
+    """
+    if node.type == "decorated_definition":
+        definition = node.child_by_field_name("definition")
+        if definition is not None:
+            return definition
+    return node
 
 
 def _function_info(node: Node) -> FunctionInfo:
@@ -73,9 +86,10 @@ def _class_info(node: Node) -> ClassInfo:
     name_node = node.child_by_field_name("name")
     body_node = node.child_by_field_name("body")
 
+    children = body_node.children if body_node else []
     methods = [
         _function_info(child)
-        for child in (body_node.children if body_node else [])
+        for child in (_unwrap_decorated(c) for c in children)
         if child.type == "function_definition"
     ]
     return ClassInfo(
@@ -111,7 +125,7 @@ def _has_docstring(body_node: Node | None) -> bool:
 
 
 _DECISION_TYPES = {
-    "if_statement", "for_statement", "while_statement", "except_clause",
+    "if_statement", "elif_clause", "for_statement", "while_statement", "except_clause",
     "with_statement", "boolean_operator", "conditional_expression",
     "list_comprehension", "set_comprehension", "dictionary_comprehension",
     "generator_expression",

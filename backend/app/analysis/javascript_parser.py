@@ -13,16 +13,11 @@ def parse(source: str) -> AstSummary:
     tree = parser.parse(source.encode())
     root = tree.root_node
 
-    functions = [
-        _function_info(node)
-        for node in root.children
-        if node.type == "function_declaration"
-    ]
-    classes = [
-        _class_info(node)
-        for node in root.children
-        if node.type == "class_declaration"
-    ]
+    functions: list[FunctionInfo] = []
+    classes: list[ClassInfo] = []
+    for node in root.children:
+        _collect_definitions(node, functions, classes)
+
     return AstSummary(
         total_lines=len(source.splitlines()),
         functions=functions,
@@ -30,22 +25,69 @@ def parse(source: str) -> AstSummary:
     )
 
 
-def _function_info(node: Node) -> FunctionInfo:
-    name_node = node.child_by_field_name("name")
-    params_node = node.child_by_field_name("parameters")
+_FUNCTION_DECLARATION_TYPES = {"function_declaration", "generator_function_declaration"}
+# Function values that can be assigned to a variable, e.g. `const f = () => {}`.
+_FUNCTION_VALUE_TYPES = {"arrow_function", "function_expression", "function", "generator_function"}
+_CLASS_DECLARATION_TYPES = {"class_declaration"}
+_VARIABLE_DECLARATION_TYPES = {"lexical_declaration", "variable_declaration"}
+
+
+def _collect_definitions(
+    node: Node, functions: list[FunctionInfo], classes: list[ClassInfo]
+) -> None:
+    """Add any functions/classes defined by one top-level statement.
+
+    Handles plain declarations, `export` / `export default`, and functions
+    assigned to variables (`const f = () => {}`).
+    """
+    # `outer` is the full statement; it's where a JSDoc comment would sit.
+    outer = node
+
+    if node.type == "export_statement":
+        declaration = node.child_by_field_name("declaration")
+        if declaration is None:
+            # `export default function () {}` / `export default () => {}`
+            value = node.child_by_field_name("value")
+            if value is not None and value.type in _FUNCTION_VALUE_TYPES:
+                functions.append(_function_info(value, outer, name="default"))
+            return
+        node = declaration
+
+    if node.type in _FUNCTION_DECLARATION_TYPES:
+        functions.append(_function_info(node, outer))
+    elif node.type in _CLASS_DECLARATION_TYPES:
+        classes.append(_class_info(node, outer))
+    elif node.type in _VARIABLE_DECLARATION_TYPES:
+        for declarator in node.children:
+            if declarator.type != "variable_declarator":
+                continue
+            value = declarator.child_by_field_name("value")
+            if value is None or value.type not in _FUNCTION_VALUE_TYPES:
+                continue
+            name_node = declarator.child_by_field_name("name")
+            name = name_node.text.decode() if name_node else "<anonymous>"
+            functions.append(_function_info(value, outer, name=name))
+
+
+def _function_info(
+    node: Node, outer: Node | None = None, name: str | None = None
+) -> FunctionInfo:
+    if name is None:
+        name_node = node.child_by_field_name("name")
+        name = name_node.text.decode() if name_node else "<anonymous>"
 
     return FunctionInfo(
-        name=name_node.text.decode() if name_node else "<anonymous>",
+        name=name,
         line_start=node.start_point[0] + 1,
         line_end=node.end_point[0] + 1,
-        arg_count=_count_params(params_node),
-        has_docstring=_has_jsdoc(node),
+        arg_count=_count_params(node),
+        has_docstring=_has_jsdoc(outer or node),
         complexity=_cyclomatic_complexity(node),
         max_nesting_depth=_max_nesting_depth(node),
     )
 
 
-def _class_info(node: Node) -> ClassInfo:
+def _class_info(node: Node, outer: Node | None = None) -> ClassInfo:
     name_node = node.child_by_field_name("name")
     body_node = node.child_by_field_name("body")
 
@@ -58,7 +100,7 @@ def _class_info(node: Node) -> ClassInfo:
         name=name_node.text.decode() if name_node else "<anonymous>",
         line_start=node.start_point[0] + 1,
         line_end=node.end_point[0] + 1,
-        has_docstring=_has_jsdoc(node),
+        has_docstring=_has_jsdoc(outer or node),
         methods=methods,
     )
 
@@ -66,9 +108,11 @@ def _class_info(node: Node) -> ClassInfo:
 _PARAM_TYPES = {"identifier", "assignment_pattern", "rest_pattern", "object_pattern", "array_pattern"}
 
 
-def _count_params(params_node: Node | None) -> int:
+def _count_params(function_node: Node) -> int:
+    params_node = function_node.child_by_field_name("parameters")
     if params_node is None:
-        return 0
+        # An arrow function with one unparenthesized parameter: `x => x * 2`
+        return 1 if function_node.child_by_field_name("parameter") else 0
     return sum(1 for c in params_node.children if c.type in _PARAM_TYPES)
 
 
