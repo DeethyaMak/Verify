@@ -1,10 +1,17 @@
 import { useState } from "react";
+import type { FileUploadValidation } from "@/components/code-file-upload/file-validation";
 import { AnalysisInputWorkspace } from "@/components/new-analysis/analysis-input-workspace";
 import { AnalysisPageHeader } from "@/components/new-analysis/analysis-page-header";
 import { AnalysisSidebar } from "@/components/new-analysis/analysis-sidebar";
 import { FlowContext } from "@/components/new-analysis/flow-context";
 import { type AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
+
+export interface NewAnalysisPageProps {
+    files?: File[];
+    onFilesChange?: (files: File[]) => void;
+    onFileValidationChange?: (validation: FileUploadValidation) => void;
+}
 
 /**
  * Top-level New Analysis dashboard page (FE-04A).
@@ -23,7 +30,7 @@ import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout
  * Analysis/Results pages would pass a different currentStep to the same
  * reusable WorkflowStepper.
  */
-export function NewAnalysisPage() {
+export function NewAnalysisPage({ files, onFilesChange, onFileValidationChange }: NewAnalysisPageProps = {}) {
     const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>("upload");
 
     return (
@@ -32,7 +39,15 @@ export function NewAnalysisPage() {
                 <FlowContext currentStep="input" />
                 <AnalysisPageHeader inputMethod={inputMethod} />
                 <NewAnalysisLayout
-                    workspace={<AnalysisInputWorkspace inputMethod={inputMethod} onInputMethodChange={setInputMethod} />}
+                    workspace={
+                        <AnalysisInputWorkspace
+                            inputMethod={inputMethod}
+                            onInputMethodChange={setInputMethod}
+                            files={files}
+                            onFilesChange={onFilesChange}
+                            onFileValidationChange={onFileValidationChange}
+                        />
+                    }
                     sidebar={<AnalysisSidebar />}
                 />
             </div>
