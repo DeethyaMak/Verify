@@ -8,6 +8,7 @@ import { type AnalysisInputMethod } from "@/components/new-analysis/input-method
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
 import type { AnalysisDraft } from "@/lib/analysis";
 import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
+import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
 
 /**
  * One file per analysis for now, capped to match the backend's /review/file
@@ -60,6 +61,7 @@ export function NewAnalysisPage({
         initialDraft?.source === "snippet" ? initialDraft.language : defaultLanguage
     );
     const [isSnippetValid, setIsSnippetValid] = useState(false);
+    const [projectContext, setProjectContext] = useState<ProjectContext>(EMPTY_PROJECT_CONTEXT);
 
     const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
 
@@ -101,7 +103,14 @@ export function NewAnalysisPage({
                             onSnippetValidationChange={(validation) => setIsSnippetValid(validation.isValid)}
                         />
                     }
-                    sidebar={<AnalysisSidebar isReady={isReady} onAnalyze={handleAnalyze} />}
+                    sidebar={
+                        <AnalysisSidebar
+                            isReady={isReady}
+                            onAnalyze={handleAnalyze}
+                            projectContext={projectContext}
+                            onProjectContextChange={setProjectContext}
+                        />
+                    }
                 />
             </div>
         </div>
