@@ -4,8 +4,8 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
-env/
-.env
+
+
 
 # Node
 node_modules/
@@ -15,6 +15,8 @@ yarn-error.log*
 build/
 dist/
 *.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Editors
 .vscode/

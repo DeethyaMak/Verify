@@ -33,6 +33,14 @@ describe("AnalysisInputWorkspace", () => {
         expect(screen.queryByTestId("code-editor-container")).not.toBeInTheDocument();
     });
 
+    it("given the workspace, when rendered, then the active panel has role=tabpanel wired to the selected tab", () => {
+        render(<AnalysisInputWorkspace />);
+
+        const panel = screen.getByRole("tabpanel");
+        expect(panel).toHaveAttribute("id", "input-method-panel-upload");
+        expect(panel).toHaveAttribute("aria-labelledby", "input-method-tab-upload");
+    });
+
     it("given the user switches to Paste Code, when the tab is clicked, then CodeSnippetInput renders and the upload panel is removed", async () => {
         const user = userEvent.setup();
         render(<AnalysisInputWorkspace />);

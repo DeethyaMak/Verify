@@ -12,18 +12,33 @@ As a Verify user, I want to switch between uploading files and pasting code so t
 
 Implement the **File Upload / Paste Code switcher shown at the top of the large input workspace** and use it to select which existing input component is visible.
 
+## Findings: Already Implemented in FE-04A
+
+FE-04A (commits `9555daf`, `5ff1d75`, and later visual-refinement commits on `feature/FE-04A`) already built most of this ticket's scope ahead of time:
+
+- **`InputMethodTabs`** (`frontend/src/components/new-analysis/input-method-tabs.tsx`) — already implemented: two equal-width tabs (`File upload` / `Paste code`), `UploadCloud`/`Code2` icons, `role="tablist"`/`role="tab"`/`aria-selected`, and the selected/unselected visual treatment (violet border + raised surface vs. muted/dark) matching both reference screenshots.
+- **`AnalysisInputWorkspace`** (`frontend/src/components/new-analysis/analysis-input-workspace.tsx`) — already implemented: renders `InputMethodTabs` above the active panel inside a single bordered card, supports both controlled (via `NewAnalysisPage`) and uncontrolled state, and defaults to `"upload"`.
+- **`CodeSnippetInput` integration** — already wired in; selecting "Paste code" renders the completed FE-02 `CodeSnippetInput` component.
+- **State/mode type** — the shared `AnalysisInputMethod` type already exists (`"upload" | "snippet"`) in `input-method-tabs.tsx` and is reused by `AnalysisPageHeader` (FE-04A) and `FlowContext`/`WorkflowStepper` (FE-04C). FE-04C explicitly decided **not** to rename it to `"files"` — see Clarification #1 in the FE-04C ticket. This ticket's original Mode Contract below is stale and has been corrected to match.
+
+**Update (feature/full_stack merge + this ticket's remaining work):**
+
+- **`FileUploadPanel` is now integrated.** `feature/full_stack` delivered Developer 1's real `FileUploadPanel` (`frontend/src/components/code-file-upload/file-upload-panel.tsx`), and `AnalysisInputWorkspace` now renders it in place of `FileUploadPanelPlaceholder`.
+- **Full ARIA tab keyboard semantics are now implemented.** `InputMethodTabs` uses a roving `tabIndex` (only the selected tab is in the Tab order) with ArrowLeft/Right/Up/Down and Home/End navigation that activates the newly focused tab, and each tab is linked to its panel via `aria-controls`/`aria-labelledby` (`AnalysisInputWorkspace` wraps the active panel in `role="tabpanel"`).
+- **State preservation** still can't be verified end-to-end: `ProjectContextCard` (FE-04A, sidebar) is still a layout placeholder with no real project name/goal/framework form fields, so there is nothing to "clear" yet. This remains an open dependency, not something this ticket can fully close until those fields exist.
+
 ## Components to Create
 
 ```text
-InputMethodTabs
-AnalysisInputWorkspace
+InputMethodTabs       (existing — implemented in FE-04A, no changes needed)
+AnalysisInputWorkspace (existing — implemented in FE-04A; swap FileUploadPanelPlaceholder for the real FileUploadPanel)
 ```
 
 ## Components to Integrate
 
 ```text
-FileUploadPanel     // supplied by Developer 1
-CodeSnippetInput    // completed FE-02 component
+FileUploadPanel     // supplied by Developer 1 — NOT YET AVAILABLE; currently FileUploadPanelPlaceholder
+CodeSnippetInput    // completed FE-02 component — already integrated (FE-04A)
 ```
 
 ## Visual Requirements
@@ -51,14 +66,17 @@ The switcher should match both screenshots:
 
 ## State
 
+Reuse the existing shared type already established in FE-04A/FE-04C — do not rename it to `"files"`:
+
 ```ts
-type AnalysisInputMethod = "files" | "snippet";
+// already defined in @/components/new-analysis/input-method-tabs
+type AnalysisInputMethod = "upload" | "snippet";
 
 const [inputMethod, setInputMethod] =
-  useState<AnalysisInputMethod>("files");
+  useState<AnalysisInputMethod>("upload");
 ```
 
-File mode should be the initial state unless the existing application requirements specify otherwise.
+File mode (`"upload"`) is already the initial state in the existing `AnalysisInputWorkspace` implementation.
 
 ## Render Behavior
 
@@ -80,6 +98,8 @@ Conceptually:
 ```
 
 Use the actual component contracts from FE-02 and Developer 1's implementation.
+
+Note: this is already how `AnalysisInputWorkspace` is implemented today, using `"upload"`/`"snippet"` instead of `"files"`/`"snippet"`, and swapping `FileUploadPanelPlaceholder` for `CodeSnippetInput`.
 
 ## Important Ownership Boundary
 
@@ -109,12 +129,12 @@ Snippet/file draft preservation should follow the existing input component contr
 
 ## Acceptance Criteria
 
-- [ ] Both tabs are always visible.
-- [ ] Only one input implementation is visible at a time.
-- [ ] Paste Code displays the completed `CodeSnippetInput`.
-- [ ] File Upload displays Developer 1's `FileUploadPanel`.
-- [ ] Mode switching does not clear project context.
-- [ ] Selected state matches the design.
-- [ ] Keyboard users can change input method.
-- [ ] Tabs use appropriate ARIA semantics.
-- [ ] No functionality from either child component is duplicated here.
+- [x] Both tabs are always visible. *(FE-04A — `InputMethodTabs` always renders both tabs.)*
+- [x] Only one input implementation is visible at a time. *(FE-04A — `AnalysisInputWorkspace` ternary.)*
+- [x] Paste Code displays the completed `CodeSnippetInput`. *(FE-04A.)*
+- [x] File Upload displays Developer 1's `FileUploadPanel`. *(Integrated via the `feature/full_stack` merge.)*
+- [ ] Mode switching does not clear project context. *(Not yet verifiable — `ProjectContextCard` has no real form fields yet.)*
+- [x] Selected state matches the design. *(FE-04A visual-refinement commits already match both reference screenshots.)*
+- [x] Keyboard users can change input method. *(Roving `tabIndex` + arrow-key/Home/End navigation with automatic activation.)*
+- [x] Tabs use appropriate ARIA semantics. *(`role="tablist"`/`role="tab"`/`aria-selected` plus `aria-controls`/`aria-labelledby`/roving `tabIndex` and a `role="tabpanel"` wrapper for the full APG pattern.)*
+- [x] No functionality from either child component is duplicated here. *(FE-04A — workspace only composes, doesn't reimplement.)*

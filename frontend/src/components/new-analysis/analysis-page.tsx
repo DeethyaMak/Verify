@@ -1,0 +1,79 @@
+import { useEffect, useState } from "react";
+import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
+import { Button } from "@/components/ui/button";
+import { describeDraft, type AnalysisDraft } from "@/lib/analysis";
+
+export interface AnalysisPageProps {
+    draft: AnalysisDraft;
+    /** Set when the analysis failed; the page then offers retry or editing the input. */
+    error: string | null;
+    onCancel: () => void;
+    onRetry: () => void;
+}
+
+/**
+ * Analysis stage of the Input → Analysis → Results flow. Shows what is being
+ * analyzed while the request is in flight. The backend reports no progress
+ * yet, so the indicator is indeterminate and the elapsed time is the only
+ * live signal.
+ */
+export function AnalysisPage({ draft, error, onCancel, onRetry }: AnalysisPageProps) {
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+    useEffect(() => {
+        if (error) {
+            return;
+        }
+        const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+        return () => window.clearInterval(timer);
+    }, [error]);
+
+    return (
+        <AnalysisStageLayout
+            currentStep="analysis"
+            title={error ? "Analysis failed" : "Analyzing your code"}
+            subtitle={
+                error
+                    ? "Your input is preserved. Try again, or go back and edit it."
+                    : "Verify is mapping risks and quality signals. This can take up to a minute."
+            }
+        >
+            <section
+                data-testid="analysis-progress"
+                className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6"
+            >
+                <div className="text-sm text-muted-foreground">{describeDraft(draft)}</div>
+
+                {error ? (
+                    <div
+                        role="alert"
+                        data-testid="analysis-error"
+                        className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+                    >
+                        {error}
+                    </div>
+                ) : (
+                    <>
+                        <div
+                            role="progressbar"
+                            aria-label="Analysis in progress"
+                            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-strong"
+                        >
+                            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
+                        </div>
+                        <div role="status" className="text-xs text-subtle">
+                            Analyzing… {elapsedSeconds}s elapsed
+                        </div>
+                    </>
+                )}
+
+                <div className="flex gap-3">
+                    {error ? <Button onClick={onRetry}>Try again</Button> : null}
+                    <Button variant="outline" onClick={onCancel}>
+                        {error ? "Edit input" : "Cancel"}
+                    </Button>
+                </div>
+            </section>
+        </AnalysisStageLayout>
+    );
+}

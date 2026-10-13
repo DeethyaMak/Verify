@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 import { AnalysisReadyCard } from "@/components/new-analysis/analysis-ready-card";
 
@@ -14,5 +15,29 @@ describe("AnalysisReadyCard", () => {
         render(<AnalysisReadyCard />);
 
         expect(screen.getByTestId("analysis-ready-card")).toBeInTheDocument();
+    });
+});
+
+describe("AnalysisReadyCard actions", () => {
+    it("disables the CTA until the input is ready", () => {
+        render(<AnalysisReadyCard />);
+
+        expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+        expect(screen.getByText("Add a file or paste code to begin")).toBeInTheDocument();
+    });
+
+    it("calls onAnalyze when ready and the CTA is clicked", async () => {
+        const onAnalyze = jest.fn();
+        render(<AnalysisReadyCard isReady onAnalyze={onAnalyze} />);
+
+        await userEvent.click(screen.getByRole("button", { name: "Analyze code" }));
+
+        expect(onAnalyze).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a busy, disabled CTA while analyzing", () => {
+        render(<AnalysisReadyCard isReady isLoading />);
+
+        expect(screen.getByRole("button", { name: "Analyzing…" })).toBeDisabled();
     });
 });

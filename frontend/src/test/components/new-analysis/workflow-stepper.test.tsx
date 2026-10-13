@@ -23,6 +23,21 @@ describe("WorkflowStepper", () => {
         expect(screen.getByTestId("workflow-step-results")).not.toHaveAttribute("aria-current");
     });
 
+    it("given currentStep is \"results\", when rendered, then Input and Analysis are completed and Results is current", () => {
+        render(<WorkflowStepper currentStep="results" />);
+
+        expect(screen.getByTestId("workflow-step-input")).toHaveTextContent("(completed)");
+        expect(screen.getByTestId("workflow-step-analysis")).toHaveTextContent("(completed)");
+        expect(screen.getByTestId("workflow-step-results")).toHaveAttribute("aria-current", "step");
+        expect(screen.getByTestId("workflow-step-results")).not.toHaveTextContent("(completed)");
+    });
+
+    it("given currentStep is \"input\", when rendered, then no step is marked completed", () => {
+        render(<WorkflowStepper currentStep="input" />);
+
+        expect(screen.queryByText(/\(completed\)/)).not.toBeInTheDocument();
+    });
+
     it("given the stepper, when rendered, then it renders connector lines between the three steps", () => {
         render(<WorkflowStepper currentStep="input" />);
 

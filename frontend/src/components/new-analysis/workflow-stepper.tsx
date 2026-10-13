@@ -21,10 +21,13 @@ const STEPS: Array<{ id: WorkflowStepId; label: string }> = [
 ];
 
 export function WorkflowStepper({ currentStep }: WorkflowStepperProps) {
+    const currentIndex = STEPS.findIndex((step) => step.id === currentStep);
+
     return (
         <ol data-testid="workflow-stepper" className="flex items-center gap-3">
             {STEPS.map((step, index) => {
-                const status: WorkflowStepStatus = step.id === currentStep ? "current" : "inactive";
+                const status: WorkflowStepStatus =
+                    index === currentIndex ? "current" : index < currentIndex ? "completed" : "inactive";
 
                 return (
                     <li key={step.id} className="flex items-center gap-3">

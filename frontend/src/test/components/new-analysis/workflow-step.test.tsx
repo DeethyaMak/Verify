@@ -28,4 +28,13 @@ describe("WorkflowStep", () => {
         expect(step).toHaveTextContent("3");
         expect(step).toHaveTextContent("Results");
     });
+
+    it("given status is \"completed\", when rendered, then it announces completion without aria-current", () => {
+        render(<WorkflowStep stepNumber={1} label="Input" status="completed" />);
+
+        const step = screen.getByTestId("workflow-step-input");
+        expect(step).not.toHaveAttribute("aria-current");
+        expect(step).toHaveTextContent("1 (completed)");
+        expect(step).toHaveTextContent("Input");
+    });
 });
