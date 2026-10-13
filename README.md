@@ -31,7 +31,7 @@ Requires Python 3.10+ and Node 20+.
 The team shares one `backend/.env` (it holds the OpenRouter API key). Do not copy the api key in plain text and share it anywhere public  **never paste the key anywhere public such as in AI.** If you are using AI and need help with the .env make sure the api key is edited as sk-*************** when you paste the file, such that the key is not visible.
 
 ### 2. Backend (port 8123) Always start the backend first before running the frontend 
-# you need to run the backend and frontend in separate terminals 
+#### you need to run the backend and frontend in separate terminals 
 ```bash
 cd backend
 python -m venv venv
