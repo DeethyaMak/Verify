@@ -14,8 +14,8 @@ FastAPI backend.
 
 Supported: Python, JavaScript, and TypeScript (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts`).
 Java is stubbed out (commented in the frontend, no backend parser yet, will implement soon).
-Currently **one file per analysis, up to 200 KB**; project-wide analysis is planned,
-along with security standards (OWASP- yet to be implimented, CWE, CERT).
+Up to **10 files per analysis (200 KB each, 1 MB total)**. Files are reviewed
+independently for now; cross-file (project-wide) analysis is planned, along with security standards (OWASP- yet to be implimented, CWE, CERT).
 
 ## Structure
 
@@ -50,6 +50,11 @@ npm install
 npm run dev
 ```
 
+### 4. Database 
+We are using supabase to save data, there is no authentication set up yet so we can not enable RLS
+Supabase client lives in backend/app/db defined as get_supabase()
+initialize as client = get_supabase()
+
 Open http://localhost:5173. The dev server proxies `/api` to the backend, so
 start the backend first. Run tests with `npm test`.
 
@@ -57,6 +62,7 @@ start the backend first. Run tests with `npm test`.
 
 - The model in `.env` is a free OpenRouter model, so reviews can take 10–30 seconds.
 - Quick API check without the UI:
-  `curl -F "file=@some_file.py" http://127.0.0.1:8123/review/file`
+  `curl -F "files=@a.py;filename=src/a.py" -F "files=@b.ts;filename=web/b.ts" http://127.0.0.1:8123/review/project`
+  (one file: `/review/file`)
 - Run the Backend and Frontend in separate terminals 
 - If anything fails, check the backend terminals and you can see the FASTAPI info to see where there is an error

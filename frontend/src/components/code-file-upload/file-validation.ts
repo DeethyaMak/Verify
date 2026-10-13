@@ -43,7 +43,10 @@ function hasAcceptedExtension(fileName: string): boolean {
 
 export interface UploadLimits {
     maxFiles?: number;
+    /** Combined size of all selected files. */
     maxBytes?: number;
+    /** Size of any single file; unlimited when omitted. */
+    maxFileBytes?: number;
 }
 
 export function describeSize(bytes: number): string {
@@ -54,7 +57,7 @@ export function describeSize(bytes: number): string {
 export function addFilesWithinLimits(
     currentFiles: File[],
     incomingFiles: File[],
-    { maxFiles = MAX_UPLOAD_FILES, maxBytes = MAX_UPLOAD_BYTES }: UploadLimits = {}
+    { maxFiles = MAX_UPLOAD_FILES, maxBytes = MAX_UPLOAD_BYTES, maxFileBytes }: UploadLimits = {}
 ): FileSelectionResult {
     const files = [...currentFiles];
     const knownFileKeys = new Set(currentFiles.map(getFileKey));
@@ -70,6 +73,11 @@ export function addFilesWithinLimits(
         if (!hasAcceptedExtension(file.name)) {
             // Add ", or Java" back to this message with Java support.
             errors.add("Unsupported file type. Choose Python, JavaScript, or TypeScript source files.");
+            continue;
+        }
+
+        if (maxFileBytes !== undefined && file.size > maxFileBytes) {
+            errors.add(`${file.name} is larger than the ${describeSize(maxFileBytes)} per-file limit.`);
             continue;
         }
 

@@ -38,4 +38,12 @@ describe("AnalysisPage", () => {
         expect(onRetry).toHaveBeenCalledTimes(1);
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
+
+    it("lists each file when several are being analyzed", () => {
+        const files: AnalysisDraft = { source: "files", files: [new File(["a"], "a.py"), new File(["b"], "b.ts")] };
+        render(<AnalysisPage draft={files} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByText("2 files")).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "Files being analyzed" }).children).toHaveLength(2);
+    });
 });

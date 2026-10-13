@@ -1,3 +1,4 @@
+import { getFilePath } from "@/components/code-file-upload/file-validation";
 import type { SupportedLanguage } from "@/lib/languages";
 
 /** Proxied to the FastAPI backend by the Vite dev server (see vite.config.ts). */
@@ -6,12 +7,19 @@ const UNREACHABLE_MESSAGE = "Could not reach the analysis server. Is the backend
 
 export type IssueSeverity = "info" | "warning" | "error";
 
+/** Another file an issue involves, from the cross-file context the model was given. */
+export interface IssueLocation {
+    file: string;
+    line: number | null;
+}
+
 export interface ReviewIssue {
     line: number;
     category: string;
     severity: IssueSeverity;
     message: string;
     suggestion: string | null;
+    related_locations?: IssueLocation[];
 }
 
 export interface ReviewResult {
@@ -19,9 +27,91 @@ export interface ReviewResult {
     summary: string;
 }
 
-async function parseResponse(response: Response): Promise<ReviewResult> {
+/** Outcome for one file of a project; a failing file never fails the whole review. */
+export interface FileReview {
+    path: string;
+    language: string | null;
+    status: "ok" | "error";
+    error: string | null;
+    summary: string | null;
+    issues: ReviewIssue[];
+    /** Neighbours in the import graph, from this file's point of view. */
+    related?: RelatedRef[];
+}
+
+export interface RelatedRef {
+    path: string;
+    direction: "imports" | "imported_by";
+    names: string[];
+}
+
+export interface IssueCounts {
+    error: number;
+    warning: number;
+    info: number;
+}
+
+export interface GraphNode {
+    path: string;
+    language: string;
+    line_count: number;
+    function_count: number;
+    class_count: number;
+    max_complexity: number;
+    issue_counts: IssueCounts;
+}
+
+export interface GraphEdge {
+    source: string;
+    target: string;
+    kind: "static" | "reexport" | "require" | "dynamic";
+    names: string[];
+    line: number;
+}
+
+/** Import relations between the uploaded files; `source` imports `target`. */
+export interface ProjectGraph {
+    nodes: GraphNode[];
+    edges: GraphEdge[];
+    cycles: string[][];
+    clusters: string[][];
+    /** File path -> relative imports that matched no uploaded file. */
+    unresolved: Record<string, string[]>;
+}
+
+/** A problem spanning several files; "static" ones come from the graph and AST, not the model. */
+export interface ProjectIssue {
+    severity: IssueSeverity;
+    category: string;
+    message: string;
+    suggestion: string | null;
+    files: string[];
+    origin: "static" | "llm";
+}
+
+export interface ProjectStats {
+    total_files: number;
+    failed_files: number;
+    total_issues: number;
+    issues_by_severity: Record<string, number>;
+    issues_by_category: Record<string, number>;
+}
+
+export interface ProjectFindings {
+    summary: string | null;
+    stats: ProjectStats;
+    issues: ProjectIssue[];
+}
+
+export interface ProjectReviewResult {
+    files: FileReview[];
+    graph?: ProjectGraph | null;
+    project?: ProjectFindings | null;
+}
+
+async function parseResponse<T>(response: Response): Promise<T> {
     if (response.ok) {
-        return (await response.json()) as ReviewResult;
+        return (await response.json()) as T;
     }
 
     let detail = `Analysis failed (HTTP ${response.status}).`;
@@ -42,7 +132,7 @@ async function parseResponse(response: Response): Promise<ReviewResult> {
     throw new Error(detail);
 }
 
-async function post(path: string, init: RequestInit): Promise<ReviewResult> {
+async function post<T>(path: string, init: RequestInit): Promise<T> {
     let response: Response;
     try {
         response = await fetch(`${API_BASE}${path}`, { method: "POST", ...init });
@@ -52,7 +142,7 @@ async function post(path: string, init: RequestInit): Promise<ReviewResult> {
         }
         throw new Error(UNREACHABLE_MESSAGE);
     }
-    return parseResponse(response);
+    return parseResponse<T>(response);
 }
 
 export function reviewSnippet(
@@ -60,16 +150,21 @@ export function reviewSnippet(
     language: SupportedLanguage,
     signal?: AbortSignal
 ): Promise<ReviewResult> {
-    return post("/review", {
+    return post<ReviewResult>("/review", {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source, language }),
         signal,
     });
 }
 
-/** The backend detects the language from the file extension. */
-export function reviewFile(file: File, signal?: AbortSignal): Promise<ReviewResult> {
+/**
+ * Sends each file under its relative path (when the browser provides one), so the backend can
+ * tell `src/utils.py` from `lib/utils.py`. The backend detects each file's language itself.
+ */
+export function reviewProject(files: File[], signal?: AbortSignal): Promise<ProjectReviewResult> {
     const body = new FormData();
-    body.append("file", file);
-    return post("/review/file", { body, signal });
+    for (const file of files) {
+        body.append("files", file, getFilePath(file));
+    }
+    return post<ProjectReviewResult>("/review/project", { body, signal });
 }

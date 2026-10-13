@@ -96,4 +96,17 @@ describe("FileUploadPanel", () => {
         expect(screen.getByRole("button", { name: /drop source files here, or browse/i })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Remove main.ts" })).toBeDisabled();
     });
+
+    it("describes the configured limits and only allows multi-select when more than one file is allowed", () => {
+        const limits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
+        const { rerender } = render(<FileUploadPanel files={[]} onFilesChange={jest.fn()} limits={limits} />);
+
+        expect(screen.getByText(/Up to 10 files · 200 KB each · 1 MB total/)).toBeInTheDocument();
+        expect(screen.getByLabelText("Choose source files")).toHaveAttribute("multiple");
+
+        rerender(<FileUploadPanel files={[]} onFilesChange={jest.fn()} limits={{ maxFiles: 1, maxBytes: 200 * 1024 }} />);
+
+        expect(screen.getByText(/1 file · 200 KB max/)).toBeInTheDocument();
+        expect(screen.getByLabelText("Choose source files")).not.toHaveAttribute("multiple");
+    });
 });

@@ -4,7 +4,9 @@ import { ResultsPage } from "@/components/new-analysis/results-page";
 import type { AnalysisDraft } from "@/lib/analysis";
 
 const DRAFT: AnalysisDraft = { source: "files", files: [new File(["x"], "main.py")] };
-const RESULT = { summary: "All good.", issues: [] };
+const RESULT = {
+    files: [{ path: "main.py", language: "python", status: "ok" as const, error: null, summary: "All good.", issues: [] }],
+};
 
 describe("ResultsPage", () => {
     it("shows Results as the current step with earlier steps completed", () => {

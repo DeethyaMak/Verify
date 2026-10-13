@@ -3,7 +3,16 @@ from __future__ import annotations
 import tree_sitter_typescript as tsts
 from tree_sitter import Language, Node, Parser
 
-from app.analysis.ast_parser import AstSummary, ClassInfo, FunctionInfo
+from app.analysis.ast_parser import AstSummary, ClassInfo, FunctionInfo, body_hash, clean_text
+from app.analysis.javascript_parser import (
+    FUNCTION_TYPES,
+    base_names,
+    class_members,
+    extract_exports,
+    extract_imports,
+    param_texts,
+    top_level_declarations,
+)
 
 _TS_PARSER = Parser(Language(tsts.language_typescript()))
 _TSX_PARSER = Parser(Language(tsts.language_tsx()))
@@ -22,57 +31,80 @@ def _parse_tree(source: bytes):
 def parse(source: str) -> AstSummary:
     root = _parse_tree(source.encode()).root_node
 
+    declarations = list(top_level_declarations(root))
     functions = [
-        _function_info(node)
-        for node in root.children
-        if node.type == "function_declaration"
+        _function_info(node, anchor, name)
+        for node, anchor, name in declarations
+        if node.type in FUNCTION_TYPES
     ]
     classes = [
-        _class_info(node)
-        for node in root.children
-        if node.type == "class_declaration"
+        _class_info(node, anchor)
+        for node, anchor, _ in declarations
+        if node.type in _CLASS_TYPES
     ]
+    exports, default_export = extract_exports(root)
     return AstSummary(
         total_lines=len(source.splitlines()),
         functions=functions,
         classes=classes,
+        imports=extract_imports(root),
+        exports=exports,
+        default_export=default_export,
     )
 
 
-def _function_info(node: Node) -> FunctionInfo:
+_CLASS_TYPES = {"class_declaration", "abstract_class_declaration"}
+
+
+def _function_info(node: Node, anchor: Node | None = None, name: str | None = None) -> FunctionInfo:
     name_node = node.child_by_field_name("name")
-    params_node = node.child_by_field_name("parameters")
 
     return FunctionInfo(
-        name=name_node.text.decode() if name_node else "<anonymous>",
+        name=name or (name_node.text.decode() if name_node else "<anonymous>"),
         line_start=node.start_point[0] + 1,
         line_end=node.end_point[0] + 1,
-        arg_count=_count_params(params_node),
-        has_docstring=_has_jsdoc(node),
+        arg_count=_arg_count(node),
+        has_docstring=_has_jsdoc(anchor or node),
         complexity=_cyclomatic_complexity(node),
         max_nesting_depth=_max_nesting_depth(node),
+        params=param_texts(node),
+        returns=_return_annotation(node),
+        body_hash=body_hash(node),
     )
 
 
-def _class_info(node: Node) -> ClassInfo:
+def _class_info(node: Node, anchor: Node | None = None) -> ClassInfo:
     name_node = node.child_by_field_name("name")
     body_node = node.child_by_field_name("body")
 
-    methods = [
-        _function_info(child)
-        for child in (body_node.children if body_node else [])
-        if child.type == "method_definition"
-    ]
+    methods = [_function_info(node, anchor, name) for node, anchor, name in class_members(body_node)]
     return ClassInfo(
         name=name_node.text.decode() if name_node else "<anonymous>",
         line_start=node.start_point[0] + 1,
         line_end=node.end_point[0] + 1,
-        has_docstring=_has_jsdoc(node),
+        has_docstring=_has_jsdoc(anchor or node),
         methods=methods,
+        bases=base_names(node),
     )
 
 
+def _return_annotation(node: Node) -> str | None:
+    annotation = node.child_by_field_name("return_type")
+    if annotation is None:
+        return None
+    text = clean_text(annotation.text)
+    return text[1:].strip() if text.startswith(":") else text
+
+
 _PARAM_TYPES = {"required_parameter", "optional_parameter"}
+
+
+def _arg_count(node: Node) -> int:
+    params_node = node.child_by_field_name("parameters")
+    if params_node is not None:
+        return _count_params(params_node)
+    # `x => x` has a single bare `parameter` instead of a parameter list.
+    return 1 if node.child_by_field_name("parameter") is not None else 0
 
 
 def _count_params(params_node: Node | None) -> int:
