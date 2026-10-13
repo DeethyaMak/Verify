@@ -21,11 +21,11 @@ FE-04A (commits `9555daf`, `5ff1d75`, and later visual-refinement commits on `fe
 - **`CodeSnippetInput` integration** — already wired in; selecting "Paste code" renders the completed FE-02 `CodeSnippetInput` component.
 - **State/mode type** — the shared `AnalysisInputMethod` type already exists (`"upload" | "snippet"`) in `input-method-tabs.tsx` and is reused by `AnalysisPageHeader` (FE-04A) and `FlowContext`/`WorkflowStepper` (FE-04C). FE-04C explicitly decided **not** to rename it to `"files"` — see Clarification #1 in the FE-04C ticket. This ticket's original Mode Contract below is stale and has been corrected to match.
 
-**What is genuinely still missing (this ticket's real remaining scope):**
+**Update (feature/full_stack merge + this ticket's remaining work):**
 
-- **`FileUploadPanel` is not yet integrated.** `AnalysisInputWorkspace` currently renders a `FileUploadPanelPlaceholder` (`frontend/src/components/new-analysis/file-upload-panel-placeholder.tsx`) — explicit "coming soon" placeholder with a note for Developer 1 about matching `CodeSnippetInput`'s footprint. Swapping this placeholder for the real `FileUploadPanel` once Developer 1 delivers it is the main remaining task.
-- **Full ARIA tab keyboard semantics** (arrow-key roving focus between tabs per the WAI-ARIA Tabs pattern) are not implemented. Native `<button>` focus/Enter/Space activation already works, but there is no roving `tabIndex` or arrow-key navigation between tabs.
-- **State preservation** can't yet be verified end-to-end: `ProjectContextCard` (FE-04A, sidebar) is still a layout placeholder with no real project name/goal/framework form fields, so there is nothing to "clear" yet. This remains an open dependency, not something this ticket can fully close until those fields exist.
+- **`FileUploadPanel` is now integrated.** `feature/full_stack` delivered Developer 1's real `FileUploadPanel` (`frontend/src/components/code-file-upload/file-upload-panel.tsx`), and `AnalysisInputWorkspace` now renders it in place of `FileUploadPanelPlaceholder`.
+- **Full ARIA tab keyboard semantics are now implemented.** `InputMethodTabs` uses a roving `tabIndex` (only the selected tab is in the Tab order) with ArrowLeft/Right/Up/Down and Home/End navigation that activates the newly focused tab, and each tab is linked to its panel via `aria-controls`/`aria-labelledby` (`AnalysisInputWorkspace` wraps the active panel in `role="tabpanel"`).
+- **State preservation** still can't be verified end-to-end: `ProjectContextCard` (FE-04A, sidebar) is still a layout placeholder with no real project name/goal/framework form fields, so there is nothing to "clear" yet. This remains an open dependency, not something this ticket can fully close until those fields exist.
 
 ## Components to Create
 
@@ -132,9 +132,9 @@ Snippet/file draft preservation should follow the existing input component contr
 - [x] Both tabs are always visible. *(FE-04A — `InputMethodTabs` always renders both tabs.)*
 - [x] Only one input implementation is visible at a time. *(FE-04A — `AnalysisInputWorkspace` ternary.)*
 - [x] Paste Code displays the completed `CodeSnippetInput`. *(FE-04A.)*
-- [ ] File Upload displays Developer 1's `FileUploadPanel`. *(Still a placeholder — `FileUploadPanelPlaceholder`. Remaining work for this ticket.)*
+- [x] File Upload displays Developer 1's `FileUploadPanel`. *(Integrated via the `feature/full_stack` merge.)*
 - [ ] Mode switching does not clear project context. *(Not yet verifiable — `ProjectContextCard` has no real form fields yet.)*
 - [x] Selected state matches the design. *(FE-04A visual-refinement commits already match both reference screenshots.)*
-- [ ] Keyboard users can change input method. *(Basic button focus/Enter/Space works; full arrow-key roving-tab pattern not implemented.)*
-- [ ] Tabs use appropriate ARIA semantics. *(`role="tablist"`/`role="tab"`/`aria-selected` already present; missing `aria-controls`/roving `tabIndex` for the full APG pattern.)*
+- [x] Keyboard users can change input method. *(Roving `tabIndex` + arrow-key/Home/End navigation with automatic activation.)*
+- [x] Tabs use appropriate ARIA semantics. *(`role="tablist"`/`role="tab"`/`aria-selected` plus `aria-controls`/`aria-labelledby`/roving `tabIndex` and a `role="tabpanel"` wrapper for the full APG pattern.)*
 - [x] No functionality from either child component is duplicated here. *(FE-04A — workspace only composes, doesn't reimplement.)*
