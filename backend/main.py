@@ -1,17 +1,17 @@
-import os
-
-from dotenv import load_dotenv
 from fastapi import FastAPI
-from openai import OpenAI
+from fastapi.middleware.cors import CORSMiddleware
 
-load_dotenv()
+from app.config import CORS_ORIGINS
+from app.routes.review import router as review_router
 
 app = FastAPI(title="Verify API")
-
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.environ["OPENROUTER_API_KEY"],
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
+app.include_router(review_router)
 
 
 @app.get("/health")

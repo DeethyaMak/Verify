@@ -1,18 +1,43 @@
+import { Button } from "@/components/ui/button";
+
+export interface AnalysisReadyCardProps {
+    isReady?: boolean;
+    isLoading?: boolean;
+    onAnalyze?: () => void;
+}
+
 /**
- * Layout placeholder for the analysis-ready sidebar card (FE-04A,
- * subtask 3). Preserves the approved card footprint (status row, CTA area,
- * privacy-message area) — no real readiness logic, status, or CTA behavior
- * yet (see FE-04A Scope Clarifications).
+ * Sidebar card holding the analysis status row and the "Analyze code" CTA
+ * (FE-04A placeholder footprint, now wired to the page's analysis action).
  */
-export function AnalysisReadyCard() {
+export function AnalysisReadyCard({ isReady = false, isLoading = false, onAnalyze }: AnalysisReadyCardProps) {
+    const status = isLoading
+        ? "Analyzing… this can take a minute"
+        : isReady
+            ? "Ready to analyze"
+            : "Add a file or paste code to begin";
+
     return (
         <section
             data-testid="analysis-ready-card"
             className="rounded-2xl border border-line bg-surface-raised p-5"
         >
-            <div className="h-12 rounded-lg border border-dashed border-line" />
-            <div className="mt-4 h-12 rounded-lg border border-dashed border-line" />
-            <div className="mt-3 h-4 w-3/4 rounded border border-dashed border-line" />
+            <div
+                role="status"
+                aria-live="polite"
+                className="flex h-12 items-center rounded-lg border border-line px-3 text-sm text-muted-foreground"
+            >
+                {status}
+            </div>
+            <Button
+                type="button"
+                className="mt-4 h-12 w-full"
+                disabled={!isReady || isLoading}
+                aria-busy={isLoading}
+                onClick={onAnalyze}
+            >
+                {isLoading ? "Analyzing…" : "Analyze code"}
+            </Button>
         </section>
     );
 }

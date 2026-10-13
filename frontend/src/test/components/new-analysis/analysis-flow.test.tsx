@@ -1,0 +1,120 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
+import { runAnalysis } from "@/lib/analysis";
+
+jest.mock("@/lib/analysis", () => ({
+    ...jest.requireActual("@/lib/analysis"),
+    runAnalysis: jest.fn(),
+}));
+
+const RESULT = {
+    summary: "Looks fine overall.",
+    issues: [{ line: 1, category: "naming", severity: "info", message: "Vague name.", suggestion: null }],
+};
+
+function createFile(name: string) {
+    return new File(["x = 1"], name, { type: "text/plain", lastModified: 1 });
+}
+
+async function submitFile(user: ReturnType<typeof userEvent.setup>) {
+    await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
+    await user.click(screen.getByRole("button", { name: "Analyze code" }));
+}
+
+beforeEach(() => {
+    jest.mocked(runAnalysis).mockReset();
+});
+
+describe("AnalysisFlow", () => {
+    it("starts on the Input stage", () => {
+        render(<AnalysisFlow />);
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(screen.getByTestId("workflow-step-input")).toHaveAttribute("aria-current", "step");
+    });
+
+    it("moves to the Analysis stage while the request is pending, then to Results", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+
+        expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
+        expect(screen.getByTestId("workflow-step-analysis")).toHaveAttribute("aria-current", "step");
+        expect(runAnalysis).toHaveBeenCalledWith(
+            { source: "files", files: [expect.objectContaining({ name: "main.py" })] },
+            expect.any(AbortSignal)
+        );
+
+        await act(async () => resolve(RESULT));
+
+        expect(screen.getByTestId("results-page")).toBeInTheDocument();
+        expect(screen.getByTestId("workflow-step-results")).toHaveAttribute("aria-current", "step");
+        expect(screen.getByText("Looks fine overall.")).toBeInTheDocument();
+    });
+
+    it("keeps the draft on failure and lets the user retry", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockRejectedValueOnce(new Error("Server unreachable."));
+        jest.mocked(runAnalysis).mockResolvedValueOnce(RESULT as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        expect(await screen.findByRole("alert")).toHaveTextContent("Server unreachable.");
+
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(await screen.findByTestId("results-page")).toBeInTheDocument();
+        expect(runAnalysis).toHaveBeenCalledTimes(2);
+    });
+
+    it("returns to Input with the file still selected after a failure", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockRejectedValue(new Error("Server unreachable."));
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await screen.findByRole("alert");
+        await user.click(screen.getByRole("button", { name: "Edit input" }));
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(screen.getByText("main.py")).toBeInTheDocument();
+    });
+
+    it("ignores a result that arrives after the user cancelled", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await act(async () => resolve(RESULT));
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(screen.queryByTestId("results-page")).not.toBeInTheDocument();
+    });
+
+    it("edits the input from Results with the draft preserved, and starts fresh on New analysis", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockResolvedValue(RESULT as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await screen.findByTestId("results-page");
+
+        await user.click(screen.getByRole("button", { name: "Edit input" }));
+        expect(screen.getByText("main.py")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await screen.findByTestId("results-page");
+        await user.click(screen.getByRole("button", { name: "New analysis" }));
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(screen.queryByText("main.py")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+    });
+});
