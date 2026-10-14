@@ -125,6 +125,11 @@ Implemented in this ticket under the clarified scope:
    `CodeSnippetInput`/`getDefaultFileName`. Do not add editable filename state,
    an `onFileNameChange` callback, or filename-editing UI here — that belongs to
    FE-02E or a future dedicated ticket.
+   - Note: `AnalysisDraft`'s `"snippet"` variant does not currently carry a
+     `fileName` field at all; `runAnalysis` labels snippet results with the
+     fixed `SNIPPET_LABEL` ("Pasted snippet") instead of a derived filename.
+     This predates FE-04G and is unchanged by this ticket — wiring an actual
+     filename through the payload is left to FE-02E or a future ticket.
 3. **State ownership.** Do not consolidate state into a single `NewAnalysisState`.
    Keep the existing split:
    - `NewAnalysisPage` owns `inputMethod`, `files`, `snippet`, `snippetLanguage`,
