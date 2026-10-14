@@ -26,11 +26,16 @@ export function FrameworkSelector({ value, onChange, className }: FrameworkSelec
                     id="project-context-framework"
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
-                    className="h-10 w-full min-w-0 appearance-none rounded-md border border-line bg-surface-raised pl-3 pr-8 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className={cn(
+                        "h-10 w-full min-w-0 appearance-none rounded-md border border-line bg-surface-raised pl-3 pr-8 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                        value === "" ? "text-subtle" : "text-foreground"
+                    )}
                 >
-                    <option value="">Select a framework</option>
+                    <option value="" className="text-subtle">
+                        Select a framework
+                    </option>
                     {FRAMEWORK_OPTIONS.map((framework) => (
-                        <option key={framework} value={framework}>
+                        <option key={framework} value={framework} className="text-foreground">
                             {framework}
                         </option>
                     ))}
