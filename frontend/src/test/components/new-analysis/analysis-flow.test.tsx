@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
 import { runAnalysis } from "@/lib/analysis";
@@ -91,6 +91,29 @@ describe("AnalysisFlow", () => {
 
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
         expect(screen.getByText("main.py")).toBeInTheDocument();
+    });
+
+    it("ignores a second submission while one is already in flight", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
+        const analyzeButton = screen.getByRole("button", { name: "Analyze code" });
+
+        // Fire both clicks synchronously, in the same tick, before React can
+        // re-render away from the Input stage: this is the race the
+        // isRunningRef guard protects against (FE-04G).
+        act(() => {
+            fireEvent.click(analyzeButton);
+            fireEvent.click(analyzeButton);
+        });
+
+        expect(runAnalysis).toHaveBeenCalledTimes(1);
+
+        await act(async () => resolve(RESULT));
+        expect(await screen.findByTestId("results-page")).toBeInTheDocument();
     });
 
     it("ignores a result that arrives after the user cancelled", async () => {
