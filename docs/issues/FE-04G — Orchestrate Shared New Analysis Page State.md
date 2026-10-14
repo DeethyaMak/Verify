@@ -140,3 +140,12 @@ Implemented in this ticket under the clarified scope:
    `frontend/src/lib/analysis.ts`; the current implementation supports multiple
    files and `reviewProject` sends all accepted files. Documentation cleanup
    only, no unrelated refactor.
+
+## Process Notes
+
+- Work was broken into small subtasks (context plumbing, stale-comment fix,
+  duplicate-submission guard, tests). Files were staged and committed
+  separately per subtask with a descriptive commit message, then pushed,
+  rather than committing everything at once.
+- This issue doc was updated after each subtask with a checkmark or comment
+  recording what was completed, instead of waiting until all work was done.
