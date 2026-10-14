@@ -1,15 +1,19 @@
 import { formatFileSize } from "@/components/code-file-upload/file-validation";
 import { reviewProject, reviewSnippet, type ProjectReviewResult } from "@/lib/api";
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
+import type { ProjectContext } from "@/lib/project-context";
 
-/** What the Input stage hands to the Analysis stage. */
+/**
+ * What the Input stage hands to the Analysis stage. Both variants carry the
+ * page-level `context` (FE-04E project context, FE-04G orchestration): the
+ * backend does not accept it yet, so `runAnalysis` currently ignores it when
+ * calling the review endpoints (see FE-04G Scope Clarifications).
+ */
 export type AnalysisDraft =
-    | { source: "snippet"; code: string; language: SupportedLanguage }
-    // `files` is modeled as an array for future multi-file support, but the
-    // New Analysis page currently enforces single-file uploads
-    // (see SINGLE_FILE_LIMITS in new-analysis-page.tsx) and runAnalysis()
-    // below only ever sends files[0].
-    | { source: "files"; files: File[] };
+    | { source: "snippet"; code: string; language: SupportedLanguage; context: ProjectContext }
+    // `files` is modeled as an array to support multiple files; reviewProject()
+    // below sends every file in the array, not just the first.
+    | { source: "files"; files: File[]; context: ProjectContext };
 
 /** Both input paths produce the same shape: one review per file. */
 export type AnalysisResult = ProjectReviewResult;
