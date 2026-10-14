@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ResultsPage } from "@/components/new-analysis/results-page";
 import type { AnalysisDraft } from "@/lib/analysis";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
-const DRAFT: AnalysisDraft = { source: "files", files: [new File(["x"], "main.py")] };
+const DRAFT: AnalysisDraft = { source: "files", files: [new File(["x"], "main.py")], context: EMPTY_PROJECT_CONTEXT };
 const RESULT = {
     files: [{ path: "main.py", language: "python", status: "ok" as const, error: null, summary: "All good.", issues: [] }],
 };

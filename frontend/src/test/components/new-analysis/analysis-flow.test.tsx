@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
 import { runAnalysis } from "@/lib/analysis";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
 jest.mock("@/lib/analysis", () => ({
     ...jest.requireActual("@/lib/analysis"),
@@ -53,7 +54,7 @@ describe("AnalysisFlow", () => {
         expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
         expect(screen.getByTestId("workflow-step-analysis")).toHaveAttribute("aria-current", "step");
         expect(runAnalysis).toHaveBeenCalledWith(
-            { source: "files", files: [expect.objectContaining({ name: "main.py" })] },
+            { source: "files", files: [expect.objectContaining({ name: "main.py" })], context: EMPTY_PROJECT_CONTEXT },
             expect.any(AbortSignal)
         );
 
