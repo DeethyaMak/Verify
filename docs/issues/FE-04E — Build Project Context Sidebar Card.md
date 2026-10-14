@@ -82,11 +82,21 @@ FileUploadPanel
 
 ## Acceptance Criteria
 
-- [ ] Three fields match approved design.
-- [ ] All fields are optional.
-- [ ] Values propagate to page-level state.
-- [ ] Values survive input-method changes.
-- [ ] User can submit without completing any field.
-- [ ] All fields have visible labels.
-- [ ] Framework dropdown supports keyboard interaction.
-- [ ] Long values do not overflow the card.
+- [x] Three fields match approved design.
+- [x] All fields are optional.
+- [x] Values propagate to page-level state.
+- [x] Values survive input-method changes.
+- [x] User can submit without completing any field.
+- [x] All fields have visible labels.
+- [x] Framework dropdown supports keyboard interaction.
+- [x] Long values do not overflow the card.
+
+## Implementation Notes
+
+- Added `ProjectContextCard`, `ProjectNameField`, `PrimaryGoalField`, and `FrameworkSelector` under `frontend/src/components/new-analysis/`.
+- Added the shared `ProjectContext` type and `EMPTY_PROJECT_CONTEXT` in `frontend/src/lib/project-context.ts`.
+- Kept project-context state owned by `NewAnalysisPage` and passed it through `AnalysisSidebar`, so it remains page-level rather than living inside either input mode.
+- Preserved the approved card copy and helper text, and used a native `<select>` for framework so keyboard interaction comes from the browser's built-in select behavior.
+- Kept all fields optional by initializing them to empty strings and leaving analysis readiness/submission tied only to file upload or snippet validity.
+- Added tests covering visible labels, empty initial values, field-to-parent change propagation, persistence across input-method switches, and protection against remounting/resetting the code snippet editor while project context is edited.
+- Applied the follow-up visual polish requested during implementation: the framework placeholder uses muted styling, and the Project name, Primary goal, and Framework controls now use the purple brand focus ring.
