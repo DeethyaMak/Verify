@@ -23,7 +23,7 @@ export function ProjectNameField({ value, onChange, className }: ProjectNameFiel
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 placeholder="e.g., Authentication Service"
-                className="h-10 w-full min-w-0 rounded-md border border-line bg-surface-raised px-3 text-sm text-foreground outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-full min-w-0 rounded-md border border-line bg-surface-raised px-3 text-sm text-foreground outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand"
             />
             <p className="text-xs text-subtle">Used to organize this analysis.</p>
         </div>
