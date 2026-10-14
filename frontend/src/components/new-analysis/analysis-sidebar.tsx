@@ -21,7 +21,7 @@ export function AnalysisSidebar({
 }: AnalysisSidebarProps) {
     return (
         <aside data-testid="analysis-sidebar" className="flex flex-col gap-4">
-            <ProjectContextCard value={projectContext} onChange={onProjectContextChange ?? (() => {})} />
+            <ProjectContextCard value={projectContext} onChange={onProjectContextChange ?? (() => { })} />
             <AnalysisReadyCard {...readyCardProps} />
         </aside>
     );
