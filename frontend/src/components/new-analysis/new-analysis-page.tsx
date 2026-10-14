@@ -57,7 +57,9 @@ export function NewAnalysisPage({
         initialDraft?.source === "snippet" ? initialDraft.language : defaultLanguage
     );
     const [isSnippetValid, setIsSnippetValid] = useState(false);
-    const [projectContext, setProjectContext] = useState<ProjectContext>(EMPTY_PROJECT_CONTEXT);
+    const [projectContext, setProjectContext] = useState<ProjectContext>(
+        initialDraft?.context ?? EMPTY_PROJECT_CONTEXT
+    );
 
     const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
 
@@ -73,8 +75,8 @@ export function NewAnalysisPage({
 
         onSubmit?.(
             inputMethod === "upload"
-                ? { source: "files", files }
-                : { source: "snippet", code: snippet, language: snippetLanguage }
+                ? { source: "files", files, context: projectContext }
+                : { source: "snippet", code: snippet, language: snippetLanguage, context: projectContext }
         );
     };
 
