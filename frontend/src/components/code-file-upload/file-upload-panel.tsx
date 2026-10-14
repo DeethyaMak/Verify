@@ -33,6 +33,7 @@ export function FileUploadPanel({
 }: FileUploadPanelProps) {
     const maxFiles = limits?.maxFiles ?? MAX_UPLOAD_FILES;
     const maxBytes = limits?.maxBytes ?? MAX_UPLOAD_BYTES;
+    const maxFileBytes = limits?.maxFileBytes;
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
     const [selectionErrors, setSelectionErrors] = useState<string[]>([]);
@@ -129,7 +130,7 @@ export function FileUploadPanel({
                 <span className="text-xs text-subtle">
                     {maxFiles === 1
                         ? `1 file · ${describeSize(maxBytes)} max`
-                        : `Up to ${maxFiles} files · ${describeSize(maxBytes)} total`}
+                        : `Up to ${maxFiles} files${maxFileBytes ? ` · ${describeSize(maxFileBytes)} each` : ""} · ${describeSize(maxBytes)} total`}
                     {" · Python, JavaScript, and TypeScript"}
                 </span>
             </button>

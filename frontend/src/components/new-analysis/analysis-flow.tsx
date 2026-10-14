@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import { NewAnalysisPage } from "@/components/new-analysis/new-analysis-page";
 import { ResultsPage } from "@/components/new-analysis/results-page";
-import { runAnalysis, type AnalysisDraft } from "@/lib/analysis";
-import type { ReviewResult } from "@/lib/api";
+import { runAnalysis, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
 
 type Stage = "input" | "analysis" | "results";
 
@@ -19,13 +18,25 @@ type Stage = "input" | "analysis" | "results";
 export function AnalysisFlow() {
     const [stage, setStage] = useState<Stage>("input");
     const [draft, setDraft] = useState<AnalysisDraft | undefined>();
-    const [result, setResult] = useState<ReviewResult | null>(null);
+    const [result, setResult] = useState<AnalysisResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const controllerRef = useRef<AbortController | null>(null);
+    /**
+     * Guards against duplicate submissions (e.g. a double-click of "Analyze
+     * code" before the Input stage unmounts): true for the whole lifetime of
+     * a `start()` call, including retries, so a second call while one is
+     * already running is a no-op (FE-04G).
+     */
+    const isRunningRef = useRef(false);
 
     useEffect(() => () => controllerRef.current?.abort(), []);
 
     const start = async (nextDraft: AnalysisDraft) => {
+        if (isRunningRef.current) {
+            return;
+        }
+        isRunningRef.current = true;
+
         controllerRef.current?.abort();
         const controller = new AbortController();
         controllerRef.current = controller;
@@ -47,6 +58,8 @@ export function AnalysisFlow() {
                 return;
             }
             setError(caught instanceof Error ? caught.message : "Analysis failed.");
+        } finally {
+            isRunningRef.current = false;
         }
     };
 

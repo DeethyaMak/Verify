@@ -1,4 +1,4 @@
-import { reviewFile, reviewSnippet } from "@/lib/api";
+import { reviewProject, reviewSnippet } from "@/lib/api";
 
 const RESULT = { issues: [], summary: "ok" };
 
@@ -25,17 +25,18 @@ describe("api client", () => {
         );
     });
 
-    it("posts a file as multipart form data to /api/review/file without a language", async () => {
-        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
-        const file = new File(["x = 1"], "a.py");
+    it("posts every file as multipart form data to /api/review/project under its relative path", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
+        const nested = new File(["a = 1"], "a.py");
+        Object.defineProperty(nested, "webkitRelativePath", { value: "src/a.py" });
+        const flat = new File(["b = 2"], "b.ts");
 
-        await reviewFile(file);
+        await reviewProject([nested, flat]);
 
         const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-        expect(url).toBe("/api/review/file");
-        const body = init.body as FormData;
-        expect(body.get("file")).toBeInstanceOf(File);
-        expect(body.get("language")).toBeNull();
+        expect(url).toBe("/api/review/project");
+        const sent = (init.body as FormData).getAll("files") as File[];
+        expect(sent.map((file) => file.name)).toEqual(["src/a.py", "b.ts"]);
     });
 
     it("surfaces the backend's error detail", async () => {

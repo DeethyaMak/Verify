@@ -55,6 +55,16 @@ describe("file upload validation", () => {
         expect(result.errors).toContain("You can select up to 1 file.");
     });
 
+    it("rejects a single file over the per-file limit but keeps the others", () => {
+        const small = createFile("small.ts", 10);
+        const result = addFilesWithinLimits([], [createFile("big.ts", 300 * 1024), small], {
+            maxFileBytes: 200 * 1024,
+        });
+
+        expect(result.files).toEqual([small]);
+        expect(result.errors).toContain("big.ts is larger than the 200 KB per-file limit.");
+    });
+
     it("supports a custom size limit", () => {
         const result = addFilesWithinLimits([], [createFile("big.ts", 300 * 1024)], {
             maxFiles: 1,

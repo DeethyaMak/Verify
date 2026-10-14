@@ -1,12 +1,13 @@
 import { AnalysisResults } from "@/components/new-analysis/analysis-results";
 import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
+import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
+import { RelationsPanel } from "@/components/new-analysis/relations-panel";
 import { Button } from "@/components/ui/button";
-import { describeDraft, type AnalysisDraft } from "@/lib/analysis";
-import type { ReviewResult } from "@/lib/api";
+import { describeDraft, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
 
 export interface ResultsPageProps {
     draft: AnalysisDraft;
-    result: ReviewResult;
+    result: AnalysisResult;
     /** Return to the Input stage with the submitted input still filled in. */
     onEditInput: () => void;
     /** Return to an empty Input stage. */
@@ -21,6 +22,8 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: Resul
             title="Analysis results"
             subtitle={`Findings for ${describeDraft(draft)}.`}
         >
+            <ProjectFindingsPanel project={result.project} />
+            <RelationsPanel graph={result.graph} />
             <AnalysisResults result={result} />
             <div className="flex gap-3">
                 <Button onClick={onNewAnalysis}>New analysis</Button>

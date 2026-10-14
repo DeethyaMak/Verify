@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import type { AnalysisDraft } from "@/lib/analysis";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
-const DRAFT: AnalysisDraft = { source: "snippet", code: "a\nb", language: "python" };
+const DRAFT: AnalysisDraft = { source: "snippet", code: "a\nb", language: "python", context: EMPTY_PROJECT_CONTEXT };
 
 describe("AnalysisPage", () => {
     it("shows Analysis as the current step and what is being analyzed", () => {
@@ -37,5 +38,17 @@ describe("AnalysisPage", () => {
 
         expect(onRetry).toHaveBeenCalledTimes(1);
         expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists each file when several are being analyzed", () => {
+        const files: AnalysisDraft = {
+            source: "files",
+            files: [new File(["a"], "a.py"), new File(["b"], "b.ts")],
+            context: EMPTY_PROJECT_CONTEXT,
+        };
+        render(<AnalysisPage draft={files} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByText("2 files")).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "Files being analyzed" }).children).toHaveLength(2);
     });
 });
