@@ -9,8 +9,16 @@ jest.mock("@/lib/analysis", () => ({
 }));
 
 const RESULT = {
-    summary: "Looks fine overall.",
-    issues: [{ line: 1, category: "naming", severity: "info", message: "Vague name.", suggestion: null }],
+    files: [
+        {
+            path: "main.py",
+            language: "python",
+            status: "ok",
+            error: null,
+            summary: "Looks fine overall.",
+            issues: [{ line: 1, category: "naming", severity: "info", message: "Vague name.", suggestion: null }],
+        },
+    ],
 };
 
 function createFile(name: string) {

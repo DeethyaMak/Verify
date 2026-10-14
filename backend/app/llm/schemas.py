@@ -1,6 +1,9 @@
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from app.analysis.relations import ProjectGraph, RelatedRef
 
 
 class Severity(str, Enum):
@@ -19,14 +22,90 @@ class Category(str, Enum):
     best_practice = "best_practice"
 
 
+class IssueLocation(BaseModel):
+    file: str = Field(description="Path of another file, copied exactly from the related files provided")
+    line: int | None = Field(default=None, description="1-indexed line in that file, if known")
+
+
 class Issue(BaseModel):
     line: int = Field(description="1-indexed line number the issue starts at")
     category: Category
     severity: Severity
     message: str = Field(description="What's wrong, in plain language")
     suggestion: str | None = Field(default=None, description="Concrete fix, if there is one")
+    related_locations: list[IssueLocation] = Field(
+        default_factory=list,
+        description=(
+            "Other files this issue involves. Leave empty unless the related files provided "
+            "show the problem; never invent a path."
+        ),
+    )
 
 
 class ReviewResult(BaseModel):
     issues: list[Issue]
     summary: str = Field(description="One or two sentence overall assessment")
+
+
+class FileReview(BaseModel):
+    """Outcome of reviewing one file of a project. A failure here never fails the whole project."""
+
+    path: str
+    language: str | None = None
+    status: Literal["ok", "error"]
+    error: str | None = None
+    summary: str | None = None
+    issues: list[Issue] = Field(default_factory=list)
+    related: list[RelatedRef] = Field(default_factory=list)  # neighbours the review was given
+
+
+class ProjectCategory(str, Enum):
+    dependencies = "dependencies"
+    duplication = "duplication"
+    architecture = "architecture"
+    consistency = "consistency"
+    logic = "logic"
+    security = "security"
+    other = "other"
+
+
+class ProjectIssueDraft(BaseModel):
+    """A problem that spans files, as the model reports it."""
+
+    severity: Severity
+    category: ProjectCategory
+    message: str = Field(description="What is wrong across these files, in plain language")
+    suggestion: str | None = Field(default=None, description="Concrete fix, if there is one")
+    files: list[str] = Field(description="Paths of the files involved, copied exactly from the input")
+
+
+class ProjectIssue(ProjectIssueDraft):
+    origin: Literal["static", "llm"]  # "static" findings come from the graph and AST, not the model
+
+
+class ProjectPassResult(BaseModel):
+    """What the project-level model call returns."""
+
+    summary: str = Field(description="Two or three sentence assessment of the project as a whole")
+    issues: list[ProjectIssueDraft]
+
+
+class ProjectStats(BaseModel):
+    total_files: int
+    failed_files: int
+    total_issues: int  # per-file issues plus project-level issues
+    issues_by_severity: dict[str, int] = Field(default_factory=dict)
+    issues_by_category: dict[str, int] = Field(default_factory=dict)
+
+
+class ProjectFindings(BaseModel):
+    summary: str | None = None  # only set when the project-level model call ran
+    stats: ProjectStats
+    issues: list[ProjectIssue] = Field(default_factory=list)
+
+
+class ProjectReviewResult(BaseModel):
+    files: list[FileReview]
+    graph: ProjectGraph | None = None  # import relations between the uploaded files
+    project: ProjectFindings | None = None  # findings that span several files, plus totals
+    analysis_id: str | None = None  # id of the saved analysis, when saving is configured and succeeded

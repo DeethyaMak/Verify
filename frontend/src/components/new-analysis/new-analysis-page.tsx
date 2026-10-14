@@ -10,12 +10,8 @@ import type { AnalysisDraft } from "@/lib/analysis";
 import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
 import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
 
-/**
- * One file per analysis for now, capped to match the backend's /review/file
- * limit (200 KB). Remove this (and pass no `fileLimits`) to allow multiple
- * files once the backend supports them.
- */
-const SINGLE_FILE_LIMITS: UploadLimits = { maxFiles: 1, maxBytes: 200 * 1024 };
+/** Mirrors the backend's /review/project limits (MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_PROJECT_BYTES). */
+const PROJECT_FILE_LIMITS: UploadLimits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
 
 export interface NewAnalysisPageProps {
     files?: File[];
@@ -95,7 +91,7 @@ export function NewAnalysisPage({
                             files={files}
                             onFilesChange={handleFilesChange}
                             onFileValidationChange={onFileValidationChange}
-                            fileLimits={SINGLE_FILE_LIMITS}
+                            fileLimits={PROJECT_FILE_LIMITS}
                             snippet={snippet}
                             onSnippetChange={setSnippet}
                             snippetLanguage={snippetLanguage}

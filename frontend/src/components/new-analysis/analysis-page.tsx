@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getFilePath } from "@/components/code-file-upload/file-validation";
 import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
 import { Button } from "@/components/ui/button";
 import { describeDraft, type AnalysisDraft } from "@/lib/analysis";
@@ -43,6 +44,15 @@ export function AnalysisPage({ draft, error, onCancel, onRetry }: AnalysisPagePr
                 className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6"
             >
                 <div className="text-sm text-muted-foreground">{describeDraft(draft)}</div>
+                {draft.source === "files" && draft.files.length > 1 ? (
+                    <ul aria-label="Files being analyzed" className="flex flex-col gap-1">
+                        {draft.files.map((file) => (
+                            <li key={getFilePath(file)} className="break-all font-mono text-xs text-subtle">
+                                {getFilePath(file)}
+                            </li>
+                        ))}
+                    </ul>
+                ) : null}
 
                 {error ? (
                     <div

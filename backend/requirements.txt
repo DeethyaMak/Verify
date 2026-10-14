@@ -8,3 +8,6 @@ tree-sitter-python
 tree-sitter-typescript
 tree-sitter-javascript
 python-multipart
+pytest
+httpx
+supabase>=2.32,<3

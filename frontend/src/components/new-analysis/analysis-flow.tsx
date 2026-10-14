@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import { NewAnalysisPage } from "@/components/new-analysis/new-analysis-page";
 import { ResultsPage } from "@/components/new-analysis/results-page";
-import { runAnalysis, type AnalysisDraft } from "@/lib/analysis";
-import type { ReviewResult } from "@/lib/api";
+import { runAnalysis, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
 
 type Stage = "input" | "analysis" | "results";
 
@@ -19,7 +18,7 @@ type Stage = "input" | "analysis" | "results";
 export function AnalysisFlow() {
     const [stage, setStage] = useState<Stage>("input");
     const [draft, setDraft] = useState<AnalysisDraft | undefined>();
-    const [result, setResult] = useState<ReviewResult | null>(null);
+    const [result, setResult] = useState<AnalysisResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const controllerRef = useRef<AbortController | null>(null);
 
