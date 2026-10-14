@@ -15,6 +15,9 @@ export interface IssueLocation {
 
 export interface ReviewIssue {
     line: number;
+    // Intentionally a loose string rather than a union/enum: the backend's
+    // category taxonomy isn't guaranteed stable or exhaustive, so we avoid
+    // tightly coupling the frontend type to it.
     category: string;
     severity: IssueSeverity;
     message: string;

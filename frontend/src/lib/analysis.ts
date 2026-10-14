@@ -5,6 +5,10 @@ import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
 /** What the Input stage hands to the Analysis stage. */
 export type AnalysisDraft =
     | { source: "snippet"; code: string; language: SupportedLanguage }
+    // `files` is modeled as an array for future multi-file support, but the
+    // New Analysis page currently enforces single-file uploads
+    // (see SINGLE_FILE_LIMITS in new-analysis-page.tsx) and runAnalysis()
+    // below only ever sends files[0].
     | { source: "files"; files: File[] };
 
 /** Both input paths produce the same shape: one review per file. */

@@ -2,7 +2,12 @@ import { useState } from "react";
 import type { FileUploadValidation, UploadLimits } from "@/components/code-file-upload/file-validation";
 import { CodeSnippetInput } from "@/components/code-snippet-input/code-snippet-input";
 import { FileUploadPanel } from "@/components/code-file-upload/file-upload-panel";
-import { InputMethodTabs, type AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
+import {
+    InputMethodTabs,
+    inputMethodTabId,
+    inputMethodTabPanelId,
+    type AnalysisInputMethod,
+} from "@/components/new-analysis/input-method-tabs";
 import type { SupportedLanguage } from "@/lib/languages";
 import type { CodeInputValidationResult } from "@/lib/validation";
 
@@ -75,26 +80,33 @@ export function AnalysisInputWorkspace({
     return (
         <section data-testid="analysis-input-workspace" className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-6">
             <InputMethodTabs value={inputMethod} onChange={handleInputMethodChange} />
-            {inputMethod === "upload"
-                ? (
-                    <FileUploadPanel
-                        files={files}
-                        onFilesChange={handleFilesChange}
-                        onValidationChange={onFileValidationChange}
-                        limits={fileLimits}
-                        disabled={disabled}
-                    />
-                )
-                : (
-                    <CodeSnippetInput
-                        value={snippet}
-                        onChange={onSnippetChange}
-                        language={snippetLanguage}
-                        onLanguageChange={onSnippetLanguageChange}
-                        onValidationChange={onSnippetValidationChange}
-                        disabled={disabled}
-                    />
-                )}
+            <div
+                id={inputMethodTabPanelId(inputMethod)}
+                role="tabpanel"
+                aria-labelledby={inputMethodTabId(inputMethod)}
+                className="contents"
+            >
+                {inputMethod === "upload"
+                    ? (
+                        <FileUploadPanel
+                            files={files}
+                            onFilesChange={handleFilesChange}
+                            onValidationChange={onFileValidationChange}
+                            limits={fileLimits}
+                            disabled={disabled}
+                        />
+                    )
+                    : (
+                        <CodeSnippetInput
+                            value={snippet}
+                            onChange={onSnippetChange}
+                            language={snippetLanguage}
+                            onLanguageChange={onSnippetLanguageChange}
+                            onValidationChange={onSnippetValidationChange}
+                            disabled={disabled}
+                        />
+                    )}
+            </div>
         </section>
     );
 }
