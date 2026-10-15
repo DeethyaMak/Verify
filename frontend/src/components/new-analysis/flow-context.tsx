@@ -12,7 +12,7 @@ export interface FlowContextProps {
 
 export function FlowContext({ currentStep }: FlowContextProps) {
     return (
-        <div data-testid="flow-context" className="flex items-center justify-between gap-6">
+        <div data-testid="flow-context" className="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-subtle">
                 <Sparkles className="size-4 text-brand" aria-hidden="true" />
                 AI-assisted code audit

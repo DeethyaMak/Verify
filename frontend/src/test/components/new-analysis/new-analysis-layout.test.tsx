@@ -59,4 +59,36 @@ describe("NewAnalysisLayout", () => {
             workspaceColumn.compareDocumentPosition(sidebarColumn) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
     });
+
+    /**
+     * FE-04H: below the xl breakpoint the two columns stack (Narrow/Medium
+     * tiers); at xl and above they sit side by side (Desktop tier). These
+     * are class-contract checks (jsdom doesn't evaluate real media
+     * queries), matching the Tailwind utility classes the component emits.
+     */
+    it("given the layout, when rendered, then it stacks columns by default and switches to a row at the xl breakpoint", () => {
+        render(
+            <NewAnalysisLayout
+                workspace={<div data-testid="workspace-content">workspace</div>}
+                sidebar={<div data-testid="sidebar-content">sidebar</div>}
+            />
+        );
+
+        const layout = screen.getByTestId("new-analysis-layout");
+        expect(layout).toHaveClass("flex-col");
+        expect(layout).toHaveClass("xl:flex-row");
+    });
+
+    it("given the layout, when rendered, then the sidebar column is full width by default and fixed-width at the xl breakpoint", () => {
+        render(
+            <NewAnalysisLayout
+                workspace={<div data-testid="workspace-content">workspace</div>}
+                sidebar={<div data-testid="sidebar-content">sidebar</div>}
+            />
+        );
+
+        const sidebarColumn = screen.getByTestId("analysis-layout-sidebar-column");
+        expect(sidebarColumn).toHaveClass("w-[352px]");
+        expect(sidebarColumn).toHaveClass("max-xl:w-full");
+    });
 });

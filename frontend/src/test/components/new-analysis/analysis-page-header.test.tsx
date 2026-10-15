@@ -36,4 +36,17 @@ describe("AnalysisPageHeader", () => {
         expect(header).toContainElement(screen.getByTestId("privacy-badge"));
         expect(header).toHaveTextContent(/private by default/i);
     });
+
+    /**
+     * FE-04H: on narrow screens the title/subtitle stack above the privacy
+     * badge instead of forcing them onto one cramped row; at sm and above
+     * they sit side by side as in the desktop reference.
+     */
+    it("given the header, when rendered, then it stacks vertically by default and switches to a row at the sm breakpoint", () => {
+        render(<AnalysisPageHeader />);
+
+        const header = screen.getByTestId("analysis-page-header");
+        expect(header).toHaveClass("flex-col");
+        expect(header).toHaveClass("sm:flex-row");
+    });
 });

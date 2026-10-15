@@ -24,7 +24,7 @@ export function WorkflowStepper({ currentStep }: WorkflowStepperProps) {
     const currentIndex = STEPS.findIndex((step) => step.id === currentStep);
 
     return (
-        <ol data-testid="workflow-stepper" className="flex items-center gap-3">
+        <ol data-testid="workflow-stepper" className="flex flex-wrap items-center gap-3">
             {STEPS.map((step, index) => {
                 const status: WorkflowStepStatus =
                     index === currentIndex ? "current" : index < currentIndex ? "completed" : "inactive";
