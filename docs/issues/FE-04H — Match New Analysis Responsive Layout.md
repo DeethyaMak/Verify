@@ -158,3 +158,17 @@ A local PR review (security/performance/quality) was run against the FE-04H-scop
 - **Fix:** `WorkflowStep`'s label is now always visible (removed `sr-only sm:not-sr-only`). Overflow at narrow widths is instead handled by letting `WorkflowStepper`'s `<ol>` wrap (`flex-wrap` added) — consistent with the wrap/stack approach already used by `FlowContext` and `InputMethodTabs`, rather than hiding content.
 - **Tests:** updated `workflow-step.test.tsx` to assert the label is never `sr-only`; added a test to `workflow-stepper.test.tsx` asserting `flex-wrap` on the stepper (red confirmed, then green). Full suite re-run: 46 test suites / 310 tests passing.
 - Commits: red `fbc6a18`, green `0c765ef`.
+
+## Review Fix 2: manual responsive validation
+
+Checklist (per local PR review follow-up): focus rings on tabs/buttons/selects/editor controls, the language dropdown near the page edge, the workflow stepper, long filenames, long code lines, the Project Context card, the Ready/CTA card, 200% zoom, and widths around 375 / 768 / 1024 / 1280+.
+
+- **Code-level audit performed** for every item above (file-by-file, not just class-contract tests):
+  - `CodeEditor` scrolls long lines horizontally within its own bounded element (`overflow: auto`) — no page-level overflow.
+  - `ProjectContextCard`, `AnalysisReadyCard`, and all nested fields are width-agnostic (`w-full`/`min-w-0`, no fixed pixel widths) — safe inside the sidebar column at both `w-[352px]` (desktop) and `w-full` (stacked).
+  - `FileNameDisplay` truncates with `truncate` and exposes the full name via `title`.
+  - Every `overflow-hidden`/`overflow-x-hidden` in `frontend/src/components` was enumerated: none wrap an absolutely-positioned popover, and the one dropdown in this flow (`LanguageSelector`) is a native `<select>`, which browsers render outside the normal document flow/clipping — not affected by an ancestor's `overflow-hidden`. Focus-visible rings on controls near `overflow-hidden` containers (e.g. the code input card) sit well inside existing padding, so clipping is not expected.
+  - Only two breakpoints are used across `new-analysis/` (`sm` = 640, `xl` = 1280) with nothing at `md`/`lg` — no inconsistent "cliff" between 640–1280px, so 375/768/1024/1280+ should all render one of the two already-covered layouts.
+- **Limitation:** this environment has no resizable-viewport browser/screenshot tool, so the above is a thorough static-code audit, not a pixel-verified visual pass. **A human visual check in an actual browser at the listed widths/zoom is still required before merge** — this was not downgraded to optional.
+- **Testing-limitation note (for future QA):** this ticket needed three rounds of fixes on `InputMethodTabs` where jsdom class-contract tests (`toHaveClass`) passed at every broken intermediate state, because asserting a Tailwind class string is present doesn't prove the browser's actual flex/box-model layout resolves as intended. Recommend a follow-up QA ticket to add Playwright (or similar) visual/layout regression coverage for responsive components — out of scope for FE-04H itself.
+- No code changes were made in this step (audit found no issues); full suite still green: 46 test suites / 310 tests passing.
