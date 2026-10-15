@@ -75,7 +75,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
     };
 
     return (
-        <div role="tablist" data-testid="input-method-tabs" className="flex w-full gap-1 rounded-lg border border-line bg-canvas p-1">
+        <div role="tablist" data-testid="input-method-tabs" className="flex w-full flex-col gap-1 rounded-lg border border-line bg-canvas p-1 sm:flex-row">
             {TABS.map(({ value: tabValue, label, Icon }, index) => {
                 const isActive = value === tabValue;
 
@@ -101,7 +101,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                         onKeyDown={(event) => handleKeyDown(event, index)}
                     >
                         <Icon className={isActive ? "size-4 shrink-0 text-brand" : "size-4 shrink-0 text-subtle"} />
-                        <span className="min-w-0 sr-only sm:not-sr-only sm:truncate">{label}</span>
+                        <span className="min-w-0 truncate">{label}</span>
                     </button>
                 );
             })}
