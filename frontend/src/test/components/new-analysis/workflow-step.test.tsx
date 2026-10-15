@@ -37,4 +37,17 @@ describe("WorkflowStep", () => {
         expect(step).toHaveTextContent("1 (completed)");
         expect(step).toHaveTextContent("Input");
     });
+
+    /**
+     * FE-04H: the stepper compacts on narrow screens by visually hiding
+     * step labels (keeping them available to assistive tech via the
+     * sr-only/not-sr-only pattern) while the numbered badge stays visible,
+     * so the indicator remains understandable without causing overflow.
+     */
+    it("given the step, when rendered, then the label is visually hidden below sm and restored at sm and above", () => {
+        render(<WorkflowStep stepNumber={1} label="Input" status="current" />);
+
+        expect(screen.getByText("Input")).toHaveClass("sr-only");
+        expect(screen.getByText("Input")).toHaveClass("sm:not-sr-only");
+    });
 });
