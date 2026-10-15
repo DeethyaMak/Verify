@@ -101,7 +101,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                         onKeyDown={(event) => handleKeyDown(event, index)}
                     >
                         <Icon className={isActive ? "size-4 shrink-0 text-brand" : "size-4 shrink-0 text-subtle"} />
-                        <span className="sr-only sm:not-sr-only sm:truncate">{label}</span>
+                        <span className="min-w-0 sr-only sm:not-sr-only sm:truncate">{label}</span>
                     </button>
                 );
             })}
