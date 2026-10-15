@@ -110,4 +110,19 @@ describe("InputMethodTabs", () => {
         expect(screen.getByText("Paste code")).toHaveClass("sr-only");
         expect(screen.getByText("Paste code")).toHaveClass("sm:not-sr-only");
     });
+
+    /**
+     * FE-04H (review fix #2): `sm:truncate` alone does not let the label
+     * shrink. As a flex item of the button, the label's default
+     * `min-width: auto` uses its untruncated text's intrinsic width (because
+     * `truncate` sets `white-space: nowrap`), which still forces the button
+     * to grow past its container at widths just above `sm`. The label needs
+     * `min-w-0` too so it can actually be clipped instead of overflowing.
+     */
+    it("given a tab label, when rendered, then it has min-w-0 so sm:truncate can actually shrink it", () => {
+        render(<InputMethodTabs value="upload" onChange={jest.fn()} />);
+
+        expect(screen.getByText("File upload")).toHaveClass("min-w-0");
+        expect(screen.getByText("Paste code")).toHaveClass("min-w-0");
+    });
 });
