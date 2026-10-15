@@ -57,7 +57,7 @@ export function WorkflowStep({ stepNumber, label, status }: WorkflowStepProps) {
                     stepNumber
                 )}
             </span>
-            <span className={`${styles.label} sr-only sm:not-sr-only`}>{label}</span>
+            <span className={styles.label}>{label}</span>
         </div>
     );
 }
