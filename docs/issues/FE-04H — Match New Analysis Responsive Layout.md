@@ -126,3 +126,12 @@ Discovered during manual review (squishing the page very small): the "Paste code
 - **Root cause (pre-existing, not introduced by this ticket):** both tab buttons in `InputMethodTabs` were `flex-1` with no `min-w-0`, so each button's intrinsic content (icon + label text) set a minimum width that could exceed its fair share of the tablist's width, overflowing the container at very narrow widths instead of shrinking.
 - **Fix:** added `min-w-0` to each tab button so it can shrink below its content width, and the label text is now hidden below `sm` (kept available to assistive tech via `sr-only sm:not-sr-only`, matching the `WorkflowStep` compacting pattern), leaving an icon-only tab at narrow widths. `shrink-0` was added to each tab's icon so the icon itself is never the thing that gets squeezed.
 - **Tests:** added a class-contract test in `input-method-tabs.test.tsx` asserting `min-w-0` on both tabs and `sr-only`/`sm:not-sr-only` on both labels (red confirmed, then green). Full suite re-run after the fix: 46 test suites / 307 tests passing.
+
+### Follow-up: label still overflowed at widths just above `sm`
+
+After the fix above, manual testing showed the "Paste code" label could still overspill the container once it became visible (widths at/above `sm`, before there's enough room for the full text).
+
+- **Root cause:** `sm:truncate` was applied to the label `<span>`, but the span itself (a flex item of the button) had no `min-w-0`. Flex items default to `min-width: auto`, and `truncate` sets `white-space: nowrap`, so the span's intrinsic minimum width was still its *untruncated* text width — truncation never actually engaged, and the span kept forcing the button wider than its container.
+- **Fix:** added `min-w-0` to the label span alongside the existing `sr-only sm:not-sr-only sm:truncate`, so it can actually be clipped once it becomes visible.
+- **Tests:** added a class-contract test asserting `min-w-0` on both labels (red confirmed, then green). Full suite re-run: 46 test suites / 308 tests passing.
+- Commits: red `03e510b`, green `50c3eee`.
