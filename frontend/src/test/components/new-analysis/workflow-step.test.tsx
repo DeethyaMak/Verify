@@ -39,15 +39,17 @@ describe("WorkflowStep", () => {
     });
 
     /**
-     * FE-04H: the stepper compacts on narrow screens by visually hiding
-     * step labels (keeping them available to assistive tech via the
-     * sr-only/not-sr-only pattern) while the numbered badge stays visible,
-     * so the indicator remains understandable without causing overflow.
+     * FE-04H (review fix): hiding the label below `sm` (sr-only/not-sr-only)
+     * was reconsidered — the ticket requires the workflow indicator to
+     * "remain understandable" at every width, and hiding it entirely on
+     * narrow screens left only a bare numbered circle. The label must stay
+     * visible at all widths; overflow is handled by letting the stepper
+     * wrap instead (see WorkflowStepper), consistent with the approach
+     * taken for InputMethodTabs.
      */
-    it("given the step, when rendered, then the label is visually hidden below sm and restored at sm and above", () => {
+    it("given the step, when rendered, then the label is always visible, never hidden", () => {
         render(<WorkflowStep stepNumber={1} label="Input" status="current" />);
 
-        expect(screen.getByText("Input")).toHaveClass("sr-only");
-        expect(screen.getByText("Input")).toHaveClass("sm:not-sr-only");
+        expect(screen.getByText("Input")).not.toHaveClass("sr-only");
     });
 });
