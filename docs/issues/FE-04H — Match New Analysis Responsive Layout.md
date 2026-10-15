@@ -135,3 +135,11 @@ After the fix above, manual testing showed the "Paste code" label could still ov
 - **Fix:** added `min-w-0` to the label span alongside the existing `sr-only sm:not-sr-only sm:truncate`, so it can actually be clipped once it becomes visible.
 - **Tests:** added a class-contract test asserting `min-w-0` on both labels (red confirmed, then green). Full suite re-run: 46 test suites / 308 tests passing.
 - Commits: red `03e510b`, green `50c3eee`.
+
+### Follow-up #2: stack tabs vertically below `sm` instead of hiding the label
+
+Manual testing showed the label could still overspill the container at widths just above `sm`, even with truncation wired up correctly. Shrinking/hiding the label text was treated as a workaround rather than a real fix, and the user asked for a layout change instead: stack the two tabs on top of each other rather than side by side once the window gets very narrow.
+
+- **Fix:** the tablist (`role="tablist"`) now renders `flex-col` by default and switches to `sm:flex-row` at `sm` and up. Below `sm` each tab is full width (stacked), so there's always enough room for its label — the label no longer needs to be hidden (`sr-only`/`sm:not-sr-only` removed) and is now always visible, with `min-w-0 truncate` kept as a safeguard rather than the primary mechanism. `min-w-0` remains on each button for the row layout at `sm`+.
+- **Tests:** replaced the icon-only-below-`sm` assertions with class-contract tests asserting `flex-col`/`sm:flex-row` on the tablist and that labels are never `sr-only` (red confirmed, then green). Full suite re-run: 46 test suites / 309 tests passing.
+- Commits: red `63f8f9d`, green `34bab1f`.
