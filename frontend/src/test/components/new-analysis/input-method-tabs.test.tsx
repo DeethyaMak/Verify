@@ -88,4 +88,26 @@ describe("InputMethodTabs", () => {
         expect(screen.getByTestId("input-method-tab-snippet")).toHaveFocus();
         expect(onChange).toHaveBeenCalledWith("snippet");
     });
+
+    /**
+     * FE-04H (review fix): at very narrow widths the tab buttons' intrinsic
+     * content (icon + label) was wider than their allotted flex-1 share,
+     * so "Paste code" overspilled the rounded tablist container instead of
+     * shrinking. Each tab needs `min-w-0` to allow shrinking, and its label
+     * is hidden below `sm` (kept for assistive tech via sr-only) so only
+     * the icon shows on narrow screens, matching the compacting pattern
+     * already used by WorkflowStep.
+     */
+    it("given a tab, when rendered, then it can shrink below its content width and its label is hidden below sm", () => {
+        render(<InputMethodTabs value="upload" onChange={jest.fn()} />);
+
+        const uploadTab = screen.getByTestId("input-method-tab-upload");
+        const snippetTab = screen.getByTestId("input-method-tab-snippet");
+        expect(uploadTab).toHaveClass("min-w-0");
+        expect(snippetTab).toHaveClass("min-w-0");
+        expect(screen.getByText("File upload")).toHaveClass("sr-only");
+        expect(screen.getByText("File upload")).toHaveClass("sm:not-sr-only");
+        expect(screen.getByText("Paste code")).toHaveClass("sr-only");
+        expect(screen.getByText("Paste code")).toHaveClass("sm:not-sr-only");
+    });
 });
