@@ -94,14 +94,14 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                         tabIndex={isActive ? 0 : -1}
                         className={
                             isActive
-                                ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
-                                : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
+                                ? "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
+                                : "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                         }
                         onClick={() => onChange(tabValue)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
                     >
-                        <Icon className={isActive ? "size-4 text-brand" : "size-4 text-subtle"} />
-                        {label}
+                        <Icon className={isActive ? "size-4 shrink-0 text-brand" : "size-4 shrink-0 text-subtle"} />
+                        <span className="sr-only sm:not-sr-only sm:truncate">{label}</span>
                     </button>
                 );
             })}
