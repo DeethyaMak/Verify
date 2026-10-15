@@ -143,3 +143,18 @@ Manual testing showed the label could still overspill the container at widths ju
 - **Fix:** the tablist (`role="tablist"`) now renders `flex-col` by default and switches to `sm:flex-row` at `sm` and up. Below `sm` each tab is full width (stacked), so there's always enough room for its label — the label no longer needs to be hidden (`sr-only`/`sm:not-sr-only` removed) and is now always visible, with `min-w-0 truncate` kept as a safeguard rather than the primary mechanism. `min-w-0` remains on each button for the row layout at `sm`+.
 - **Tests:** replaced the icon-only-below-`sm` assertions with class-contract tests asserting `flex-col`/`sm:flex-row` on the tablist and that labels are never `sr-only` (red confirmed, then green). Full suite re-run: 46 test suites / 309 tests passing.
 - Commits: red `63f8f9d`, green `34bab1f`.
+
+## Local PR Review (pre-merge)
+
+A local PR review (security/performance/quality) was run against the FE-04H-scoped diff before merge. Overall: **APPROVED_WITH_SUGGESTIONS** — no security or performance findings (pure presentational Tailwind/JSX changes, no auth/DB/API/loop code touched). Quality findings, both addressed below:
+
+1. **`WorkflowStep` hid its label below `sm`** using the same `sr-only sm:not-sr-only` pattern that had already been tried and rejected for `InputMethodTabs` as worse UX — inconsistent with that decision and arguably not "understandable" per the ticket's own requirement. → Resolved in Review Fix 1 below.
+2. **`overflow-x-hidden`** (page root + layout) risked clipping focus rings/shadows/dropdowns that bleed past the container edge, rather than being a true fix for the underlying overflow. → Addressed via the manual validation pass in Review Fix 2 below.
+3. (Process note, no code change) Three rounds of the same `InputMethodTabs` overflow bug passed class-contract tests at every broken intermediate state — confirms jsdom `toHaveClass` assertions can't prove real browser layout/flex-shrink behavior. Logged as a testing-limitation note (see Review Fix 2) and recommended as a separate future QA ticket for Playwright/visual regression coverage — not part of this ticket's scope.
+
+## Review Fix 1: WorkflowStep labels must stay visible (not hidden below `sm`)
+
+- **Issue:** `WorkflowStep` visually hid its label below `sm` (`sr-only sm:not-sr-only`), leaving only a bare numbered circle at narrow widths. The ticket requires the workflow indicator to "remain understandable" at every width, and this was the same hide-the-label approach already rejected for `InputMethodTabs` (Follow-up #2) in favor of a layout change.
+- **Fix:** `WorkflowStep`'s label is now always visible (removed `sr-only sm:not-sr-only`). Overflow at narrow widths is instead handled by letting `WorkflowStepper`'s `<ol>` wrap (`flex-wrap` added) — consistent with the wrap/stack approach already used by `FlowContext` and `InputMethodTabs`, rather than hiding content.
+- **Tests:** updated `workflow-step.test.tsx` to assert the label is never `sr-only`; added a test to `workflow-stepper.test.tsx` asserting `flex-wrap` on the stepper (red confirmed, then green). Full suite re-run: 46 test suites / 310 tests passing.
+- Commits: red `fbc6a18`, green `0c765ef`.
