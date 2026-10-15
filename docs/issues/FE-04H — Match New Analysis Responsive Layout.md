@@ -118,3 +118,11 @@ This issue doc must be updated after each subtask with a checkmark (for complete
 - **AnalysisReadyCard / ProjectContextCard:** no changes made to either component file — both were already width-agnostic (no fixed widths), so making their shared container (`NewAnalysisLayout`'s sidebar column) responsive was sufficient, per the FE-04F scope decision above.
 - **AppShell/mobile nav:** not created, per the decision above; `NewAnalysisPage` is responsive only within its own content area.
 - **Testing:** added class-contract tests (`toHaveClass` assertions on the relevant Tailwind responsive utilities) across `new-analysis-layout.test.tsx`, `new-analysis-page.responsive.test.tsx` (new), `flow-context.test.tsx`, `workflow-step.test.tsx`, and `analysis-page-header.test.tsx`, per the "no `matchMedia` harness unless actually used" decision. Full suite: 46 test suites / 306 tests passing. Manual check was limited to a dev-server smoke load (no resizable-viewport screenshot tool was available in this environment) — a human visual pass at representative widths is still recommended before merge.
+
+## Review Fix: InputMethodTabs overflow
+
+Discovered during manual review (squishing the page very small): the "Paste code" tab visually overspilled the input workspace's rounded tablist container.
+
+- **Root cause (pre-existing, not introduced by this ticket):** both tab buttons in `InputMethodTabs` were `flex-1` with no `min-w-0`, so each button's intrinsic content (icon + label text) set a minimum width that could exceed its fair share of the tablist's width, overflowing the container at very narrow widths instead of shrinking.
+- **Fix:** added `min-w-0` to each tab button so it can shrink below its content width, and the label text is now hidden below `sm` (kept available to assistive tech via `sr-only sm:not-sr-only`, matching the `WorkflowStep` compacting pattern), leaving an icon-only tab at narrow widths. `shrink-0` was added to each tab's icon so the icon itself is never the thing that gets squeezed.
+- **Tests:** added a class-contract test in `input-method-tabs.test.tsx` asserting `min-w-0` on both tabs and `sr-only`/`sm:not-sr-only` on both labels (red confirmed, then green). Full suite re-run after the fix: 46 test suites / 307 tests passing.
