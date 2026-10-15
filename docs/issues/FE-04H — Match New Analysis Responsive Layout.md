@@ -66,13 +66,13 @@ Input remains first in DOM/read order.
 
 ## Acceptance Criteria
 
-- [ ] Layout works at desktop width shown in designs.
-- [ ] Columns stack appropriately at narrow widths.
-- [ ] Input appears before optional project context.
-- [ ] Editor remains usable.
-- [ ] No card overlaps another.
-- [ ] No unintended page-level horizontal overflow.
-- [ ] Long filenames remain contained within `CodeSnippetInput`.
+- [x] Layout works at desktop width shown in designs. *(Unchanged side-by-side columns/widths at `xl` and above; existing FE-04A desktop tests still pass.)*
+- [x] Columns stack appropriately at narrow widths. *(`NewAnalysisLayout` stacks below `xl`, sidebar becomes full width; see `new-analysis-layout.test.tsx`.)*
+- [x] Input appears before optional project context. *(Unchanged DOM order: workspace column renders before sidebar column.)*
+- [x] Editor remains usable. *(No changes to `CodeSnippetInput`/Monaco; `min-w-0` chain preserved through the workspace column.)*
+- [x] No card overlaps another. *(Stacking uses normal flow with `gap-6`, no absolute positioning introduced.)*
+- [x] No unintended page-level horizontal overflow. *(`overflow-x-hidden` added to the page root in addition to the existing layout-level guard; `min-w-0` preserved on all flex children.)*
+- [x] Long filenames remain contained within `CodeSnippetInput`. *(Already handled pre-existing via `truncate` + `title` in `FileNameDisplay`; unchanged by this ticket.)*
 
 ## Branch / Workflow Requirement
 
@@ -108,3 +108,13 @@ This issue doc must be updated after each subtask with a checkmark (for complete
 - **AppShell / mobile navigation:** No AppShell/Sidebar/mobile-nav component exists yet and none will be created in this ticket. `NewAnalysisPage` becomes responsive within its own content area only (no app-shell-level or global navigation changes). The implementation should remain compatible with a future shared responsive shell (e.g. avoid page-level assumptions that would conflict with a wrapping shell later). Global mobile navigation is out of scope.
 - **Responsive test coverage:** Add automated tests for responsive structure/class contracts (e.g. asserting expected Tailwind classes/DOM order at the relevant breakpoints) using the existing test stack. Do not introduce a `matchMedia` test harness unless the implementation actually calls `window.matchMedia`. Supplement with manual visual checks at representative widths.
 - **Layout implementation guidance:** Prefer grid/flex with `minmax(0, 1fr)` for the two-column split. Add `min-w-0` to the input workspace and any parent wrapping the editor to prevent flex/grid overflow. Right rail width on desktop stays ~352px (matches current `new-analysis-layout.tsx`). Narrow order remains Page Header → Input Workspace → Project Context → Ready/CTA, with the right rail becoming full-width when stacked. No page-level horizontal overflow; the code editor continues to own its own internal horizontal scrolling.
+
+## Implementation Notes (post-implementation)
+
+- **Breakpoint used:** `xl` (1280px, default Tailwind) is the Desktop/Narrow split for `NewAnalysisLayout` — columns stack (`flex-col`) below `xl` and sit side by side (`xl:flex-row`) at `xl` and above; the sidebar column is `w-full` below `xl` and `w-[352px]` at `xl`+. `lg` was not needed — at 1280px+ the existing fixed desktop measurements (≈738px editor / 352px sidebar) continue to fit comfortably inside `max-w-[1200px]`, so there was no reason to drop to the cramped `lg` alternative the ticket allowed as a fallback.
+- **Page root padding:** `NewAnalysisPage`'s root now uses `px-4 py-6` by default and restores `sm:px-6 sm:py-8` at the `sm` breakpoint (640px), plus `overflow-x-hidden` as a page-level guard in addition to the existing guard on `NewAnalysisLayout`.
+- **Workflow indicator compacting:** `FlowContext` now wraps (`flex-wrap`) instead of overflowing, and `WorkflowStep` labels are visually hidden below `sm` (`sr-only sm:not-sr-only`) while numbered badges and `aria-current`/"(completed)" text remain always present, so the indicator stays understandable (including to assistive tech) at every width.
+- **Page header:** `AnalysisPageHeader` stacks title/subtitle above the `PrivacyBadge` below `sm`, and returns to the original side-by-side row at `sm` and above.
+- **AnalysisReadyCard / ProjectContextCard:** no changes made to either component file — both were already width-agnostic (no fixed widths), so making their shared container (`NewAnalysisLayout`'s sidebar column) responsive was sufficient, per the FE-04F scope decision above.
+- **AppShell/mobile nav:** not created, per the decision above; `NewAnalysisPage` is responsive only within its own content area.
+- **Testing:** added class-contract tests (`toHaveClass` assertions on the relevant Tailwind responsive utilities) across `new-analysis-layout.test.tsx`, `new-analysis-page.responsive.test.tsx` (new), `flow-context.test.tsx`, `workflow-step.test.tsx`, and `analysis-page-header.test.tsx`, per the "no `matchMedia` harness unless actually used" decision. Full suite: 46 test suites / 306 tests passing. Manual check was limited to a dev-server smoke load (no resizable-viewport screenshot tool was available in this environment) — a human visual pass at representative widths is still recommended before merge.
