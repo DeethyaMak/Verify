@@ -37,4 +37,19 @@ describe("WorkflowStep", () => {
         expect(step).toHaveTextContent("1 (completed)");
         expect(step).toHaveTextContent("Input");
     });
+
+    /**
+     * FE-04H (review fix): hiding the label below `sm` (sr-only/not-sr-only)
+     * was reconsidered — the ticket requires the workflow indicator to
+     * "remain understandable" at every width, and hiding it entirely on
+     * narrow screens left only a bare numbered circle. The label must stay
+     * visible at all widths; overflow is handled by letting the stepper
+     * wrap instead (see WorkflowStepper), consistent with the approach
+     * taken for InputMethodTabs.
+     */
+    it("given the step, when rendered, then the label is always visible, never hidden", () => {
+        render(<WorkflowStep stepNumber={1} label="Input" status="current" />);
+
+        expect(screen.getByText("Input")).not.toHaveClass("sr-only");
+    });
 });
