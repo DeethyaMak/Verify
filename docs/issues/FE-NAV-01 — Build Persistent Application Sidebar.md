@@ -124,11 +124,11 @@ Use the following structure after each subtask commit:
   - Commit: `FE-NAV-01: Build sidebar brand and full sidebar structure`
   - Notes: Added `SidebarBrand` (VERIFY wordmark + CODE INTELLIGENCE subtitle, shield mark) and `Sidebar` (semantic `<nav aria-label="Primary navigation">`, w-52/208px, full height, `bg-sidebar` (#0A0E17), `border-r` divider using the shared `--line` border token, primary items, divider, Settings, static account summary). Full suite green (50/50 suites, 328/328 tests). Visual comparison caveat: no browser-screenshot tool is available in this environment, so I could not capture a literal side-by-side screenshot against `Code Snippet.png`; instead did an attribute-level review (background color, 208px width, border token, active-item violet surface, avatar/name/subtitle layout) matching the reference. Recommend a human glance at the rendered sidebar to confirm pixel-level fit.
 
-- [ ] Subtask 4 — Integrate with AppShell
+- [x] Subtask 4 — Integrate with AppShell
   - Red: failing test added and run
   - Green: implementation verified
-  - Commit: `FE-NAV-01: <subtask summary>`
-  - Notes: <summary>
+  - Commit: `FE-NAV-01: Integrate sidebar with AppShell and application routing`
+  - Notes: Added `react-router-dom` with `BrowserRouter` in `main.tsx`. `App.tsx` now defines the route tree: `AppShell` as the layout route, `/` index redirects to `/new-analysis`, `/new-analysis` renders the existing `AnalysisFlow` (Input → Analysis → Results orchestrator — corrected from an initial assumption of bare `NewAnalysisPage`), and `/projects`, `/history`, `/documentation`, `/settings`, `/profile` render a new minimal `PlaceholderPage`. `AppShell` renders `Sidebar` beside `<Outlet />` in a flex row so content never overlaps the sidebar. Full suite green (53/53 suites, 339/339 tests); `vite build` succeeds. Encountered and resolved a file-save sync issue where edits to `App.tsx` weren't persisting to disk; rewrote the file directly via terminal and verified with `cat`/mtime before re-testing.
 
 ## Checkpoint log
 
@@ -151,10 +151,10 @@ Use the following structure after each subtask commit:
 - [x] Issue updated with checkpoint notes
 
 ### Subtask 4 — Integrate with AppShell
-- [ ] Red: failing test added and run
-- [ ] Green: implementation verified
-- [ ] Commit: `FE-NAV-01: <subtask summary>`
-- [ ] Issue updated with checkpoint notes
+- [x] Red: failing test added and run
+- [x] Green: implementation verified
+- [x] Commit: `FE-NAV-01: Integrate sidebar with AppShell and application routing`
+- [x] Issue updated with checkpoint notes
 
 ## Notes
 - The issue file must be updated at each phase with checkmarks after each subtask checkpoint.
