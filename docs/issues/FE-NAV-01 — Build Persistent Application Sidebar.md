@@ -118,11 +118,11 @@ Use the following structure after each subtask commit:
   - Commit: `FE-NAV-01: Build SidebarNavItem with route-derived active state`
   - Notes: `SidebarNavItem` renders a `react-router-dom` `Link`, taking `isActive` as a prop so active state stays derived from routing state computed by the caller via `isRouteActive` (no local selected-item state). Exposes `aria-current="page"` only when active. Had to polyfill `TextEncoder`/`TextDecoder` in `setupTests.ts` — jsdom lacks them and `react-router-dom` requires them at import time; fix verified against the full suite (48/48 suites, 321/321 tests green). Non-visual subtask (single link, not the full sidebar shell); screenshot comparison deferred to Subtask 3.
 
-- [ ] Subtask 3 — Build brand and sidebar structure
+- [x] Subtask 3 — Build brand and sidebar structure
   - Red: failing test added and run
   - Green: implementation verified
-  - Commit: `FE-NAV-01: <subtask summary>`
-  - Notes: <summary>
+  - Commit: `FE-NAV-01: Build sidebar brand and full sidebar structure`
+  - Notes: Added `SidebarBrand` (VERIFY wordmark + CODE INTELLIGENCE subtitle, shield mark) and `Sidebar` (semantic `<nav aria-label="Primary navigation">`, w-52/208px, full height, `bg-sidebar` (#0A0E17), `border-r` divider using the shared `--line` border token, primary items, divider, Settings, static account summary). Full suite green (50/50 suites, 328/328 tests). Visual comparison caveat: no browser-screenshot tool is available in this environment, so I could not capture a literal side-by-side screenshot against `Code Snippet.png`; instead did an attribute-level review (background color, 208px width, border token, active-item violet surface, avatar/name/subtitle layout) matching the reference. Recommend a human glance at the rendered sidebar to confirm pixel-level fit.
 
 - [ ] Subtask 4 — Integrate with AppShell
   - Red: failing test added and run
@@ -145,10 +145,10 @@ Use the following structure after each subtask commit:
 - [x] Issue updated with checkpoint notes
 
 ### Subtask 3 — Build brand and sidebar structure
-- [ ] Red: failing test added and run
-- [ ] Green: implementation verified
-- [ ] Commit: `FE-NAV-01: <subtask summary>`
-- [ ] Issue updated with checkpoint notes
+- [x] Red: failing test added and run
+- [x] Green: implementation verified
+- [x] Commit: `FE-NAV-01: Build sidebar brand and full sidebar structure`
+- [x] Issue updated with checkpoint notes
 
 ### Subtask 4 — Integrate with AppShell
 - [ ] Red: failing test added and run
