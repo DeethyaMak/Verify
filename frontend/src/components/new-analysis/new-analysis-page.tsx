@@ -18,6 +18,8 @@ export interface NewAnalysisPageProps {
     onFileValidationChange?: (validation: FileUploadValidation) => void;
     /** Called with the current input when the user starts an analysis. */
     onSubmit?: (draft: AnalysisDraft) => void;
+    /** Disables repeat submission while the owning flow is handling a request. */
+    isSubmitting?: boolean;
     /** Seeds the inputs, e.g. when returning from a later stage to edit or retry. */
     initialDraft?: AnalysisDraft;
 }
@@ -42,6 +44,7 @@ export function NewAnalysisPage({
     onFilesChange,
     onFileValidationChange,
     onSubmit,
+    isSubmitting = false,
     initialDraft,
 }: NewAnalysisPageProps = {}) {
     const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>(
@@ -65,7 +68,7 @@ export function NewAnalysisPage({
     };
 
     const handleAnalyze = () => {
-        if (!isReady) {
+        if (!isReady || isSubmitting) {
             return;
         }
 
@@ -97,7 +100,16 @@ export function NewAnalysisPage({
                             onSnippetValidationChange={(validation) => setIsSnippetValid(validation.isValid)}
                         />
                     }
-                    sidebar={<AnalysisSidebar isReady={isReady} onAnalyze={handleAnalyze} />}
+                    sidebar={
+                        <AnalysisSidebar
+                            inputMethod={inputMethod}
+                            isReady={isReady}
+                            lineCount={snippet ? snippet.split(/\r\n|\r|\n/).length : 0}
+                            fileCount={files.length}
+                            isSubmitting={isSubmitting}
+                            onAnalyze={handleAnalyze}
+                        />
+                    }
                 />
             </div>
         </div>

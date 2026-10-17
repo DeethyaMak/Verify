@@ -27,7 +27,7 @@ function createFile(name: string) {
 
 async function submitFile(user: ReturnType<typeof userEvent.setup>) {
     await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
-    await user.click(screen.getByRole("button", { name: "Analyze code" }));
+    await user.click(screen.getByRole("button", { name: /analyze code/i }));
 }
 
 beforeEach(() => {
@@ -117,12 +117,12 @@ describe("AnalysisFlow", () => {
         await user.click(screen.getByRole("button", { name: "Edit input" }));
         expect(screen.getByText("main.py")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
         await screen.findByTestId("results-page");
         await user.click(screen.getByRole("button", { name: "New analysis" }));
 
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
         expect(screen.queryByText("main.py")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /analyze code/i })).toBeDisabled();
     });
 });
