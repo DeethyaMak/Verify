@@ -112,11 +112,11 @@ Use the following structure after each subtask commit:
   - Commit: `FE-NAV-01: Define navigation route metadata with prefix-based active matching`
   - Notes: Added `navigationItems.ts` with `primaryNavigationItems` (New Analysis, Projects, History, Documentation), `secondaryNavigationItems` (Settings), and a segment-aware `isRouteActive` helper (exact match or nested child, not bare text prefix) so future nested routes work without changing `SidebarNavItem`. Non-visual subtask; no screenshot comparison performed (deferred to Subtask 3, first visual render).
 
-- [ ] Subtask 2 — Build SidebarNavItem
+- [x] Subtask 2 — Build SidebarNavItem
   - Red: failing test added and run
   - Green: implementation verified
-  - Commit: `FE-NAV-01: <subtask summary>`
-  - Notes: <summary>
+  - Commit: `FE-NAV-01: Build SidebarNavItem with route-derived active state`
+  - Notes: `SidebarNavItem` renders a `react-router-dom` `Link`, taking `isActive` as a prop so active state stays derived from routing state computed by the caller via `isRouteActive` (no local selected-item state). Exposes `aria-current="page"` only when active. Had to polyfill `TextEncoder`/`TextDecoder` in `setupTests.ts` — jsdom lacks them and `react-router-dom` requires them at import time; fix verified against the full suite (48/48 suites, 321/321 tests green). Non-visual subtask (single link, not the full sidebar shell); screenshot comparison deferred to Subtask 3.
 
 - [ ] Subtask 3 — Build brand and sidebar structure
   - Red: failing test added and run
@@ -139,10 +139,10 @@ Use the following structure after each subtask commit:
 - [x] Issue updated with checkpoint notes
 
 ### Subtask 2 — Build SidebarNavItem
-- [ ] Red: failing test added and run
-- [ ] Green: implementation verified
-- [ ] Commit: `FE-NAV-01: <subtask summary>`
-- [ ] Issue updated with checkpoint notes
+- [x] Red: failing test added and run
+- [x] Green: implementation verified
+- [x] Commit: `FE-NAV-01: Build SidebarNavItem with route-derived active state`
+- [x] Issue updated with checkpoint notes
 
 ### Subtask 3 — Build brand and sidebar structure
 - [ ] Red: failing test added and run
