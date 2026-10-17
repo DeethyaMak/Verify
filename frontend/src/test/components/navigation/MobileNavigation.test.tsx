@@ -1,0 +1,68 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+import { MobileNavigation } from "@/components/navigation/MobileNavigation";
+
+/**
+ * TDD tests for MobileNavigation (FE-NAV-01 responsive clarifications).
+ * Written before implementation — expected to fail (red) until
+ * MobileNavigation.tsx exists.
+ *
+ * Owns the trigger + drawer open state and closes the drawer whenever
+ * the route changes (covers nav-link selection, browser back/forward),
+ * using only a route-change effect — no window.innerWidth/matchMedia.
+ */
+function renderAt(pathname: string) {
+    return render(
+        <MemoryRouter initialEntries={[pathname]}>
+            <Routes>
+                <Route path="*" element={<MobileNavigation />} />
+            </Routes>
+        </MemoryRouter>
+    );
+}
+
+describe("MobileNavigation", () => {
+    it("given the drawer is closed, when the trigger is clicked, then the drawer opens", async () => {
+        const user = userEvent.setup();
+        renderAt("/new-analysis");
+        const trigger = screen.getByRole("button", { name: /open navigation menu/i });
+
+        await user.click(trigger);
+
+        // Radix marks background content (including the trigger) aria-hidden
+        // while the modal drawer is open, so assert on the captured node
+        // directly rather than re-querying by role.
+        expect(screen.getByRole("dialog", { name: /navigation menu/i })).toBeInTheDocument();
+        expect(trigger).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("given the drawer is open, when a navigation destination is selected, then the drawer closes", async () => {
+        const user = userEvent.setup();
+        renderAt("/new-analysis");
+
+        await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
+        await user.click(screen.getByRole("link", { name: /^projects$/i }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+    });
+
+    it("given the drawer is open, when Escape is pressed, then focus returns to the trigger", async () => {
+        const user = userEvent.setup();
+        renderAt("/new-analysis");
+        const trigger = screen.getByRole("button", { name: /open navigation menu/i });
+
+        await user.click(trigger);
+        await user.keyboard("{Escape}");
+
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        await waitFor(() => {
+            expect(trigger).toHaveFocus();
+        });
+    });
+});

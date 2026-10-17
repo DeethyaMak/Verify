@@ -16,6 +16,11 @@ As a signed-in user, I want consistent application navigation so that I can move
 - `src/components/navigation/SidebarBrand.tsx`
 - `src/components/navigation/SidebarNavItem.tsx`
 - `src/components/navigation/navigationItems.ts`
+- `src/components/navigation/placeholderAccount.ts`
+- `src/components/navigation/AccountSummary.tsx`
+- `src/components/navigation/MobileNavigationTrigger.tsx`
+- `src/components/navigation/NavigationDrawer.tsx`
+- `src/components/navigation/MobileNavigation.tsx`
 
 ## Design requirements
 Match the approved Verify dashboard shell:
@@ -70,6 +75,14 @@ Match the approved Verify dashboard shell:
 ### Subtask 4 — Integrate with AppShell
 - Render sidebar around protected application content.
 - Ensure content area does not overlap sidebar.
+
+### Subtask 5 — Responsive navigation (mobile drawer + breakpoints)
+- Hide the persistent sidebar below `lg` and keep it persistent from `lg` upward, using Tailwind responsive classes only (no JS viewport detection).
+- Add a compact mobile menu trigger and an accessible drawer below `lg`, built on an existing accessible dialog primitive rather than hand-rolled focus trapping.
+- Share `navigationItems` and placeholder account data between the desktop sidebar and the mobile drawer — no duplication.
+- Ensure identical active-route state (`aria-current="page"`) in both variants.
+- Drawer must: trap focus, close on Escape, show a visible close button, return focus to the trigger on close, close on nav-item selection, and make background content non-interactive while open.
+- No horizontal overflow at any width; use `min-width: 0` where needed.
 
 ## Acceptance Criteria
 - Sidebar appears consistently on protected pages.
@@ -130,6 +143,14 @@ Use the following structure after each subtask commit:
   - Commit: `FE-NAV-01: Integrate sidebar with AppShell and application routing`
   - Notes: Added `react-router-dom` with `BrowserRouter` in `main.tsx`. `App.tsx` now defines the route tree: `AppShell` as the layout route, `/` index redirects to `/new-analysis`, `/new-analysis` renders the existing `AnalysisFlow` (Input → Analysis → Results orchestrator — corrected from an initial assumption of bare `NewAnalysisPage`), and `/projects`, `/history`, `/documentation`, `/settings`, `/profile` render a new minimal `PlaceholderPage`. `AppShell` renders `Sidebar` beside `<Outlet />` in a flex row so content never overlaps the sidebar. Full suite green (53/53 suites, 339/339 tests); `vite build` succeeds. Encountered and resolved a file-save sync issue where edits to `App.tsx` weren't persisting to disk; rewrote the file directly via terminal and verified with `cat`/mtime before re-testing.
 
+- [x] Subtask 5 — Responsive navigation (mobile drawer + breakpoints)
+  - Red: failing tests added and run
+  - Green: implementation verified
+  - Commit: `FE-NAV-01: Add responsive navigation (mobile drawer + breakpoints)`
+  - Notes: Implemented the "FE-NAV-01 Responsive Navigation Clarifications" addendum. Extracted shared `placeholderAccount.ts` + `AccountSummary` so desktop and mobile never duplicate account data/markup. `Sidebar` is now `hidden` below `lg` and `lg:flex` from `lg` upward (no JS viewport detection), with padding tightening between `lg`/`xl` only; width/background/structure otherwise unchanged. Added `MobileNavigationTrigger` (generic `forwardRef<HTMLButtonElement>` button so it can be used as a Radix `Dialog.Trigger asChild` target), `NavigationDrawer` (presentational `Dialog.Portal`/`Dialog.Content` only — no own `Dialog.Root`, so it must be rendered under an ancestor Root), and `MobileNavigation` (owns the single `Dialog.Root`, wraps the trigger in `Dialog.Trigger asChild`, auto-closes on route change). `AppShell` now renders a `lg:hidden` header housing `MobileNavigation` beside the persistent sidebar, with `min-w-0` on the content wrapper to prevent horizontal overflow. Both variants consume the same `primaryNavigationItems`/`secondaryNavigationItems` and `isRouteActive` helper — verified with an integration test asserting identical `aria-current="page"` state in both simultaneously (using `{ hidden: true }` queries, since Radix correctly marks the background sidebar `aria-hidden` while the modal drawer is open).
+
+    Hit and fixed a genuine accessibility bug during TDD: the first implementation rendered the trigger and drawer as independent siblings with separately-wired `open`/`onOpenChange` props. Radix's `Dialog` only returns focus to the trigger on close when the trigger is registered via `Dialog.Trigger` as a descendant of the *same* `Dialog.Root` as the content (confirmed by reading `@radix-ui/react-dialog`'s `onCloseAutoFocus` source, which calls `context.triggerRef.current?.focus()`); without that registration focus fell back to `document.body`. Restructured so `MobileNavigation` owns one `Dialog.Root` wrapping both pieces, which fixed the previously-failing "Escape press returns focus to trigger" test. Full suite green (57/57 suites, 358/358 tests); `vite build` succeeds. Visual comparison caveat (same as prior subtasks): no browser-screenshot tool is available in this environment, so the recommended manual check at 375/768/1024/1280px+ and 200% zoom was not performed automatically — recommend a human pass at those widths to confirm no horizontal overflow and correct breakpoint handoff.
+
 ## Checkpoint log
 
 ### Subtask 1 — Define route metadata
@@ -154,6 +175,12 @@ Use the following structure after each subtask commit:
 - [x] Red: failing test added and run
 - [x] Green: implementation verified
 - [x] Commit: `FE-NAV-01: Integrate sidebar with AppShell and application routing`
+- [x] Issue updated with checkpoint notes
+
+### Subtask 5 — Responsive navigation (mobile drawer + breakpoints)
+- [x] Red: failing tests added and run
+- [x] Green: implementation verified
+- [x] Commit: `FE-NAV-01: Add responsive navigation (mobile drawer + breakpoints)`
 - [x] Issue updated with checkpoint notes
 
 ## Notes

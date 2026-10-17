@@ -36,4 +36,19 @@ describe("AppShell", () => {
         expect(nav.contains(content)).toBe(false);
         expect(content.contains(nav)).toBe(false);
     });
+
+    it("given the shell, when rendered, then a narrow-screen menu trigger is available in the page chrome", () => {
+        renderShell("/new-analysis", <div data-testid="routed-content">Analysis Content</div>);
+
+        expect(screen.getByRole("button", { name: /open navigation menu/i })).toBeInTheDocument();
+    });
+
+    it("given the shell, when rendered, then the narrow-screen header chrome only shows below lg (responsive class contract)", () => {
+        renderShell("/new-analysis", <div data-testid="routed-content">Analysis Content</div>);
+
+        const trigger = screen.getByRole("button", { name: /open navigation menu/i });
+        const header = trigger.closest("header");
+        expect(header).not.toBeNull();
+        expect(header?.className).toMatch(/(?:^|\s)lg:hidden(?:\s|$)/);
+    });
 });

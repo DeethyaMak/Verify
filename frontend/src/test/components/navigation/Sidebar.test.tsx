@@ -59,4 +59,12 @@ describe("Sidebar", () => {
         expect(summary).toHaveTextContent("Developer workspace");
         expect(screen.queryByRole("button", { name: /alex kim/i })).not.toBeInTheDocument();
     });
+
+    it("given the sidebar, when rendered, then it is hidden below lg and persistent from lg upward (responsive class contract)", () => {
+        renderAt("/new-analysis");
+
+        const nav = screen.getByRole("navigation", { name: /primary/i });
+        expect(nav.className).toMatch(/(?:^|\s)hidden(?:\s|$)/);
+        expect(nav.className).toMatch(/(?:^|\s)lg:flex(?:\s|$)/);
+    });
 });
