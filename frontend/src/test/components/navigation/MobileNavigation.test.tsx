@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { MobileNavigation } from "@/components/navigation/MobileNavigation";
 
@@ -13,15 +13,21 @@ import { MobileNavigation } from "@/components/navigation/MobileNavigation";
  * the route changes (covers nav-link selection, browser back/forward),
  * using only a route-change effect — no window.innerWidth/matchMedia.
  */
+function LocationProbe() {
+    return <span data-testid="current-path">{useLocation().pathname}</span>;
+}
+
 function renderAt(pathname: string) {
     return render(
         <MemoryRouter initialEntries={[pathname]}>
+            <LocationProbe />
             <Routes>
                 <Route path="*" element={<MobileNavigation />} />
             </Routes>
         </MemoryRouter>
     );
 }
+
 
 describe("MobileNavigation", () => {
     it("given the drawer is closed, when the trigger is clicked, then the drawer opens", async () => {
@@ -38,7 +44,7 @@ describe("MobileNavigation", () => {
         expect(trigger).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("given the drawer is open, when a navigation destination is selected, then the drawer closes", async () => {
+    it("given the drawer is open, when a navigation destination is selected, then the drawer closes and the route changes", async () => {
         const user = userEvent.setup();
         renderAt("/new-analysis");
 
@@ -48,6 +54,7 @@ describe("MobileNavigation", () => {
         await waitFor(() => {
             expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         });
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/projects");
     });
 
     it("given the drawer is open, when Escape is pressed, then focus returns to the trigger", async () => {
