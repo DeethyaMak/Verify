@@ -95,8 +95,9 @@ describe("NavigationDrawer", () => {
         renderDrawer(true);
 
         const dialog = screen.getByRole("dialog", { name: /navigation menu/i });
-        const overlay = document.querySelector(".fixed.inset-0.z-40");
+        const overlay = screen.getByTestId("navigation-drawer-overlay");
+        expect(overlay).not.toBeNull();
         expect(dialog.className).not.toMatch(/animate-|transition-/);
-        expect(overlay?.className).not.toMatch(/animate-|transition-/);
+        expect(overlay.className).not.toMatch(/animate-|transition-/);
     });
 });

@@ -18,7 +18,10 @@ import { SidebarNavigationContent } from "@/components/navigation/SidebarNavigat
 export function NavigationDrawer() {
     return (
         <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 lg:hidden" />
+            <Dialog.Overlay
+                data-testid="navigation-drawer-overlay"
+                className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+            />
             <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r bg-sidebar px-3 py-5 outline-none lg:hidden">
                 <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
                 <Dialog.Description className="sr-only">

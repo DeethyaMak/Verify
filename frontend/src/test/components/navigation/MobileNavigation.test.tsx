@@ -92,6 +92,8 @@ describe("MobileNavigation", () => {
         await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
         const dialog = screen.getByRole("dialog", { name: /navigation menu/i });
 
+        // Exceeds the drawer's focusable item count (close button + nav links)
+        // to also exercise wrap-around back to the start of the focus trap.
         for (let i = 0; i < 10; i += 1) {
             await user.tab();
             expect(dialog.contains(document.activeElement)).toBe(true);
