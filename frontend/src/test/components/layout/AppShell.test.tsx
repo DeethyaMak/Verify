@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -50,5 +51,16 @@ describe("AppShell", () => {
         const header = trigger.closest("header");
         expect(header).not.toBeNull();
         expect(header?.className).toMatch(/(?:^|\s)lg:hidden(?:\s|$)/);
+    });
+
+    it("given the mobile drawer is open, when rendered, then the persistent sidebar is hidden from assistive tech and excluded from the accessible tree", async () => {
+        const user = userEvent.setup();
+        renderShell("/new-analysis", <div data-testid="routed-content">Analysis Content</div>);
+
+        await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
+
+        expect(screen.queryByRole("navigation", { name: /primary/i })).not.toBeInTheDocument();
+        const hiddenSidebar = screen.getByRole("navigation", { name: /primary/i, hidden: true });
+        expect(hiddenSidebar.closest('[aria-hidden="true"]')).not.toBeNull();
     });
 });
