@@ -110,12 +110,12 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 2
   - Notes: This subtask closes without production or test code changes — FE-NAV-01 subtask 5 already satisfies all three bullet points. Verification only; see Findings section above for the full breakdown.
 
-- [ ] Subtask 2 — Build drawer
-  - Red: failing test added and run
-  - Green: implementation verified
-  - Commit: `FE-NAV-02: <summary>`
+- [x] Subtask 2 — Build drawer
+  - Red: N/A — wrote two new assertions (`max-w-[85vw]` overflow cap, no `animate-`/`transition-` classes) against the existing `NavigationDrawer`; both passed immediately since FE-NAV-01 already implemented the overflow cap and never introduced any motion.
+  - Green: verified — `NavigationDrawer.test.tsx` 10/10 passed; full suite 57/57 suites, 360/360 tests passed.
+  - Commit: `FE-NAV-02: Add overflow-guard and no-motion regression tests to NavigationDrawer`
   - Push: remote branch updated before Subtask 3
-  - Notes:
+  - Notes: No production code changed — existing `max-w-[85vw]` on the drawer content already prevents horizontal overflow at narrow widths, and no animation/transition classes exist anywhere on the drawer or overlay, which trivially satisfies the reduced-motion acceptance criterion per the earlier decision. 200%-zoom remains a manual-only check (no viewport/zoom test infra in this repo, consistent with FE-NAV-01's own notes).
 
 - [ ] Subtask 3 — Add keyboard/focus behavior
   - Red: failing test added and run
@@ -141,11 +141,11 @@ Use the following structure after each subtask commit and push:
 - [x] Issue updated with checkpoint notes
 
 ### Subtask 2 — Build drawer
-- [ ] Red: failing test added and run
-- [ ] Green: implementation verified
-- [ ] Commit: `FE-NAV-02: <summary>`
-- [ ] Push completed
-- [ ] Issue updated with checkpoint notes
+- [x] Red: N/A — new assertions passed immediately against existing implementation
+- [x] Green: implementation verified — `NavigationDrawer.test.tsx` 10/10 passed; full suite 360/360 passed
+- [x] Commit: `FE-NAV-02: Add overflow-guard and no-motion regression tests to NavigationDrawer`
+- [x] Push completed
+- [x] Issue updated with checkpoint notes
 
 ### Subtask 3 — Add keyboard/focus behavior
 - [ ] Red: failing test added and run
