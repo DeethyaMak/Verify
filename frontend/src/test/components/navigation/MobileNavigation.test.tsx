@@ -72,4 +72,29 @@ describe("MobileNavigation", () => {
             expect(trigger).toHaveFocus();
         });
     });
+
+    it("given the drawer is closed, when the trigger is clicked, then focus moves into the drawer content", async () => {
+        const user = userEvent.setup();
+        renderAt("/new-analysis");
+
+        await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
+
+        const dialog = screen.getByRole("dialog", { name: /navigation menu/i });
+        await waitFor(() => {
+            expect(dialog.contains(document.activeElement)).toBe(true);
+        });
+    });
+
+    it("given the drawer is open, when Tab is pressed repeatedly past the last focusable element, then focus is contained within the drawer", async () => {
+        const user = userEvent.setup();
+        renderAt("/new-analysis");
+
+        await user.click(screen.getByRole("button", { name: /open navigation menu/i }));
+        const dialog = screen.getByRole("dialog", { name: /navigation menu/i });
+
+        for (let i = 0; i < 10; i += 1) {
+            await user.tab();
+            expect(dialog.contains(document.activeElement)).toBe(true);
+        }
+    });
 });

@@ -62,8 +62,8 @@ As a user on a narrow screen, I want navigation that does not obscure my workspa
 ### Subtask 3 — Add keyboard/focus behavior
 - [x] Escape closes the drawer — already covered.
 - [x] Closing returns focus to the opener — already covered.
-- [ ] Focus moves into the drawer when it opens — **not yet explicitly tested**; add a test asserting focus lands inside `Dialog.Content` (e.g. on the close button or first focusable element) immediately after open.
-- [ ] Focus remains contained while open — **not yet explicitly tested**; add a test that Tabbing past the last focusable element in the drawer cycles back inside it, and that elements behind the overlay are unreachable.
+- [x] Focus moves into the drawer when it opens — now covered by a new test in `MobileNavigation.test.tsx` asserting `document.activeElement` is contained within the dialog immediately after open.
+- [x] Focus remains contained while open — now covered by a new test tabbing 10 times past the last focusable element and asserting focus never escapes the dialog.
 
 ### Subtask 4 — Route integration
 - [x] Selecting a destination closes the drawer — already covered.
@@ -117,12 +117,12 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 3
   - Notes: No production code changed — existing `max-w-[85vw]` on the drawer content already prevents horizontal overflow at narrow widths, and no animation/transition classes exist anywhere on the drawer or overlay, which trivially satisfies the reduced-motion acceptance criterion per the earlier decision. 200%-zoom remains a manual-only check (no viewport/zoom test infra in this repo, consistent with FE-NAV-01's own notes).
 
-- [ ] Subtask 3 — Add keyboard/focus behavior
-  - Red: failing test added and run
-  - Green: implementation verified
-  - Commit: `FE-NAV-02: <summary>`
+- [x] Subtask 3 — Add keyboard/focus behavior
+  - Red: N/A — added two new assertions (focus moves into the drawer on open; `Tab` cycles without escaping while open) against the existing `MobileNavigation`; both passed immediately — Radix's `FocusScope` already auto-focuses and traps focus within `Dialog.Content`, just previously unverified by a dedicated test.
+  - Green: verified — `MobileNavigation.test.tsx` 5/5 passed; full suite 57/57 suites, 362/362 tests passed.
+  - Commit: `FE-NAV-02: Add focus-moves-in and focus-containment tests to MobileNavigation`
   - Push: remote branch updated before Subtask 4
-  - Notes:
+  - Notes: No production code changed — Radix's default focus-trap behavior already satisfies both requirements. Escape-closes and return-focus-to-trigger were already covered by FE-NAV-01.
 
 - [ ] Subtask 4 — Route integration
   - Red: failing test added and run
@@ -148,11 +148,11 @@ Use the following structure after each subtask commit and push:
 - [x] Issue updated with checkpoint notes
 
 ### Subtask 3 — Add keyboard/focus behavior
-- [ ] Red: failing test added and run
-- [ ] Green: implementation verified
-- [ ] Commit: `FE-NAV-02: <summary>`
-- [ ] Push completed
-- [ ] Issue updated with checkpoint notes
+- [x] Red: N/A — new assertions passed immediately against existing Radix focus-trap behavior
+- [x] Green: implementation verified — `MobileNavigation.test.tsx` 5/5 passed; full suite 362/362 passed
+- [x] Commit: `FE-NAV-02: Add focus-moves-in and focus-containment tests to MobileNavigation`
+- [x] Push completed
+- [x] Issue updated with checkpoint notes
 
 ### Subtask 4 — Route integration
 - [ ] Red: failing test added and run
