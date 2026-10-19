@@ -98,6 +98,13 @@ Match the approved Verify dashboard shell:
 - Sidebar does not create unintended horizontal page overflow.
 - Unit, accessibility, type-check and lint checks pass.
 - Visual comparison must be performed against `code snippet.png` and the implementation must be checked for match against the provided reference before moving to the next subtask.
+- The persistent sidebar is hidden below the `lg` breakpoint and visible/persistent from `lg` upward, using CSS/Tailwind responsive classes only (no JS viewport detection).
+- A compact mobile menu trigger and an accessible drawer are available below `lg`, built on an existing accessible dialog primitive (not hand-rolled focus trapping).
+- The desktop sidebar and the mobile drawer consume the same shared `navigationItems` data and the same placeholder account data — no duplicated/diverging copies.
+- Active-route state (`aria-current="page"`) is identical between the desktop and mobile variants for the same route.
+- The mobile drawer traps focus, closes on Escape, exposes a visible close button, returns focus to the trigger on close, and closes when a navigation destination is selected.
+- Background page content is non-interactive (inert/`aria-hidden`) while the mobile drawer is open.
+- No horizontal overflow is introduced at any supported width; `min-width: 0` is applied where flex children would otherwise overflow.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 Apply this protocol after every subtask and before continuing to the next one.
