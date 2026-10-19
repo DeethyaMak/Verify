@@ -39,6 +39,53 @@ describe("api client", () => {
         expect(sent.map((file) => file.name)).toEqual(["src/a.py", "b.ts"]);
     });
 
+    it("adds the project context to a snippet request, trimmed", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+
+        await reviewSnippet("x = 1", "python", undefined, {
+            projectName: " Auth Service ",
+            primaryGoal: "Security",
+            framework: "",
+        });
+
+        const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        expect(JSON.parse(init.body as string)).toEqual({
+            source: "x = 1",
+            language: "python",
+            context: { projectName: "Auth Service", primaryGoal: "Security", framework: "" },
+        });
+    });
+
+    it("omits the context from requests when every field is blank", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+        const blank = { projectName: " ", primaryGoal: "", framework: "" };
+
+        await reviewSnippet("x = 1", "python", undefined, blank);
+        await reviewProject([new File(["a"], "a.py")], undefined, blank);
+
+        const [[, snippetInit], [, projectInit]] = fetchMock.mock.calls as unknown as [string, RequestInit][];
+        expect(JSON.parse(snippetInit.body as string)).toEqual({ source: "x = 1", language: "python" });
+        expect((projectInit.body as FormData).has("context")).toBe(false);
+    });
+
+    it("sends the project context as a JSON form field with the files", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
+
+        await reviewProject([new File(["a"], "a.py")], undefined, {
+            projectName: "Auth Service",
+            primaryGoal: "Security",
+            framework: "FastAPI",
+        });
+
+        const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        const raw = (init.body as FormData).get("context");
+        expect(JSON.parse(raw as string)).toEqual({
+            projectName: "Auth Service",
+            primaryGoal: "Security",
+            framework: "FastAPI",
+        });
+    });
+
     it("surfaces the backend's error detail", async () => {
         mockFetch({
             ok: false,

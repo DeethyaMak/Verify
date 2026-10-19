@@ -10,7 +10,7 @@ from app.pipeline import _review_one as real_review_one  # captured before the a
 from main import app
 
 
-def fake_review(source, language, path=None, summary=None, related=None):
+def fake_review(source, language, path=None, summary=None, related=None, context=None):
     if "BOOM" in source:
         raise RuntimeError("llm exploded")
     issues = [Issue(line=1, category="naming", severity="info", message=f"{language}:{path}", suggestion=None)]
@@ -271,7 +271,7 @@ def use_client(monkeypatch, respond):
 def test_each_review_is_given_the_files_it_imports_and_is_imported_by(monkeypatch):
     seen = {}
 
-    def capture(source, language, path=None, summary=None, related=None):
+    def capture(source, language, path=None, summary=None, related=None, context=None):
         seen[path] = related
         return fake_review(source, language, path)
 

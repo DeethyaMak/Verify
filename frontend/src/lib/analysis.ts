@@ -1,15 +1,16 @@
 import { formatFileSize } from "@/components/code-file-upload/file-validation";
 import { reviewProject, reviewSnippet, type ProjectReviewResult } from "@/lib/api";
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
+import type { ProjectContext } from "@/lib/project-context";
 
-/** What the Input stage hands to the Analysis stage. */
+/**
+ * What the Input stage hands to the Analysis stage. `context` is the optional
+ * project metadata (name, goal, framework); it is left out when the user
+ * filled in nothing.
+ */
 export type AnalysisDraft =
-    | { source: "snippet"; code: string; language: SupportedLanguage }
-    // `files` is modeled as an array for future multi-file support, but the
-    // New Analysis page currently enforces single-file uploads
-    // (see SINGLE_FILE_LIMITS in new-analysis-page.tsx) and runAnalysis()
-    // below only ever sends files[0].
-    | { source: "files"; files: File[] };
+    | { source: "snippet"; code: string; language: SupportedLanguage; context?: ProjectContext }
+    | { source: "files"; files: File[]; context?: ProjectContext };
 
 /** Both input paths produce the same shape: one review per file. */
 export type AnalysisResult = ProjectReviewResult;
@@ -19,10 +20,10 @@ export const SNIPPET_LABEL = "Pasted snippet";
 /** Runs the analysis for a draft. */
 export async function runAnalysis(draft: AnalysisDraft, signal?: AbortSignal): Promise<AnalysisResult> {
     if (draft.source === "files") {
-        return reviewProject(draft.files, signal);
+        return reviewProject(draft.files, signal, draft.context);
     }
 
-    const result = await reviewSnippet(draft.code, draft.language, signal);
+    const result = await reviewSnippet(draft.code, draft.language, signal, draft.context);
     return {
         files: [
             {

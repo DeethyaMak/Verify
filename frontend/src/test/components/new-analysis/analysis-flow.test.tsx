@@ -125,4 +125,48 @@ describe("AnalysisFlow", () => {
         expect(screen.queryByText("main.py")).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
     });
+
+    it("sends the project context with the draft and restores it when returning to Input", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockRejectedValue(new Error("Server unreachable."));
+        render(<AnalysisFlow />);
+
+        await user.type(screen.getByLabelText("Project name"), "Auth Service");
+        await user.type(screen.getByLabelText("Primary goal"), "Security");
+        await user.selectOptions(screen.getByLabelText("Framework"), "React");
+        await submitFile(user);
+
+        expect(runAnalysis).toHaveBeenCalledWith(
+            expect.objectContaining({
+                context: { projectName: "Auth Service", primaryGoal: "Security", framework: "React" },
+            }),
+            expect.any(AbortSignal)
+        );
+
+        await screen.findByRole("alert");
+        await user.click(screen.getByRole("button", { name: "Edit input" }));
+
+        expect(screen.getByLabelText("Project name")).toHaveValue("Auth Service");
+        expect(screen.getByLabelText("Primary goal")).toHaveValue("Security");
+        expect(screen.getByLabelText("Framework")).toHaveValue("React");
+    });
+
+    it("sends no context when the fields are blank, and clears it on New analysis", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockResolvedValue(RESULT as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await screen.findByTestId("results-page");
+        expect(jest.mocked(runAnalysis).mock.calls[0][0]).toMatchObject({ context: undefined });
+
+        await user.click(screen.getByRole("button", { name: "New analysis" }));
+        await user.type(screen.getByLabelText("Project name"), "Temp");
+        await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
+        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await screen.findByTestId("results-page");
+        await user.click(screen.getByRole("button", { name: "New analysis" }));
+
+        expect(screen.getByLabelText("Project name")).toHaveValue("");
+    });
 });

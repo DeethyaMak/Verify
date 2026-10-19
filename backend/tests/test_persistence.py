@@ -64,7 +64,7 @@ def db(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fake_llm(monkeypatch):
-    def review(source, language, path=None, summary=None, related=None):
+    def review(source, language, path=None, summary=None, related=None, context=None):
         locations = [IssueLocation(file="b.py", line=1)] if path == "a.py" else []
         issue = Issue(
             line=1, category="logic", severity="warning", message=f"about {path}", suggestion="fix",
@@ -265,7 +265,7 @@ def upload(*files):
 def test_the_project_route_saves_what_it_reviewed_and_returns_the_analysis_id(client, monkeypatch):
     saved = {}
 
-    def capture(files, result):
+    def capture(files, result, context=None):
         saved["paths"] = [f.path for f in files]
         saved["reviews"] = len(result.files)
         return "analysis-123"
@@ -279,7 +279,7 @@ def test_the_project_route_saves_what_it_reviewed_and_returns_the_analysis_id(cl
 
 
 def test_a_failed_save_never_changes_the_review_response(client, monkeypatch):
-    monkeypatch.setattr(review_routes, "save_project_analysis", lambda files, result: None)
+    monkeypatch.setattr(review_routes, "save_project_analysis", lambda files, result, context=None: None)
 
     response = client.post("/review/project", files=upload(("a.py", b"x = 1\n")))
 
@@ -289,7 +289,7 @@ def test_a_failed_save_never_changes_the_review_response(client, monkeypatch):
 
 def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
     saved = []
-    monkeypatch.setattr(review_routes, "review_code", lambda source, language: ReviewResult(issues=[], summary="ok"))
+    monkeypatch.setattr(review_routes, "review_code", lambda source, language, context=None: ReviewResult(issues=[], summary="ok"))
     monkeypatch.setattr(review_routes, "save_single_review", lambda **kwargs: saved.append(kwargs))
 
     snippet = client.post("/review", json={"source": "x = 1\n", "language": "python"})
@@ -306,7 +306,7 @@ def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
 def test_nothing_is_saved_when_the_request_is_rejected(client, monkeypatch):
     saved = []
 
-    def unsupported(source, language):
+    def unsupported(source, language, context=None):
         raise ValueError(f"Unsupported language: {language!r}.")
 
     monkeypatch.setattr(review_routes, "review_code", unsupported)

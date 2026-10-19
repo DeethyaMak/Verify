@@ -8,13 +8,16 @@ import uuid
 from app.config import MODEL_NAME, SAVE_ANALYSES, STORE_SOURCE_TEXT
 from app.db import rows
 from app.db.client import get_supabase
+from app.llm.project_context import ProjectContext
 from app.llm.schemas import FileReview, ProjectReviewResult, ReviewResult
 from app.pipeline import ProjectFile, compute_stats
 
 logger = logging.getLogger(__name__)
 
 
-def save_project_analysis(files: list[ProjectFile], result: ProjectReviewResult) -> str | None:
+def save_project_analysis(
+    files: list[ProjectFile], result: ProjectReviewResult, context: ProjectContext | None = None
+) -> str | None:
     """Save a project review. Returns the analysis id, or None when saving is off or failed."""
     if not SAVE_ANALYSES:
         return None
@@ -33,13 +36,20 @@ def save_project_analysis(files: list[ProjectFile], result: ProjectReviewResult)
         project_summary=result.project.summary if result.project else None,
         stats=stats.model_dump(mode="json"),
         graph=result.graph.model_dump(mode="json") if result.graph else None,
+        context_columns=context.db_columns() if context else None,
     )
     project_issues = rows.project_issue_rows(analysis_id, result.project.issues if result.project else [])
     return _save(analysis_id, analysis, list(zip(result.files, sources)), project_issues)
 
 
 def save_single_review(
-    *, path: str, language: str, source: str, result: ReviewResult, source_kind: str
+    *,
+    path: str,
+    language: str,
+    source: str,
+    result: ReviewResult,
+    source_kind: str,
+    context: ProjectContext | None = None,
 ) -> str | None:
     """Save a one-file review (a pasted snippet or a single uploaded file)."""
     if not SAVE_ANALYSES:
@@ -57,6 +67,7 @@ def save_single_review(
         project_summary=None,
         stats=compute_stats([review], []).model_dump(mode="json"),
         graph=None,
+        context_columns=context.db_columns() if context else None,
     )
     return _save(analysis_id, analysis, [(review, source)], [])
 

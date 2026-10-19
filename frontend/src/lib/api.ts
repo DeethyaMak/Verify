@@ -1,5 +1,6 @@
 import { getFilePath } from "@/components/code-file-upload/file-validation";
 import type { SupportedLanguage } from "@/lib/languages";
+import { contextForRequest, type ProjectContext } from "@/lib/project-context";
 
 /** Proxied to the FastAPI backend by the Vite dev server (see vite.config.ts). */
 const API_BASE = "/api";
@@ -151,11 +152,17 @@ async function post<T>(path: string, init: RequestInit): Promise<T> {
 export function reviewSnippet(
     source: string,
     language: SupportedLanguage,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    context?: ProjectContext
 ): Promise<ReviewResult> {
+    const payload: Record<string, unknown> = { source, language };
+    const cleaned = contextForRequest(context);
+    if (cleaned) {
+        payload.context = cleaned;
+    }
     return post<ReviewResult>("/review", {
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source, language }),
+        body: JSON.stringify(payload),
         signal,
     });
 }
@@ -164,10 +171,18 @@ export function reviewSnippet(
  * Sends each file under its relative path (when the browser provides one), so the backend can
  * tell `src/utils.py` from `lib/utils.py`. The backend detects each file's language itself.
  */
-export function reviewProject(files: File[], signal?: AbortSignal): Promise<ProjectReviewResult> {
+export function reviewProject(
+    files: File[],
+    signal?: AbortSignal,
+    context?: ProjectContext
+): Promise<ProjectReviewResult> {
     const body = new FormData();
     for (const file of files) {
         body.append("files", file, getFilePath(file));
+    }
+    const cleaned = contextForRequest(context);
+    if (cleaned) {
+        body.append("context", JSON.stringify(cleaned));
     }
     return post<ProjectReviewResult>("/review/project", { body, signal });
 }
