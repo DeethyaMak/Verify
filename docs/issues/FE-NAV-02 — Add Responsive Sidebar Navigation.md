@@ -1,0 +1,168 @@
+# FE-NAV-02 — Add Responsive Sidebar Navigation
+
+## Issue metadata
+- Type: Story
+- Priority: High
+- Dependencies: FE-NAV-01
+- GitHub: #36
+- Status: Open
+
+## Description
+As a user on a narrow screen, I want navigation that does not obscure my workspace.
+
+## Findings: Already implemented in FE-NAV-01
+`feature/FE-NAV-01` (subtask 5 — "Responsive navigation") is a direct git ancestor of this branch and already delivered nearly all of this ticket's scope ahead of time:
+
+- **`MobileNavigation.tsx`** — already implemented: owns a single Radix `Dialog.Root`, wraps `MobileNavigationTrigger` in `Dialog.Trigger asChild`, renders `NavigationDrawer`, and closes the drawer on every route change.
+- **`NavigationDrawer.tsx`** — already implemented: `Dialog.Portal` + `Dialog.Overlay` + `Dialog.Content` (dark `bg-sidebar` surface, `border-r` thin border), visible close button using Lucide `X`, and content shared with the desktop sidebar via `SidebarNavigationContent` (no duplicated nav definitions).
+- **`MobileNavigationTrigger.tsx`** — already implemented: compact button using Lucide `Menu`, `forwardRef` so Radix can register it as the focus-return target.
+- **`navigationItems.ts` / `SidebarNavigationContent.tsx`** — already implemented and already shared by both `Sidebar` (desktop) and `NavigationDrawer` (mobile) — single source of truth, confirmed by existing tests asserting identical `aria-current="page"` state in both.
+- **`Sidebar.tsx`** — already implemented: `hidden` below `lg`, `lg:flex` from `lg` upward, pure Tailwind responsive classes (no JS viewport detection).
+- **Existing test coverage** (`frontend/src/test/components/navigation/{Sidebar,MobileNavigation,NavigationDrawer,MobileNavigationTrigger}.test.tsx`) already verifies: desktop sidebar responsive classes, trigger open/close, Escape closes the drawer and returns focus to the trigger, destination selection closes the drawer and changes the route, and matching `aria-current` between drawer and desktop sidebar.
+
+**What is genuinely still open for this ticket** (not covered by the above):
+- No test explicitly asserts that focus **moves into** the drawer content when it first opens (only that it returns to the trigger on close).
+- No explicit test that background page content is non-interactive via keyboard (e.g. `Tab` cannot reach elements behind the overlay) while the drawer is open — current behavior relies on Radix's default `aria-hidden`/focus-trap but is unverified by a dedicated test.
+- No test covering horizontal overflow at narrow widths (e.g. 320–375px) or at 200% browser zoom.
+- **Decision (reduced motion):** the drawer stays instant (no enter/exit animation) for this ticket. No animation/reduced-motion code exists anywhere in the repo today, and adding real motion is new visual-polish scope, not a gap in the existing implementation. This ticket only adds a regression test confirming no animation/transition classes are ever introduced on `NavigationDrawer`/`Dialog.Overlay`, which trivially satisfies "reduced-motion settings are respected." A future ticket should own adding an actual animation with explicit `prefers-reduced-motion` handling.
+
+## Components
+- `frontend/src/components/navigation/MobileNavigation.tsx` (exists — verify/extend, do not recreate)
+- `frontend/src/components/navigation/NavigationDrawer.tsx` (exists — verify/extend, do not recreate)
+- `frontend/src/components/navigation/navigationItems.ts` (exists — reuse only)
+- `frontend/src/components/layout/AppShell.tsx`
+- `frontend/src/components/navigation/Sidebar.tsx` (exists — verify only)
+
+## Design requirements
+- Desktop keeps the persistent sidebar from FE-NAV-01.
+- Narrow view replaces the persistent sidebar with a compact menu trigger.
+- Drawer uses the same `navigationItems` source as desktop navigation.
+- Drawer uses Verify dark surfaces and thin borders.
+- Menu trigger uses Lucide `Menu`.
+- Close action uses Lucide `X`.
+- No duplicated navigation definitions.
+- Reduced-motion settings must be respected.
+
+## Subtasks
+
+### Subtask 1 — Write viewport/rendering tests
+- [x] Desktop sidebar shown — already covered by `Sidebar.test.tsx` (responsive class contract: `hidden` / `lg:flex`).
+- [x] Mobile trigger shown at the agreed breakpoint — already covered by `MobileNavigation.test.tsx` / `MobileNavigationTrigger.test.tsx`.
+- [x] Responsive handoff does not duplicate active navigation definitions — already covered via shared `SidebarNavigationContent`.
+- Remaining: none. This subtask can close immediately with a short verification pass (run the existing suite, confirm green) rather than new tests.
+
+### Subtask 2 — Build drawer
+- [x] Open/close behavior — already covered by `MobileNavigation.test.tsx` and `NavigationDrawer.test.tsx`.
+- [x] Overlay and drawer container — already implemented (`Dialog.Overlay` + `Dialog.Content`, dark surface, thin border).
+- [x] Reuse shared navigation destinations — already implemented via `SidebarNavigationContent`.
+- Remaining (concrete new work for this subtask):
+  - Add a horizontal-overflow class-contract test for the drawer at narrow widths (following the `overflow-x-hidden` pattern from `new-analysis-page.responsive.test.tsx`), plus a documented manual 200%-zoom check (no viewport/zoom test infra exists in this repo).
+  - Add a regression test asserting `NavigationDrawer`/`Dialog.Overlay` carry no animation/transition classes, per the reduced-motion decision above.
+
+### Subtask 3 — Add keyboard/focus behavior
+- [x] Escape closes the drawer — already covered.
+- [x] Closing returns focus to the opener — already covered.
+- [ ] Focus moves into the drawer when it opens — **not yet explicitly tested**; add a test asserting focus lands inside `Dialog.Content` (e.g. on the close button or first focusable element) immediately after open.
+- [ ] Focus remains contained while open — **not yet explicitly tested**; add a test that Tabbing past the last focusable element in the drawer cycles back inside it, and that elements behind the overlay are unreachable.
+
+### Subtask 4 — Route integration
+- [x] Selecting a destination closes the drawer — already covered.
+- [x] Active route state matches desktop navigation — already covered (shared `aria-current` assertions).
+- [ ] Background content is not keyboard interactive while the modal drawer is open — **not yet explicitly tested**; add a dedicated test (e.g. attempt to `Tab` to a sidebar/page link while the drawer is open and assert it is unreachable, or assert `aria-hidden`/`inert` on the background container).
+
+## Acceptance Criteria
+- [x] Persistent sidebar is visible on desktop.
+- [x] Narrow layouts show an accessible menu button.
+- [x] Drawer contains the same navigation destinations as desktop.
+- [x] Escape closes the drawer.
+- [x] Visible close button works.
+- [ ] Focus is trapped while open. *(Relies on Radix default behavior; needs an explicit test per Subtask 3.)*
+- [x] Focus returns to the menu trigger on close.
+- [ ] Background page is not keyboard interactive while modal drawer is open. *(Relies on Radix default behavior; needs an explicit test per Subtask 4.)*
+- [x] Route selection closes the drawer.
+- [ ] No unintended horizontal overflow at mobile widths or 200% zoom. *(Unverified — needs a test/manual pass per Subtask 2.)*
+- [ ] Reduced-motion settings are respected. *(Decision: keep the drawer instant, no new animation this ticket; satisfied by a regression test asserting no motion/transition classes exist — see Findings above.)*
+
+## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
+Apply this protocol after every subtask and before continuing to the next one.
+
+### Required sequence after each subtask
+1. Write or update the failing test that captures the subtask behavior.
+2. Run the smallest relevant test command.
+3. Confirm the test fails for the expected reason.
+4. Implement the minimum production fix.
+5. Re-run the same targeted tests.
+6. Confirm the tests pass.
+7. Stop and review the changed files for the subtask.
+8. Add and commit only the modified files for that subtask with a message matching this format:
+   - `FE-NAV-02: <subtask summary>`
+9. Push the commit to the current remote branch before starting the next subtask.
+10. Update this issue file with checkmarks for the phase that just completed.
+11. Continue to the next subtask only after the checkpoint is recorded and the push succeeds.
+
+### Required checkpoint format inside this issue
+Use the following structure after each subtask commit and push:
+
+- [x] Subtask 1 — Write viewport/rendering tests
+  - Red: N/A — no new test required; existing `Sidebar.test.tsx`, `MobileNavigation.test.tsx`, and `MobileNavigationTrigger.test.tsx` (from FE-NAV-01) already assert desktop sidebar visibility, mobile trigger visibility at the `lg` breakpoint, and shared `navigationItems` usage.
+  - Green: verified by running the full `src/test/components/navigation` suite — 7 suites / 33 tests passed.
+  - Commit: `FE-NAV-02: Verify viewport/rendering coverage inherited from FE-NAV-01`
+  - Push: remote branch updated before Subtask 2
+  - Notes: This subtask closes without production or test code changes — FE-NAV-01 subtask 5 already satisfies all three bullet points. Verification only; see Findings section above for the full breakdown.
+
+- [ ] Subtask 2 — Build drawer
+  - Red: failing test added and run
+  - Green: implementation verified
+  - Commit: `FE-NAV-02: <summary>`
+  - Push: remote branch updated before Subtask 3
+  - Notes:
+
+- [ ] Subtask 3 — Add keyboard/focus behavior
+  - Red: failing test added and run
+  - Green: implementation verified
+  - Commit: `FE-NAV-02: <summary>`
+  - Push: remote branch updated before Subtask 4
+  - Notes:
+
+- [ ] Subtask 4 — Route integration
+  - Red: failing test added and run
+  - Green: implementation verified
+  - Commit: `FE-NAV-02: <summary>`
+  - Push: remote branch updated before completion
+  - Notes:
+
+## Checkpoint log
+
+### Subtask 1 — Write viewport/rendering tests
+- [x] Red: N/A — no new test required (existing FE-NAV-01 coverage already satisfies this subtask)
+- [x] Green: implementation verified — `src/test/components/navigation` suite: 7 suites / 33 tests passed
+- [x] Commit: `FE-NAV-02: Verify viewport/rendering coverage inherited from FE-NAV-01`
+- [x] Push completed
+- [x] Issue updated with checkpoint notes
+
+### Subtask 2 — Build drawer
+- [ ] Red: failing test added and run
+- [ ] Green: implementation verified
+- [ ] Commit: `FE-NAV-02: <summary>`
+- [ ] Push completed
+- [ ] Issue updated with checkpoint notes
+
+### Subtask 3 — Add keyboard/focus behavior
+- [ ] Red: failing test added and run
+- [ ] Green: implementation verified
+- [ ] Commit: `FE-NAV-02: <summary>`
+- [ ] Push completed
+- [ ] Issue updated with checkpoint notes
+
+### Subtask 4 — Route integration
+- [ ] Red: failing test added and run
+- [ ] Green: implementation verified
+- [ ] Commit: `FE-NAV-02: <summary>`
+- [ ] Push completed
+- [ ] Issue updated with checkpoint notes
+
+## Notes
+- FE-NAV-01 is a hard dependency and should be present before implementation begins.
+- Desktop and mobile navigation must remain driven by one shared navigation definition.
+- Each subtask requires a mandatory checkpoint: test, implement, commit, push, then update this issue file before moving forward.
+- The Copilot agent must stop after every subtask and complete the required TDD + Git checkpoint sequence before proceeding.
