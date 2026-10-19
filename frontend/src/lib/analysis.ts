@@ -4,13 +4,16 @@ import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
 import type { ProjectContext } from "@/lib/project-context";
 
 /**
- * What the Input stage hands to the Analysis stage. `context` is the optional
- * project metadata (name, goal, framework); it is left out when the user
- * filled in nothing.
+ * What the Input stage hands to the Analysis stage. Both variants carry the
+ * page-level `context` (FE-04E project context, FE-04G orchestration).
+ * `runAnalysis` passes it to the review endpoints, which send it only when at
+ * least one field is filled in.
  */
 export type AnalysisDraft =
-    | { source: "snippet"; code: string; language: SupportedLanguage; context?: ProjectContext }
-    | { source: "files"; files: File[]; context?: ProjectContext };
+    | { source: "snippet"; code: string; language: SupportedLanguage; context: ProjectContext }
+    // `files` is modeled as an array to support multiple files; reviewProject()
+    // below sends every file in the array, not just the first.
+    | { source: "files"; files: File[]; context: ProjectContext };
 
 /** Both input paths produce the same shape: one review per file. */
 export type AnalysisResult = ProjectReviewResult;

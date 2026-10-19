@@ -27,4 +27,15 @@ describe("FlowContext", () => {
         const stepper = screen.getByTestId("workflow-stepper");
         expect(flowContext.compareDocumentPosition(stepper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
+
+    /**
+     * FE-04H: the eyebrow and stepper must wrap instead of overflowing on
+     * narrow screens ("Workflow indicator may compact but must remain
+     * understandable").
+     */
+    it("given the component, when rendered, then it allows its children to wrap on narrow screens", () => {
+        render(<FlowContext currentStep="input" />);
+
+        expect(screen.getByTestId("flow-context")).toHaveClass("flex-wrap");
+    });
 });

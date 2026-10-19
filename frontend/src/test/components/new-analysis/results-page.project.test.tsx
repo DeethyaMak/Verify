@@ -1,9 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { ResultsPage } from "@/components/new-analysis/results-page";
 import type { AnalysisDraft } from "@/lib/analysis";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 import { edge, fileReview, findings, graphOf, projectIssue } from "../../fixtures/graph";
 
-const DRAFT: AnalysisDraft = { source: "files", files: [new File(["x"], "a.py"), new File(["y"], "b.py")] };
+const DRAFT: AnalysisDraft = {
+    source: "files",
+    files: [new File(["x"], "a.py"), new File(["y"], "b.py")],
+    context: EMPTY_PROJECT_CONTEXT,
+};
 const noop = () => undefined;
 
 describe("ResultsPage project-wide results", () => {
@@ -31,7 +36,7 @@ describe("ResultsPage project-wide results", () => {
     it("shows only the per-file results when the backend sent no project data (pasted snippets)", () => {
         render(
             <ResultsPage
-                draft={{ source: "snippet", code: "x", language: "python" }}
+                draft={{ source: "snippet", code: "x", language: "python", context: EMPTY_PROJECT_CONTEXT }}
                 result={{ files: [fileReview("Pasted snippet")] }}
                 onEditInput={noop}
                 onNewAnalysis={noop}

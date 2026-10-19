@@ -1,5 +1,6 @@
 import { describeDraft, runAnalysis, SNIPPET_LABEL } from "@/lib/analysis";
 import { reviewProject, reviewSnippet } from "@/lib/api";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
 jest.mock("@/lib/api", () => ({
     reviewProject: jest.fn(),
@@ -13,18 +14,25 @@ describe("runAnalysis", () => {
         const files = [new File(["x"], "a.py")];
         const signal = new AbortController().signal;
 
-        await expect(runAnalysis({ source: "files", files }, signal)).resolves.toBe(result);
+        await expect(
+            runAnalysis({ source: "files", files, context: EMPTY_PROJECT_CONTEXT }, signal)
+        ).resolves.toBe(result);
 
-        expect(reviewProject).toHaveBeenCalledWith(files, signal, undefined);
+        expect(reviewProject).toHaveBeenCalledWith(files, signal, EMPTY_PROJECT_CONTEXT);
     });
 
     it("wraps a snippet review as a single-file project result", async () => {
         const issues = [{ line: 1, category: "naming", severity: "info" as const, message: "m", suggestion: null }];
         jest.mocked(reviewSnippet).mockResolvedValue({ issues, summary: "Short." });
 
-        const result = await runAnalysis({ source: "snippet", code: "x = 1", language: "python" });
+        const result = await runAnalysis({
+            source: "snippet",
+            code: "x = 1",
+            language: "python",
+            context: EMPTY_PROJECT_CONTEXT,
+        });
 
-        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, undefined);
+        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, EMPTY_PROJECT_CONTEXT);
         expect(result).toEqual({
             files: [{ path: SNIPPET_LABEL, language: "python", status: "ok", error: null, summary: "Short.", issues }],
         });
@@ -54,15 +62,21 @@ describe("runAnalysis project context", () => {
 
 describe("describeDraft", () => {
     it("describes a snippet by line count and language", () => {
-        expect(describeDraft({ source: "snippet", code: "a\nb", language: "python" })).toBe(
-            "Pasted snippet · 2 lines · Python"
-        );
+        expect(
+            describeDraft({ source: "snippet", code: "a\nb", language: "python", context: EMPTY_PROJECT_CONTEXT })
+        ).toBe("Pasted snippet · 2 lines · Python");
     });
 
     it("describes one file by name and size, several files by count", () => {
-        expect(describeDraft({ source: "files", files: [new File(["12345"], "a.py")] })).toBe("a.py · 5 B");
         expect(
-            describeDraft({ source: "files", files: [new File(["x"], "a.py"), new File(["y"], "b.py")] })
+            describeDraft({ source: "files", files: [new File(["12345"], "a.py")], context: EMPTY_PROJECT_CONTEXT })
+        ).toBe("a.py · 5 B");
+        expect(
+            describeDraft({
+                source: "files",
+                files: [new File(["x"], "a.py"), new File(["y"], "b.py")],
+                context: EMPTY_PROJECT_CONTEXT,
+            })
         ).toBe("2 files");
     });
 });

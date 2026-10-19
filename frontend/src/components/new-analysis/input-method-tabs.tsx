@@ -75,7 +75,7 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
     };
 
     return (
-        <div role="tablist" data-testid="input-method-tabs" className="flex w-full gap-1 rounded-lg border border-line bg-canvas p-1">
+        <div role="tablist" data-testid="input-method-tabs" className="flex w-full flex-col gap-1 rounded-lg border border-line bg-canvas p-1 sm:flex-row">
             {TABS.map(({ value: tabValue, label, Icon }, index) => {
                 const isActive = value === tabValue;
 
@@ -94,14 +94,14 @@ export function InputMethodTabs({ value, onChange }: InputMethodTabsProps) {
                         tabIndex={isActive ? 0 : -1}
                         className={
                             isActive
-                                ? "flex flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
-                                : "flex flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
+                                ? "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-brand bg-surface-raised px-4 py-2 text-sm font-medium text-foreground"
+                                : "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium text-subtle"
                         }
                         onClick={() => onChange(tabValue)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
                     >
-                        <Icon className={isActive ? "size-4 text-brand" : "size-4 text-subtle"} />
-                        {label}
+                        <Icon className={isActive ? "size-4 shrink-0 text-brand" : "size-4 shrink-0 text-subtle"} />
+                        <span className="min-w-0 truncate">{label}</span>
                     </button>
                 );
             })}

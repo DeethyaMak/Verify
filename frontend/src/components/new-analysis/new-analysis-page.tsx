@@ -8,7 +8,7 @@ import { type AnalysisInputMethod } from "@/components/new-analysis/input-method
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
 import type { AnalysisDraft } from "@/lib/analysis";
 import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
-import { contextForRequest, EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
+import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
 
 /** Mirrors the backend's /review/project limits (MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_PROJECT_BYTES). */
 const PROJECT_FILE_LIMITS: UploadLimits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
@@ -73,16 +73,18 @@ export function NewAnalysisPage({
             return;
         }
 
-        const context = contextForRequest(projectContext);
         onSubmit?.(
             inputMethod === "upload"
-                ? { source: "files", files, context }
-                : { source: "snippet", code: snippet, language: snippetLanguage, context }
+                ? { source: "files", files, context: projectContext }
+                : { source: "snippet", code: snippet, language: snippetLanguage, context: projectContext }
         );
     };
 
     return (
-        <div data-testid="new-analysis-page" className="flex flex-col gap-6 px-6 py-8">
+        <div
+            data-testid="new-analysis-page"
+            className="flex flex-col gap-6 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8"
+        >
             <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
                 <FlowContext currentStep="input" />
                 <AnalysisPageHeader inputMethod={inputMethod} />
