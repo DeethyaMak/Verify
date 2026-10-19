@@ -84,4 +84,20 @@ describe("NavigationDrawer", () => {
         const summary = screen.getByTestId("mobile-account-summary");
         expect(summary).toHaveTextContent("Alex Kim");
     });
+
+    it("given the drawer is open, when rendered, then its width is capped to prevent horizontal overflow at narrow viewports", () => {
+        renderDrawer(true);
+
+        expect(screen.getByRole("dialog", { name: /navigation menu/i })).toHaveClass("max-w-[85vw]");
+    });
+
+    it("given the drawer, when rendered, then no animation or transition classes are applied (reduced motion is respected by having no motion)", () => {
+        renderDrawer(true);
+
+        const dialog = screen.getByRole("dialog", { name: /navigation menu/i });
+        const overlay = screen.getByTestId("navigation-drawer-overlay");
+        expect(overlay).not.toBeNull();
+        expect(dialog.className).not.toMatch(/animate-|transition-/);
+        expect(overlay.className).not.toMatch(/animate-|transition-/);
+    });
 });
