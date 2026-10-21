@@ -1,4 +1,5 @@
 import { getFilePath } from "@/components/code-file-upload/file-validation";
+import { getAccessToken } from "@/lib/auth-token";
 import type { SupportedLanguage } from "@/lib/languages";
 import { contextForRequest, type ProjectContext } from "@/lib/project-context";
 
@@ -137,9 +138,16 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 async function post<T>(path: string, init: RequestInit): Promise<T> {
+    // A signed-in user's token lets the backend save the analysis to their history.
+    const token = await getAccessToken();
+    const headers = new Headers(init.headers);
+    if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+
     let response: Response;
     try {
-        response = await fetch(`${API_BASE}${path}`, { method: "POST", ...init });
+        response = await fetch(`${API_BASE}${path}`, { method: "POST", ...init, headers });
     } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") {
             throw caught;

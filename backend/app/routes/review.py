@@ -1,10 +1,11 @@
 import json
 from pathlib import PurePosixPath
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.analysis.registry import detect_language
+from app.auth import optional_user
 from app.config import MAX_PROJECT_BYTES, MAX_PROJECT_FILES
 from app.db.repository import save_project_analysis, save_single_review
 from app.db.rows import SNIPPET_PATH
@@ -37,7 +38,7 @@ def _parse_context(raw: str | None) -> ProjectContext | None:
 
 
 @router.post("/review", response_model=ReviewResult)
-def review(request: ReviewRequest) -> ReviewResult:
+def review(request: ReviewRequest, user_id: str | None = Depends(optional_user)) -> ReviewResult:
     try:
         result = review_code(request.source, request.language, request.context)
     except ValueError as exc:
@@ -50,6 +51,7 @@ def review(request: ReviewRequest) -> ReviewResult:
         result=result,
         source_kind="snippet",
         context=request.context,
+        user_id=user_id,
     )
     return result
 
@@ -59,6 +61,7 @@ def review_file(
     file: UploadFile = File(...),
     language: str | None = Form(default=None),
     context: str | None = Form(default=None),
+    user_id: str | None = Depends(optional_user),
 ) -> ReviewResult:
     project_context = _parse_context(context)
     raw = file.file.read(MAX_FILE_BYTES + 1)
@@ -86,6 +89,7 @@ def review_file(
         result=result,
         source_kind="files",
         context=project_context,
+        user_id=user_id,
     )
     return result
 
@@ -100,12 +104,15 @@ def _normalize_path(raw: str) -> str | None:
 
 @router.post("/review/project", response_model=ProjectReviewResult)
 def review_project_files(
-    files: list[UploadFile] = File(...), context: str | None = Form(default=None)
+    files: list[UploadFile] = File(...),
+    context: str | None = Form(default=None),
+    user_id: str | None = Depends(optional_user),
 ) -> ProjectReviewResult:
     """Review several files at once. Each file's name may carry a relative path (`src/a.py`).
 
     A bad file (unsupported type, too large, not UTF-8, bad path) is reported on its own entry in
-    the response; only request-wide limits fail the whole call.
+    the response; only request-wide limits fail the whole call. A signed-in caller's review is saved to
+    their history; an anonymous one is reviewed but not saved.
     """
     project_context = _parse_context(context)
     if len(files) > MAX_PROJECT_FILES:
@@ -144,5 +151,5 @@ def review_project_files(
         project_files.append(ProjectFile(path=path or label, source=source, error=error))
 
     result = review_project(project_files, project_context)
-    result.analysis_id = save_project_analysis(project_files, result, project_context)
+    result.analysis_id = save_project_analysis(project_files, result, project_context, user_id)
     return result

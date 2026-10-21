@@ -1,4 +1,5 @@
 import { reviewProject, reviewSnippet } from "@/lib/api";
+import { setAccessTokenGetter } from "@/lib/auth-token";
 
 const RESULT = { issues: [], summary: "ok" };
 
@@ -84,6 +85,33 @@ describe("api client", () => {
             primaryGoal: "Security",
             framework: "FastAPI",
         });
+    });
+
+    it("sends the signed-in user's token as a bearer header, on JSON and multipart requests alike", async () => {
+        setAccessTokenGetter(async () => "token-123");
+        try {
+            const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+
+            await reviewSnippet("x = 1", "python");
+            await reviewProject([new File(["a"], "a.py")]);
+
+            for (const [, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+                expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-123");
+            }
+            const [, json] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+            expect(new Headers(json.headers).get("Content-Type")).toBe("application/json");
+        } finally {
+            setAccessTokenGetter(null);
+        }
+    });
+
+    it("sends no Authorization header when nobody is signed in", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+
+        await reviewSnippet("x = 1", "python");
+
+        const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        expect(new Headers(init.headers).has("Authorization")).toBe(false);
     });
 
     it("surfaces the backend's error detail", async () => {

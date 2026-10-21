@@ -141,7 +141,7 @@ def analysis_row(db):
 def test_an_analysis_is_saved_with_its_project_context(db):
     result = ReviewResult(issues=[], summary="ok")
 
-    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet", context=CONTEXT)
+    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet", context=CONTEXT, user_id="user-1")
 
     row = analysis_row(db)
     assert (row["project_name"], row["primary_goal"], row["framework"]) == (
@@ -152,8 +152,8 @@ def test_an_analysis_is_saved_with_its_project_context(db):
 def test_an_analysis_without_context_sends_no_context_columns_at_all(db):
     result = ReviewResult(issues=[], summary="ok")
 
-    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet")
-    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet", context=ProjectContext())
+    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet", user_id="user-1")
+    repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet", context=ProjectContext(), user_id="user-1")
 
     for table, row in db.inserts:
         if table == "analyses":
@@ -164,7 +164,7 @@ def test_only_the_provided_context_fields_are_saved(db):
     result = ReviewResult(issues=[], summary="ok")
 
     repository.save_single_review(path="x", language="python", source="a\n", result=result, source_kind="snippet",
-                                  context=ProjectContext(primary_goal="Performance"))
+                                  context=ProjectContext(primary_goal="Performance"), user_id="user-1")
 
     row = analysis_row(db)
     assert row["primary_goal"] == "Performance" and "project_name" not in row and "framework" not in row
@@ -176,7 +176,7 @@ def test_a_project_analysis_saves_its_context_too(db, monkeypatch):
     files = [ProjectFile("a.py", "x = 1\n")]
     result = review_project(files, CONTEXT)
 
-    repository.save_project_analysis(files, result, CONTEXT)
+    repository.save_project_analysis(files, result, CONTEXT, user_id="user-1")
 
     assert analysis_row(db)["project_name"] == "Auth Service"
 
@@ -206,7 +206,7 @@ def spy(monkeypatch):
     def save_single(**kwargs):
         seen["saved_single"] = kwargs.get("context")
 
-    def save_project(files, result, context=None):
+    def save_project(files, result, context=None, user_id=None):
         seen["saved_project"] = context
         return None  # no analysis id, like a failed save
 

@@ -27,6 +27,4 @@ frontend/vite.config.d.ts
 # OS
 .DS_Store
 
-# Env files
-.env.local
-.env.*.local
+

@@ -24,6 +24,7 @@ def analysis_row(
     project_summary: str | None,
     stats: dict[str, Any],
     graph: dict[str, Any] | None,
+    user_id: str | None = None,
     context_columns: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """`context_columns` holds only the project-context fields that were provided, so an analysis saved
@@ -31,6 +32,7 @@ def analysis_row(
     return {
         **(context_columns or {}),
         "id": analysis_id,
+        "user_id": user_id,
         "source_kind": source_kind,
         "file_count": file_count,
         "model": model,
