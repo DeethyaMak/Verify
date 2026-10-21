@@ -1,5 +1,4 @@
 import json
-from pathlib import PurePosixPath
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -11,7 +10,8 @@ from app.db.repository import save_project_analysis, save_single_review
 from app.db.rows import SNIPPET_PATH
 from app.llm.project_context import ProjectContext
 from app.llm.schemas import ProjectReviewResult, ReviewResult
-from app.pipeline import ProjectFile, review_code, review_project
+from app.pipeline import review_code, review_project
+from app.routes.uploads import read_uploads
 
 router = APIRouter()
 
@@ -94,14 +94,6 @@ def review_file(
     return result
 
 
-def _normalize_path(raw: str) -> str | None:
-    """Clean an uploaded filename into a safe relative path, or None if it can't be one."""
-    path = PurePosixPath(raw.replace("\\", "/").strip())
-    if path.is_absolute() or not path.parts or ".." in path.parts or ":" in path.parts[0]:
-        return None
-    return str(path)
-
-
 @router.post("/review/project", response_model=ProjectReviewResult)
 def review_project_files(
     files: list[UploadFile] = File(...),
@@ -118,37 +110,7 @@ def review_project_files(
     if len(files) > MAX_PROJECT_FILES:
         raise HTTPException(status_code=400, detail=f"Too many files; limit is {MAX_PROJECT_FILES}.")
 
-    project_files: list[ProjectFile] = []
-    seen: set[str] = set()
-    total_bytes = 0
-    for upload in files:
-        label = upload.filename or "(unnamed)"
-        path = _normalize_path(upload.filename or "")
-        raw = upload.file.read(MAX_FILE_BYTES + 1)
-        total_bytes += min(len(raw), MAX_FILE_BYTES)
-        if total_bytes > MAX_PROJECT_BYTES:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Upload too large; limit is {MAX_PROJECT_BYTES // 1024} KB in total.",
-            )
-
-        error = None
-        if path is None:
-            error = "Invalid file path."
-        elif path in seen:
-            error = "Duplicate path in upload."
-        elif len(raw) > MAX_FILE_BYTES:
-            error = f"File too large; limit is {MAX_FILE_BYTES // 1024} KB."
-        source = ""
-        if error is None:
-            try:
-                source = raw.decode("utf-8")
-            except UnicodeDecodeError:
-                error = "File must be UTF-8 text."
-
-        if path is not None:
-            seen.add(path)
-        project_files.append(ProjectFile(path=path or label, source=source, error=error))
+    project_files = read_uploads(files, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_PROJECT_BYTES)
 
     result = review_project(project_files, project_context)
     result.analysis_id = save_project_analysis(project_files, result, project_context, user_id)

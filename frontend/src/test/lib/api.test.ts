@@ -1,4 +1,16 @@
-import { reviewProject, reviewSnippet } from "@/lib/api";
+import {
+    analyzeProject,
+    createProject,
+    deleteAnalysis,
+    deleteProjectFile,
+    getAnalysis,
+    getProjectFile,
+    listAnalyses,
+    reviewProject,
+    reviewSnippet,
+    saveProjectFiles,
+    updateProject,
+} from "@/lib/api";
 import { setAccessTokenGetter } from "@/lib/auth-token";
 
 const RESULT = { issues: [], summary: "ok" };
@@ -140,5 +152,98 @@ describe("api client", () => {
         mockFetch(new TypeError("Failed to fetch"));
 
         await expect(reviewSnippet("x", "python")).rejects.toThrow("Could not reach the analysis server");
+    });
+
+    describe("history and projects", () => {
+        function lastCall(fetchMock: jest.Mock) {
+            const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as unknown as [string, RequestInit];
+            return { url, init };
+        }
+
+        it("lists analyses with the filter and page as a query string", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({ items: [], total: 0 }) });
+
+            await listAnalyses({ projectId: "pr-1", limit: 20, offset: 40 });
+
+            const { url, init } = lastCall(fetchMock);
+            expect(url).toBe("/api/analyses?project_id=pr-1&limit=20&offset=40");
+            expect(init.method).toBe("GET");
+        });
+
+        it("asks for no query string when there is nothing to filter", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({ items: [], total: 0 }) });
+
+            await listAnalyses();
+
+            expect(lastCall(fetchMock).url).toBe("/api/analyses");
+        });
+
+        it("fetches one analysis by its encoded id", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({}) });
+
+            await getAnalysis("a/b");
+
+            expect(lastCall(fetchMock).url).toBe("/api/analyses/a%2Fb");
+        });
+
+        it("treats a 204 response as success with no body", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 204, json: async () => Promise.reject(new Error("no body")) });
+
+            await expect(deleteAnalysis("an-1")).resolves.toBeUndefined();
+
+            expect(lastCall(fetchMock).init.method).toBe("DELETE");
+        });
+
+        it("creates and updates projects with JSON bodies", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({}) });
+
+            await createProject({ name: "Auth", framework: "React" });
+            expect(lastCall(fetchMock).init.method).toBe("POST");
+            expect(JSON.parse(lastCall(fetchMock).init.body as string)).toEqual({ name: "Auth", framework: "React" });
+
+            await updateProject("pr-1", { primary_goal: "" });
+            expect(lastCall(fetchMock).url).toBe("/api/projects/pr-1");
+            expect(lastCall(fetchMock).init.method).toBe("PATCH");
+            expect(JSON.parse(lastCall(fetchMock).init.body as string)).toEqual({ primary_goal: "" });
+        });
+
+        it("uploads project files as multipart under their paths, leaving the content type to the browser", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [], rejected: [] }) });
+            const nested = new File(["a"], "a.py");
+            Object.defineProperty(nested, "webkitRelativePath", { value: "src/a.py" });
+
+            await saveProjectFiles("pr-1", [nested]);
+
+            const { url, init } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/files");
+            expect(init.method).toBe("PUT");
+            expect(((init.body as FormData).getAll("files") as File[]).map((f) => f.name)).toEqual(["src/a.py"]);
+            expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+        });
+
+        it("reads and removes a project file by a path query, so slashes stay intact", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+            await getProjectFile("pr-1", "src/a.py");
+            expect(lastCall(fetchMock).url).toBe("/api/projects/pr-1/file?path=src%2Fa.py");
+
+            await deleteProjectFile("pr-1", "src/a.py");
+            expect(lastCall(fetchMock).init.method).toBe("DELETE");
+        });
+
+        it("analyzes a saved project with a POST", async () => {
+            const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [], analysis_id: "an-9" }) });
+
+            await expect(analyzeProject("pr-1")).resolves.toMatchObject({ analysis_id: "an-9" });
+
+            expect(lastCall(fetchMock).url).toBe("/api/projects/pr-1/analyze");
+            expect(lastCall(fetchMock).init.method).toBe("POST");
+        });
+
+        it("shows the backend's reason when a project call is refused", async () => {
+            mockFetch({ ok: false, status: 409, text: async () => JSON.stringify({ detail: "You already have a project with that name." }) });
+
+            await expect(createProject({ name: "Auth" })).rejects.toThrow("You already have a project with that name.");
+        });
     });
 });

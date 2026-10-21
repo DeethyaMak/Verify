@@ -221,7 +221,7 @@ def test_a_single_review_is_saved_as_a_one_file_analysis(db):
     analysis = db.inserts("analyses")[0]
     assert analysis["id"] == analysis_id
     assert (analysis["source_kind"], analysis["file_count"], analysis["graph"], analysis["project_summary"]) == (
-        "snippet", 1, None, None,
+        "snippet", 1, {}, None,
     )
     assert analysis["stats"]["total_issues"] == 1 and analysis["stats"]["issues_by_severity"] == {"info": 1}
     (file_row,) = db.inserts("file_reviews")[0]

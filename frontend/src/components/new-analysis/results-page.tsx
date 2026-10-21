@@ -1,5 +1,6 @@
 import { AnalysisResults } from "@/components/new-analysis/analysis-results";
 import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
+import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
 import { Button } from "@/components/ui/button";
@@ -25,11 +26,12 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: Resul
             <ProjectFindingsPanel project={result.project} />
             <RelationsPanel graph={result.graph} />
             <AnalysisResults result={result} />
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-end gap-3">
                 <Button onClick={onNewAnalysis}>New analysis</Button>
                 <Button variant="outline" onClick={onEditInput}>
                     Edit input
                 </Button>
+                <SaveToProject draft={draft} />
             </div>
         </AnalysisStageLayout>
     );
