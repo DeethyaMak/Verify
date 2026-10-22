@@ -72,15 +72,54 @@ describe("App routing", () => {
         }
     );
 
-    it("given a signed-out visitor, when they open New Analysis, then the page is still available", () => {
+    it.each(["/", "/new-analysis", "/documentation"])(
+        "given a signed-out visitor at %s, when the app starts, then they land on the login page",
+        (path) => {
+            render(
+                <MemoryRouter initialEntries={[path]}>
+                    <WithAuth value={signedOut()}>
+                        <App />
+                    </WithAuth>
+                </MemoryRouter>
+            );
+
+            expect(screen.getByTestId("login-page")).toBeInTheDocument();
+        }
+    );
+
+    it("given a signed-in user, when they open New Analysis, then the page is shown", () => {
         render(
             <MemoryRouter initialEntries={["/new-analysis"]}>
-                <WithAuth value={signedOut()}>
+                <WithAuth value={signedIn()}>
                     <App />
                 </WithAuth>
             </MemoryRouter>
         );
 
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("given sign-in is not configured, when a visitor opens New Analysis, then the page is still available", () => {
+        render(
+            <MemoryRouter initialEntries={["/new-analysis"]}>
+                <WithAuth value={{ ...signedOut(), configured: false }}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("given a signed-in user at /settings, when rendered, then the profile card is shown", () => {
+        render(
+            <MemoryRouter initialEntries={["/settings"]}>
+                <WithAuth value={signedIn()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("profile-card")).toBeInTheDocument();
     });
 });
