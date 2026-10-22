@@ -9,22 +9,27 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/AppShell";
 import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
+import { SettingsPage } from "@/components/settings/settings-page";
 
 function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<AppShell />}>
-        <Route index element={<Navigate to="/new-analysis" replace />} />
-        <Route path="new-analysis" element={<AnalysisFlow />} />
-        <Route path="documentation" element={<PlaceholderPage title="Documentation" />} />
-        <Route element={<RequireAuth />}>
-          <Route path="projects" element={<ProjectsPage />} />
-          <Route path="projects/:projectId" element={<ProjectDetailPage />} />
-          <Route path="history" element={<HistoryPage />} />
-          <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
-          <Route path="settings" element={<PlaceholderPage title="Settings" />} />
-          <Route path="profile" element={<PlaceholderPage title="Profile" />} />
+      {/* Signed-out visitors land on /login first. Without Supabase configured, the app stays open. */}
+      <Route element={<RequireAuth allowWhenUnconfigured />}>
+        <Route path="/" element={<AppShell />}>
+          <Route index element={<Navigate to="/new-analysis" replace />} />
+          <Route path="new-analysis" element={<AnalysisFlow />} />
+          <Route path="documentation" element={<PlaceholderPage title="Documentation" />} />
+          {/* These pages need an account even when sign-in is not configured. */}
+          <Route element={<RequireAuth />}>
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:projectId" element={<ProjectDetailPage />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="profile" element={<Navigate to="/settings" replace />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
