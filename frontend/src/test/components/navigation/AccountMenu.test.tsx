@@ -98,4 +98,12 @@ describe("AccountMenu", () => {
 
         expect(screen.getByRole("button", { name: /account menu/i }).className).toMatch(/data-\[state=open\]:/);
     });
+
+    it("given the trigger's chevron, when rendered, then it points up while closed and flips down when open (per the Figma reference)", () => {
+        renderMenu();
+
+        const chevron = screen.getByRole("button", { name: /account menu/i }).querySelector("svg");
+        expect(chevron?.getAttribute("class")).toMatch(/rotate-180/);
+        expect(chevron?.getAttribute("class")).toMatch(/group-data-\[state=open\]:rotate-0/);
+    });
 });

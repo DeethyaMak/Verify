@@ -43,7 +43,7 @@ export function AccountMenu({ user, className, "data-testid": dataTestId = "side
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{name}</span>
                     <ChevronDown
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-subtle transition-transform group-data-[state=open]:rotate-180"
+                        className="size-4 shrink-0 rotate-180 text-subtle transition-transform group-data-[state=open]:rotate-0"
                     />
                 </button>
             </DropdownMenu.Trigger>
