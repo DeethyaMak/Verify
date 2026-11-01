@@ -150,12 +150,12 @@ Apply this protocol after every subtask and before continuing to the next one.
 ### Required checkpoint format inside this issue
 Use the following structure after each subtask commit and push:
 
-- [ ] Subtask 1 — Test user-name/avatar fallback logic
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 1 — Test user-name/avatar fallback logic
+  - Red: N/A — no new test required; `src/test/components/auth/account-summary.test.tsx` already covers email-fallback name, profile full-name preference, sign-out call, and the signed-out sign-in link.
+  - Green: verified after `npm install` (merge brought new deps) — full `account-summary` + `navigation` suites: 8 suites / 41 tests passed.
+  - Commit: `FE-NAV-03: Verify fallback/truncation coverage inherited from feature/full_stack`
+  - Push: remote branch updated before Subtask 2
+  - Notes: No production or test code changed. Baseline confirmed green before starting the trigger/menu refactor.
 
 - [ ] Subtask 2 — Build compact account summary (trigger content)
   - Red:
