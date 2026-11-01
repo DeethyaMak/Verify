@@ -28,7 +28,7 @@ function App() {
             <Route path="history" element={<HistoryPage />} />
             <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="profile" element={<Navigate to="/settings" replace />} />
+            <Route path="profile" element={<PlaceholderPage title="Profile" />} />
           </Route>
         </Route>
       </Route>
