@@ -105,9 +105,9 @@ These clarifications resolve the open questions above and supersede any conflict
 - [x] Trigger exposes an accessible name (`aria-label`) and `aria-expanded` state (set automatically by Radix); opening the menu does not shift surrounding layout (absolutely positioned via Popper).
 - [x] Arrow-key/Escape/focus-return behavior uses `DropdownMenu`'s native behavior; `modal={false}` so the trigger itself isn't aria-hidden while open (confirmed via test red/green below).
 
-### Subtask 4 — Wire Profile/Settings navigation
-- [ ] Wire the `settings` route in `App.tsx` to the existing `src/components/settings/settings-page.tsx` instead of `PlaceholderPage`.
-- [ ] Wire `Profile` menu item navigation to `/profile`, which continues to render the existing `PlaceholderPage` until the dedicated Profile ticket exists.
+### Subtask 4 — Wire Profile/Settings navigation ✅
+- [x] Wire the `settings` route in `App.tsx` to the existing `src/components/settings/settings-page.tsx` instead of `PlaceholderPage`. (Already done by the `feature/full_stack` merge.)
+- [x] Wire `Profile` menu item navigation to `/profile`, which continues to render the existing `PlaceholderPage` until the dedicated Profile ticket exists. (The merge had instead redirected `/profile` to `/settings`; reverted to the approved placeholder behavior.)
 
 ### Subtask 5 — Wire shared logout action
 - [ ] `Log out` menu item calls the existing shared `signOut()` from `auth-context.tsx` — do not duplicate provider logic.
@@ -171,12 +171,12 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 4
   - Notes: `data-side`/`sideOffset`/width-var/touch-target sizing are asserted as class contracts (static className checks) rather than computed layout, since jsdom has no real layout engine — consistent with how FE-NAV-02 handled similar Popper/positioning assertions.
 
-- [ ] Subtask 4 — Wire Profile/Settings navigation
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 4 — Wire Profile/Settings routes
+  - Red: added a test asserting `/profile` renders `placeholder-page` (not `profile-card`); confirmed failing because `App.tsx` (as merged from `feature/full_stack`) actually redirected `/profile` to `/settings` via `<Navigate to="/settings" replace />`.
+  - Green: changed the `/profile` route back to `<PlaceholderPage title="Profile" />`, matching the approved design clarification. `/settings` already pointed at the real `SettingsPage` from the `feature/full_stack` merge, so no change was needed there. Full suite: 69 suites / 460 tests passed.
+  - Commit: `FE-NAV-03: Keep /profile on PlaceholderPage instead of redirecting to Settings`
+  - Push: remote branch updated before Subtask 5
+  - Notes: This is a genuine overlap the Findings section anticipated — `feature/full_stack` wired `/settings` to the real page as expected, but it additionally redirected `/profile` to `/settings` (likely a stopgap since no Profile page exists yet), which conflicts with this ticket's approved clarification to keep `/profile` on its own placeholder. Reverted to the approved behavior. Also hit the known stale-file-read issue (`read_file`/`replace_string_in_file` showed/matched against outdated `App.tsx` content vs. `cat`) — resolved by rewriting the file directly via terminal heredoc and verifying with `cat`.
 
 - [ ] Subtask 5 — Wire shared logout action
   - Red:
