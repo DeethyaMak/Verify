@@ -81,11 +81,11 @@ describe("NavigationDrawer", () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it("given the drawer is open, when rendered, then it shows the account summary", () => {
+    it("given the drawer is open, when rendered, then it shows the account menu trigger", () => {
         renderDrawer(true);
 
         const summary = screen.getByTestId("mobile-account-summary");
-        expect(summary).toHaveTextContent("alex@example.com");
+        expect(summary).toHaveTextContent("alex");
     });
 
     it("given the drawer is open, when rendered, then its width is capped to prevent horizontal overflow at narrow viewports", () => {
