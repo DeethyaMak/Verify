@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.analysis.registry import detect_language
-from app.auth import optional_user
+from app.auth import enforce_guest_limit, optional_user
 from app.config import MAX_PROJECT_BYTES, MAX_PROJECT_FILES
+from app.db import usage as usage_db
 from app.db.repository import save_project_analysis, save_single_review
 from app.db.rows import SNIPPET_PATH
 from app.llm.project_context import ProjectContext
@@ -38,7 +39,11 @@ def _parse_context(raw: str | None) -> ProjectContext | None:
 
 
 @router.post("/review", response_model=ReviewResult)
-def review(request: ReviewRequest, user_id: str | None = Depends(optional_user)) -> ReviewResult:
+def review(
+    request: ReviewRequest,
+    user_id: str | None = Depends(optional_user),
+    device_id: str | None = Depends(enforce_guest_limit),
+) -> ReviewResult:
     try:
         result = review_code(request.source, request.language, request.context)
     except ValueError as exc:
@@ -53,6 +58,8 @@ def review(request: ReviewRequest, user_id: str | None = Depends(optional_user))
         context=request.context,
         user_id=user_id,
     )
+    if device_id:
+        usage_db.record_usage(device_id)
     return result
 
 
@@ -62,6 +69,7 @@ def review_file(
     language: str | None = Form(default=None),
     context: str | None = Form(default=None),
     user_id: str | None = Depends(optional_user),
+    device_id: str | None = Depends(enforce_guest_limit),
 ) -> ReviewResult:
     project_context = _parse_context(context)
     raw = file.file.read(MAX_FILE_BYTES + 1)
@@ -91,6 +99,8 @@ def review_file(
         context=project_context,
         user_id=user_id,
     )
+    if device_id:
+        usage_db.record_usage(device_id)
     return result
 
 
@@ -99,6 +109,7 @@ def review_project_files(
     files: list[UploadFile] = File(...),
     context: str | None = Form(default=None),
     user_id: str | None = Depends(optional_user),
+    device_id: str | None = Depends(enforce_guest_limit),
 ) -> ProjectReviewResult:
     """Review several files at once. Each file's name may carry a relative path (`src/a.py`).
 
@@ -114,4 +125,6 @@ def review_project_files(
 
     result = review_project(project_files, project_context)
     result.analysis_id = save_project_analysis(project_files, result, project_context, user_id)
+    if device_id:
+        usage_db.record_usage(device_id)
     return result

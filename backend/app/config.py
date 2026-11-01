@@ -15,6 +15,10 @@ MAX_PROJECT_FILES = int(os.environ.get("MAX_PROJECT_FILES", "10"))
 MAX_PROJECT_BYTES = int(os.environ.get("MAX_PROJECT_BYTES", str(1024 * 1024)))
 REVIEW_WORKERS = int(os.environ.get("REVIEW_WORKERS", "3"))
 
+# Guest/limited-access mode: anonymous devices (identified by the `X-Device-Id` header) are capped
+# at this many lifetime reviews before they must sign in. Signed-in users are never capped.
+GUEST_REVIEW_LIMIT = int(os.environ.get("GUEST_REVIEW_LIMIT", "10"))
+
 # Cross-file analysis
 MAX_CONTEXT_CHARS = int(os.environ.get("MAX_CONTEXT_CHARS", "12000"))  # related-file context per review
 MAX_RELATED_FILES = int(os.environ.get("MAX_RELATED_FILES", "5"))
