@@ -171,6 +171,12 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 4
   - Notes: `data-side`/`sideOffset`/width-var/touch-target sizing are asserted as class contracts (static className checks) rather than computed layout, since jsdom has no real layout engine — consistent with how FE-NAV-02 handled similar Popper/positioning assertions.
 
+### Visual pass against approved Figma reference ✅
+- Compared the implementation against all 4 reference PNGs (desktop/mobile × closed/open).
+- Found and fixed a real mismatch: the chevron pointed **down** when closed and rotated to **up** when open — the reference shows the opposite (up while closed, down once open, since the menu expands upward). Added a regression test asserting the chevron's class contract (`rotate-180` base, `group-data-[state=open]:rotate-0` override), confirmed red against the old classes, then fixed `AccountMenu.tsx` and confirmed green. Full suite: 69 suites / 461 tests passed.
+  - Commit: `FE-NAV-03: Fix chevron direction to match Figma reference (up closed, down open)`
+- Everything else checked matched the reference: avatar fill/initials color, menu surface/border/radius/shadow, icon choices (Profile/Settings/Log out), divider placement before Log out, 8px upward gap, trigger-width-matched menu, restrained violet open-state ring on the trigger, and 44px mobile touch targets.
+
 - [x] Subtask 4 — Wire Profile/Settings routes
   - Red: added a test asserting `/profile` renders `placeholder-page` (not `profile-card`); confirmed failing because `App.tsx` (as merged from `feature/full_stack`) actually redirected `/profile` to `/settings` via `<Navigate to="/settings" replace />`.
   - Green: changed the `/profile` route back to `<PlaceholderPage title="Profile" />`, matching the approved design clarification. `/settings` already pointed at the real `SettingsPage` from the `feature/full_stack` merge, so no change was needed there. Full suite: 69 suites / 460 tests passed.
