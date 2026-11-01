@@ -109,26 +109,26 @@ These clarifications resolve the open questions above and supersede any conflict
 - [x] Wire the `settings` route in `App.tsx` to the existing `src/components/settings/settings-page.tsx` instead of `PlaceholderPage`. (Already done by the `feature/full_stack` merge.)
 - [x] Wire `Profile` menu item navigation to `/profile`, which continues to render the existing `PlaceholderPage` until the dedicated Profile ticket exists. (The merge had instead redirected `/profile` to `/settings`; reverted to the approved placeholder behavior.)
 
-### Subtask 5 — Wire shared logout action
-- [ ] `Log out` menu item calls the existing shared `signOut()` from `auth-context.tsx` — do not duplicate provider logic.
-- [ ] Confirm no other logout affordance remains after removing the standalone icon button in Subtask 2.
+### Subtask 5 — Wire shared logout action ✅
+- [x] `Log out` menu item calls the existing shared `signOut()` from `auth-context.tsx` — do not duplicate provider logic.
+- [x] Confirm no other logout affordance remains after removing the standalone icon button in Subtask 2.
 
 ## Acceptance Criteria
-- [ ] User information comes from authenticated-user state.
-- [ ] Avatar is initials-based (no avatar-image support required by this ticket).
-- [ ] Missing display name falls back safely to email-derived display.
-- [ ] Long names truncate without resizing the sidebar.
-- [ ] Menu trigger exposes accessible name and expanded state.
-- [ ] Profile and Settings navigate correctly (Settings to the real `SettingsPage`, Profile to the existing placeholder).
-- [ ] Log out calls the shared auth flow rather than duplicating provider logic.
-- [ ] Opening the menu does not shift surrounding layout.
-- [ ] Arrow-key/Escape/focus-return behavior follows Radix `DropdownMenu`'s native behavior.
-- [ ] Desktop and mobile match the approved open/closed states from the Figma reference.
-- [ ] Account trigger remains bottom-pinned on both desktop and mobile.
-- [ ] Dropdown opens upward without overflow, on both desktop and mobile (drawer safe-area respected).
-- [ ] Mobile menu items meet ~44px minimum touch-target sizing.
-- [ ] Open/active trigger state uses the restrained violet treatment, not a heavier highlight.
-- [ ] No duplicate logout affordance remains (standalone sign-out icon button removed).
+- [x] User information comes from authenticated-user state.
+- [x] Avatar is initials-based (no avatar-image support required by this ticket).
+- [x] Missing display name falls back safely to email-derived display.
+- [x] Long names truncate without resizing the sidebar.
+- [x] Menu trigger exposes accessible name and expanded state.
+- [x] Profile and Settings navigate correctly (Settings to the real `SettingsPage`, Profile to the existing placeholder).
+- [x] Log out calls the shared auth flow rather than duplicating provider logic.
+- [x] Opening the menu does not shift surrounding layout.
+- [x] Arrow-key/Escape/focus-return behavior follows Radix `DropdownMenu`'s native behavior.
+- [x] Desktop and mobile match the approved open/closed states from the Figma reference.
+- [x] Account trigger remains bottom-pinned on both desktop and mobile.
+- [x] Dropdown opens upward without overflow, on both desktop and mobile (drawer safe-area respected).
+- [x] Mobile menu items meet ~44px minimum touch-target sizing.
+- [x] Open/active trigger state uses the restrained violet treatment, not a heavier highlight.
+- [x] No duplicate logout affordance remains (standalone sign-out icon button removed).
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 Apply this protocol after every subtask and before continuing to the next one.
@@ -178,12 +178,12 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 5
   - Notes: This is a genuine overlap the Findings section anticipated — `feature/full_stack` wired `/settings` to the real page as expected, but it additionally redirected `/profile` to `/settings` (likely a stopgap since no Profile page exists yet), which conflicts with this ticket's approved clarification to keep `/profile` on its own placeholder. Reverted to the approved behavior. Also hit the known stale-file-read issue (`read_file`/`replace_string_in_file` showed/matched against outdated `App.tsx` content vs. `cat`) — resolved by rewriting the file directly via terminal heredoc and verifying with `cat`.
 
-- [ ] Subtask 5 — Wire shared logout action
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 5 — Wire shared logout action
+  - Red: no new red needed — `AccountMenu.test.tsx`'s "Log out calls signOut" test (written in Subtask 3) already exercised this path and was green from that implementation.
+  - Green: verified `AccountMenu.tsx`'s Log out item calls the shared `signOut()` from `auth-context.tsx` (via `useAuth`), and grepped the codebase for `signOut`/`Log out`/`LogOut` usages to confirm `AccountSummary.tsx` has no standalone sign-out icon button or import left (only `AccountMenu.tsx` and the separate, in-scope Settings page button remain). Full suite: 69 suites / 460 tests passed.
+  - Commit: no code changes required (already satisfied by Subtask 2/3 work); this entry documents verification only.
+  - Push: n/a (doc-only follow-up commit covers this checkpoint update)
+  - Notes: Settings page (`settings-page.tsx`) keeps its own independent "Log out" button — that's a separate, pre-existing affordance on the full Settings page itself, not a duplicate of the sidebar's menu, and is outside this ticket's scope (Acceptance Criteria/Design Clarification #6 target the sidebar's `AccountSummary` row specifically).
 
 ## Checkpoint log
 _(filled in as each subtask completes)_
