@@ -64,7 +64,7 @@ def db(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fake_llm(monkeypatch):
-    def review(source, language, path=None, summary=None, related=None):
+    def review(source, language, path=None, summary=None, related=None, context=None):
         locations = [IssueLocation(file="b.py", line=1)] if path == "a.py" else []
         issue = Issue(
             line=1, category="logic", severity="warning", message=f"about {path}", suggestion="fix",
@@ -76,6 +76,7 @@ def fake_llm(monkeypatch):
     monkeypatch.setattr("app.pipeline.ENABLE_PROJECT_PASS", False)
 
 
+USER_ID = "user-1"
 A_SOURCE = "import b\nfrom .gone import x\n"  # one resolved import, one that matches no uploaded file
 B_SOURCE = "def f():\n    return 1\n"
 FILES = [
@@ -87,7 +88,7 @@ FILES = [
 
 def save_project(files=FILES):
     result = review_project(files)
-    return result, repository.save_project_analysis(files, result)
+    return result, repository.save_project_analysis(files, result, user_id=USER_ID)
 
 
 def test_a_project_is_saved_parents_first_and_every_row_points_at_its_parent(db):
@@ -213,13 +214,14 @@ def test_a_single_review_is_saved_as_a_one_file_analysis(db):
     )
 
     analysis_id = repository.save_single_review(
-        path=rows.SNIPPET_PATH, language="python", source="a = 1\nb = 2\n", result=result, source_kind="snippet"
+        path=rows.SNIPPET_PATH, language="python", source="a = 1\nb = 2\n", result=result, source_kind="snippet",
+        user_id=USER_ID,
     )
 
     analysis = db.inserts("analyses")[0]
     assert analysis["id"] == analysis_id
     assert (analysis["source_kind"], analysis["file_count"], analysis["graph"], analysis["project_summary"]) == (
-        "snippet", 1, None, None,
+        "snippet", 1, {}, None,
     )
     assert analysis["stats"]["total_issues"] == 1 and analysis["stats"]["issues_by_severity"] == {"info": 1}
     (file_row,) = db.inserts("file_reviews")[0]
@@ -265,7 +267,7 @@ def upload(*files):
 def test_the_project_route_saves_what_it_reviewed_and_returns_the_analysis_id(client, monkeypatch):
     saved = {}
 
-    def capture(files, result):
+    def capture(files, result, context=None, user_id=None):
         saved["paths"] = [f.path for f in files]
         saved["reviews"] = len(result.files)
         return "analysis-123"
@@ -279,7 +281,7 @@ def test_the_project_route_saves_what_it_reviewed_and_returns_the_analysis_id(cl
 
 
 def test_a_failed_save_never_changes_the_review_response(client, monkeypatch):
-    monkeypatch.setattr(review_routes, "save_project_analysis", lambda files, result: None)
+    monkeypatch.setattr(review_routes, "save_project_analysis", lambda files, result, context=None, user_id=None: None)
 
     response = client.post("/review/project", files=upload(("a.py", b"x = 1\n")))
 
@@ -289,7 +291,7 @@ def test_a_failed_save_never_changes_the_review_response(client, monkeypatch):
 
 def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
     saved = []
-    monkeypatch.setattr(review_routes, "review_code", lambda source, language: ReviewResult(issues=[], summary="ok"))
+    monkeypatch.setattr(review_routes, "review_code", lambda source, language, context=None: ReviewResult(issues=[], summary="ok"))
     monkeypatch.setattr(review_routes, "save_single_review", lambda **kwargs: saved.append(kwargs))
 
     snippet = client.post("/review", json={"source": "x = 1\n", "language": "python"})
@@ -306,7 +308,7 @@ def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
 def test_nothing_is_saved_when_the_request_is_rejected(client, monkeypatch):
     saved = []
 
-    def unsupported(source, language):
+    def unsupported(source, language, context=None):
         raise ValueError(f"Unsupported language: {language!r}.")
 
     monkeypatch.setattr(review_routes, "review_code", unsupported)

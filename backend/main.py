@@ -1,7 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CORS_ORIGINS
+from app.db.errors import StoreError
+from app.routes.history import router as history_router
+from app.routes.projects import router as projects_router
 from app.routes.review import router as review_router
 
 app = FastAPI(title="Verify API")
@@ -9,9 +13,16 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(review_router)
+app.include_router(history_router)
+app.include_router(projects_router)
+
+
+@app.exception_handler(StoreError)
+def store_error(_: Request, exc: StoreError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
 @app.get("/health")

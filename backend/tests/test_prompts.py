@@ -57,3 +57,33 @@ def test_project_prompt_lists_every_section_and_marks_empty_ones():
     assert "Import relations (importer -> imported, names):\n(none)" in prompt
     assert "Problems already found by static analysis:\n- [dependencies] cycle" in prompt
     assert "at least two files" in PROJECT_SYSTEM_PROMPT
+
+
+# ---------------------------------------------------------------- reporting rules
+
+
+def test_the_prompts_set_the_reporting_rules_without_stating_a_number_to_aim_for():
+    # A model fills whatever number it is given, so the limits live in code, not in the prompt.
+    assert "at most" not in SYSTEM_PROMPT and "at most" not in PROJECT_SYSTEM_PROMPT
+    assert "never pad" in SYSTEM_PROMPT
+    assert "verify from the code shown" in SYSTEM_PROMPT
+    assert "each root cause once" in SYSTEM_PROMPT
+    assert "Never use \"error\" for style" in SYSTEM_PROMPT
+    assert "already checked automatically" in PROJECT_SYSTEM_PROMPT
+    assert "usually none to three" in PROJECT_SYSTEM_PROMPT
+
+
+def test_formatting_and_style_nitpicks_are_ruled_out():
+    for word in ("formatting", "blank lines", "import order", "line length"):
+        assert word in SYSTEM_PROMPT
+
+
+def test_the_dead_store_hint_no_longer_invites_false_unused_variable_claims():
+    for language in ("python", "typescript", "javascript"):
+        hint = _LANGUAGE_GROUNDING[language]
+        assert "only when clearly present" in hint
+        assert "a variable that is used later is not a dead store" in hint
+
+
+def test_cross_file_rules_say_to_report_a_misuse_only_once():
+    assert "report it once, in this file" in CROSS_FILE_RULES

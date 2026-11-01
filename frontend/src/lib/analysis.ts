@@ -5,9 +5,9 @@ import type { ProjectContext } from "@/lib/project-context";
 
 /**
  * What the Input stage hands to the Analysis stage. Both variants carry the
- * page-level `context` (FE-04E project context, FE-04G orchestration): the
- * backend does not accept it yet, so `runAnalysis` currently ignores it when
- * calling the review endpoints (see FE-04G Scope Clarifications).
+ * page-level `context` (FE-04E project context, FE-04G orchestration).
+ * `runAnalysis` passes it to the review endpoints, which send it only when at
+ * least one field is filled in.
  */
 export type AnalysisDraft =
     | { source: "snippet"; code: string; language: SupportedLanguage; context: ProjectContext }
@@ -23,10 +23,10 @@ export const SNIPPET_LABEL = "Pasted snippet";
 /** Runs the analysis for a draft. */
 export async function runAnalysis(draft: AnalysisDraft, signal?: AbortSignal): Promise<AnalysisResult> {
     if (draft.source === "files") {
-        return reviewProject(draft.files, signal);
+        return reviewProject(draft.files, signal, draft.context);
     }
 
-    const result = await reviewSnippet(draft.code, draft.language, signal);
+    const result = await reviewSnippet(draft.code, draft.language, signal, draft.context);
     return {
         files: [
             {

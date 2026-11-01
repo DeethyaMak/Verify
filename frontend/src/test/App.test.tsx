@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import App from "@/App";
+import { signedIn, signedOut, WithAuth } from "@/test/helpers/auth";
 
 /**
  * TDD tests for application routing (FE-NAV-01, subtask 4).
@@ -35,7 +36,9 @@ describe("App routing", () => {
             expect(() =>
                 render(
                     <MemoryRouter initialEntries={[path]}>
-                        <App />
+                        <WithAuth value={signedIn()}>
+                            <App />
+                        </WithAuth>
                     </MemoryRouter>
                 )
             ).not.toThrow();
@@ -45,10 +48,78 @@ describe("App routing", () => {
     it("given /projects, when rendered, then the sidebar marks Projects as the active route", () => {
         render(
             <MemoryRouter initialEntries={["/projects"]}>
-                <App />
+                <WithAuth value={signedIn()}>
+                    <App />
+                </WithAuth>
             </MemoryRouter>
         );
 
         expect(screen.getByRole("link", { name: /^projects$/i })).toHaveAttribute("aria-current", "page");
+    });
+
+    it.each(["/projects", "/history", "/settings", "/profile"])(
+        "given a signed-out visitor at %s, when rendered, then they are sent to the login page",
+        (path) => {
+            render(
+                <MemoryRouter initialEntries={[path]}>
+                    <WithAuth value={signedOut()}>
+                        <App />
+                    </WithAuth>
+                </MemoryRouter>
+            );
+
+            expect(screen.getByTestId("login-page")).toBeInTheDocument();
+        }
+    );
+
+    it.each(["/", "/new-analysis", "/documentation"])(
+        "given a signed-out visitor at %s, when the app starts, then they land on the login page",
+        (path) => {
+            render(
+                <MemoryRouter initialEntries={[path]}>
+                    <WithAuth value={signedOut()}>
+                        <App />
+                    </WithAuth>
+                </MemoryRouter>
+            );
+
+            expect(screen.getByTestId("login-page")).toBeInTheDocument();
+        }
+    );
+
+    it("given a signed-in user, when they open New Analysis, then the page is shown", () => {
+        render(
+            <MemoryRouter initialEntries={["/new-analysis"]}>
+                <WithAuth value={signedIn()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("given sign-in is not configured, when a visitor opens New Analysis, then the page is still available", () => {
+        render(
+            <MemoryRouter initialEntries={["/new-analysis"]}>
+                <WithAuth value={{ ...signedOut(), configured: false }}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("given a signed-in user at /settings, when rendered, then the profile card is shown", () => {
+        render(
+            <MemoryRouter initialEntries={["/settings"]}>
+                <WithAuth value={signedIn()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("profile-card")).toBeInTheDocument();
     });
 });
