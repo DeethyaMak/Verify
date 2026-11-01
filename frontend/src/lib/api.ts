@@ -174,6 +174,18 @@ export interface FilesSaved {
     rejected: { path: string; error: string }[];
 }
 
+/** An error response from the API, carrying the HTTP status so callers can react to specific
+ * codes (e.g. 403 for the guest analysis cap, FE-NAV-03) instead of matching on message text. */
+export class ApiError extends Error {
+    status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.name = "ApiError";
+        this.status = status;
+    }
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
     if (response.ok) {
         // 204 No Content (deletes) has no body.
@@ -195,7 +207,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
             // Non-JSON error body: keep the generic message.
         }
     }
-    throw new Error(detail);
+    throw new ApiError(detail, response.status);
 }
 
 async function request<T>(method: string, path: string, init: RequestInit = {}): Promise<T> {

@@ -1,5 +1,6 @@
 import {
     analyzeProject,
+    ApiError,
     createProject,
     deleteAnalysis,
     deleteProjectFile,
@@ -146,6 +147,19 @@ describe("api client", () => {
         });
 
         await expect(reviewSnippet("x", "python")).rejects.toThrow("Unsupported language: 'c'.");
+    });
+
+    it("surfaces a 403 (the guest analysis cap) as an ApiError carrying the status code", async () => {
+        mockFetch({
+            ok: false,
+            status: 403,
+            text: async () => JSON.stringify({ detail: "Sign in to keep analyzing code." }),
+        });
+
+        const failure = reviewSnippet("x", "python");
+        await expect(failure).rejects.toThrow("Sign in to keep analyzing code.");
+        await expect(failure).rejects.toBeInstanceOf(ApiError);
+        await failure.catch((error: ApiError) => expect(error.status).toBe(403));
     });
 
     it("falls back to a generic message when the error body is not JSON", async () => {

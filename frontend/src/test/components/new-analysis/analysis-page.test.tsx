@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import type { AnalysisDraft } from "@/lib/analysis";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
@@ -50,5 +51,29 @@ describe("AnalysisPage", () => {
 
         expect(screen.getByText("2 files")).toBeInTheDocument();
         expect(screen.getByRole("list", { name: "Files being analyzed" }).children).toHaveLength(2);
+    });
+
+    it("shows a sign-in CTA instead of retry when the guest analysis cap has been reached", async () => {
+        const onRetry = jest.fn();
+        const onCancel = jest.fn();
+        render(
+            <MemoryRouter>
+                <AnalysisPage
+                    draft={DRAFT}
+                    error="Sign in to keep analyzing code."
+                    capReached
+                    onCancel={onCancel}
+                    onRetry={onRetry}
+                />
+            </MemoryRouter>
+        );
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Sign in to keep analyzing code.");
+        expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
+
+        await userEvent.click(screen.getByRole("button", { name: "Edit input" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onRetry).not.toHaveBeenCalled();
     });
 });

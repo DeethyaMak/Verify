@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
 import { runAnalysis } from "@/lib/analysis";
+import { ApiError } from "@/lib/api";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
 jest.mock("@/lib/analysis", () => ({
@@ -78,6 +80,24 @@ describe("AnalysisFlow", () => {
 
         expect(await screen.findByTestId("results-page")).toBeInTheDocument();
         expect(runAnalysis).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows a sign-in CTA instead of retry when the guest analysis cap has been reached", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        jest.mocked(runAnalysis).mockRejectedValueOnce(
+            new ApiError("Sign in to keep analyzing code.", 403)
+        );
+        render(
+            <MemoryRouter>
+                <AnalysisFlow />
+            </MemoryRouter>
+        );
+
+        await submitFile(user);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Sign in to keep analyzing code.");
+        expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
     });
 
     it("returns to Input with the file still selected after a failure", async () => {
