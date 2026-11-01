@@ -91,19 +91,19 @@ These clarifications resolve the open questions above and supersede any conflict
 - [ ] Verify existing coverage in `src/test/components/auth/account-summary.test.tsx` still holds after any markup changes (profile full-name, email-derived fallback, truncation).
 - [ ] No avatar-image fallback case is needed — this ticket keeps initials-only avatar behavior (per Design Clarifications #4).
 
-### Subtask 2 — Build compact account summary (trigger content)
-- [ ] Confirm/extend the existing `AccountSummary.tsx` row to match the approved trigger content: initials avatar, display name only (no subtitle), chevron indicating open/closed state.
-- [ ] Extract `UserAvatar.tsx` from the existing avatar/initials markup for reuse by the menu trigger.
-- [ ] Remove the existing standalone sign-out icon button from this row (Design Clarifications #6).
+### Subtask 2 — Build compact account summary (trigger content) ✅
+- [x] Confirm/extend the existing `AccountSummary.tsx` row to match the approved trigger content: initials avatar, display name only (no subtitle), chevron indicating open/closed state.
+- [x] Extract `UserAvatar.tsx` from the existing avatar/initials markup for reuse by the menu trigger.
+- [x] Remove the existing standalone sign-out icon button from this row (Design Clarifications #6).
 
-### Subtask 3 — Build accessible menu trigger/popover
-- [ ] Build `AccountMenu.tsx` using Radix `DropdownMenu`, with the entire account row as the trigger, shared identically by desktop sidebar and mobile drawer.
-- [ ] Menu contains exactly Profile, Settings, Log out, in order, with Lucide icons and a divider before Log out.
-- [ ] Desktop: dropdown opens upward with ~8px gap above the trigger, menu width aligned to the account row/sidebar content width.
-- [ ] Mobile: dropdown opens upward, stays fully inside the drawer above the safe area, menu items meet ~44px minimum touch-target height.
-- [ ] Visual treatment: dark elevated surface, thin border, medium rounded corners, restrained violet accent only on the open/active trigger state, no heavy glow or animation.
-- [ ] Trigger exposes an accessible name and `aria-expanded` state; opening the menu must not shift surrounding layout.
-- [ ] Arrow-key/Escape/focus-return behavior uses `DropdownMenu`'s native behavior.
+### Subtask 3 — Build accessible menu trigger/popover ✅
+- [x] Build `AccountMenu.tsx` using Radix `DropdownMenu`, with the entire account row as the trigger, shared identically by desktop sidebar and mobile drawer (via `SidebarNavigationContent`).
+- [x] Menu contains exactly Profile, Settings, Log out, in order, with Lucide icons and a divider before Log out.
+- [x] Desktop: dropdown opens upward (`side="top"`) with 8px gap (`sideOffset={8}`) above the trigger, menu width aligned to the account row/sidebar content width (`w-[var(--radix-dropdown-menu-trigger-width)]`).
+- [x] Mobile: same `AccountMenu`, opens upward, stays inside the drawer; menu items use `min-h-11` (44px) touch targets.
+- [x] Visual treatment: dark elevated surface (`bg-surface-raised`), thin border, rounded corners (`rounded-xl`), restrained violet accent only on open trigger state (`data-[state=open]:bg-brand/10 data-[state=open]:ring-1 data-[state=open]:ring-brand/40`), no animation.
+- [x] Trigger exposes an accessible name (`aria-label`) and `aria-expanded` state (set automatically by Radix); opening the menu does not shift surrounding layout (absolutely positioned via Popper).
+- [x] Arrow-key/Escape/focus-return behavior uses `DropdownMenu`'s native behavior; `modal={false}` so the trigger itself isn't aria-hidden while open (confirmed via test red/green below).
 
 ### Subtask 4 — Wire Profile/Settings navigation
 - [ ] Wire the `settings` route in `App.tsx` to the existing `src/components/settings/settings-page.tsx` instead of `PlaceholderPage`.
@@ -157,19 +157,19 @@ Use the following structure after each subtask commit and push:
   - Push: remote branch updated before Subtask 2
   - Notes: No production or test code changed. Baseline confirmed green before starting the trigger/menu refactor.
 
-- [ ] Subtask 2 — Build compact account summary (trigger content)
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 2 — Build compact account summary (trigger content)
+  - Red: wrote `UserAvatar.test.tsx` (new, missing module) and `AccountMenu.test.tsx` (new, missing module); updated `account-summary.test.tsx`, `Sidebar.test.tsx`, `NavigationDrawer.test.tsx` to expect the new trigger/menu behavior instead of the old flat row + standalone sign-out button. Confirmed failing: 2 suites failed to resolve modules, 2 assertions failed on old markup.
+  - Green: implemented `UserAvatar.tsx`, `AccountMenu.tsx`, refactored `AccountSummary.tsx` to delegate signed-in rendering to `AccountMenu`. Full suite: 69 suites / 459 tests passed.
+  - Commit: `FE-NAV-03: Build AccountMenu trigger/popover and extract UserAvatar`
+  - Push: remote branch updated before Subtask 4
+  - Notes: Combined with Subtask 3 in one implementation pass since the account row and the menu it opens are the same component in the approved design — splitting them would have left a broken intermediate state (chevron with no menu to open). Tests for both subtasks were written first and are tracked separately in their respective checkpoints.
 
-- [ ] Subtask 3 — Build accessible menu trigger/popover
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 3 — Build accessible menu trigger/popover
+  - Red: see Subtask 2 — `AccountMenu.test.tsx` covered trigger accessible name/`aria-expanded`, open state, exact Profile/Settings/Log out order with divider, Profile/Settings `href`s, Log out calling shared `signOut`, Escape-closes-and-returns-focus, width/touch-target class contracts, and the violet open-state class contract. All failed initially (missing `AccountMenu` module).
+  - Green: implemented with Radix `DropdownMenu`. One genuine red → green found mid-implementation: with the Radix default `modal={true}`, the trigger button itself was wrapped in `aria-hidden="true"` by Radix's `hideOthers` once the menu opened (since the trigger lives outside the Portal), making `getByRole("button", { name: /account menu/i })` unfindable post-open — fixed by setting `modal={false}` on `DropdownMenu.Root`, which also avoids body scroll-lock for what is just a small account menu, not a true modal overlay. Full suite: 69 suites / 459 tests passed.
+  - Commit: `FE-NAV-03: Build AccountMenu trigger/popover and extract UserAvatar`
+  - Push: remote branch updated before Subtask 4
+  - Notes: `data-side`/`sideOffset`/width-var/touch-target sizing are asserted as class contracts (static className checks) rather than computed layout, since jsdom has no real layout engine — consistent with how FE-NAV-02 handled similar Popper/positioning assertions.
 
 - [ ] Subtask 4 — Wire Profile/Settings navigation
   - Red:
