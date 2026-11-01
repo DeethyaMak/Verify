@@ -85,7 +85,47 @@ These clarifications resolve the open questions above and supersede any conflict
     - Escape closes the menu; focus returns to the trigger on close
     - menu items have accessible names
 
+## Scope addition: Guest / Limited-Access Mode
+Added after the account menu work above was already complete and pushed. Not related to the account menu UI itself, but folded into this ticket at the user's explicit direction rather than opened as a separate ticket.
+
+### User Story
+As a visitor who hasn't signed in, I want to try the code analysis feature right away (like ChatGPT's guest mode), so I can evaluate the product before creating an account — and I understand I'll need to sign in once I've used my free analyses.
+
+### Decisions
+- **Free cap:** 10 analyses per anonymous device, **lifetime** (no reset/rolling window) — capped until the visitor signs in.
+- **Device identification:** server-issued device id. The frontend generates a UUID on first use, persists it in `localStorage`, and sends it as an `X-Device-Id` header on every analysis request.
+- **Enforcement:** backend-enforced (not just a client-side/UI gate) — a determined visitor cannot bypass the cap by editing client state alone, since the count lives in the database keyed by device id.
+- **Routes that stay open to guests:** New Analysis only (`/new-analysis`, and the `/` → `/new-analysis` redirect). `Documentation` was already open; `Projects`, `History`, `Settings`, `Profile` remain sign-in gated exactly as today.
+- **Signed-in users:** unaffected — no cap applies once a device sends a valid auth token.
+- Known limitation (documented, not blocking): the device id lives in `localStorage`, so clearing browser storage or using a different browser resets the cap. This matches the "lifetime per device" decision as stated, not "lifetime per person" — a stronger identity-based cap is out of scope here.
+
+### Components
+- `backend/app/db/usage.py` (new) — read/record anonymous usage counts against a `device_usage` table (device_id, review_count), following the existing best-effort pattern in `app/db/repository.py` (skips enforcement when Supabase isn't configured, same as saving analyses today).
+- `backend/app/auth.py` — new `enforce_guest_limit` dependency: passes through signed-in callers; for anonymous callers, requires `X-Device-Id` and 403s once the device's count reaches the cap.
+- `backend/app/routes/review.py` — wire `enforce_guest_limit` into `/review`, `/review/file`, `/review/project`; record usage after a successful review.
+- `frontend/src/lib/device-id.ts` (new) — generates/persists the anonymous device id and exposes a getter.
+- `frontend/src/lib/api.ts` — sends `X-Device-Id` on every request; surfaces the cap-reached error distinctly from other failures.
+- `frontend/src/App.tsx` — remove the sign-in gate from `new-analysis`/`documentation`/the index redirect; keep `Projects`/`History`/`Settings`/`Profile` behind `RequireAuth`.
+- New Analysis flow (wherever review errors currently render, e.g. `analysis-flow.tsx`/`analysis-results.tsx`) — show a "Sign in to continue" call-to-action linking to `/login` when the cap-reached error is received, instead of the generic error message.
+
 ## Subtasks
+
+### Subtask 6 — Add anonymous device identification (frontend)
+- [ ] `lib/device-id.ts`: generate a UUID on first use (`crypto.randomUUID()`), persist it in `localStorage`, and expose a `getDeviceId()` getter.
+- [ ] `lib/api.ts`: send the device id as an `X-Device-Id` header on every request (harmless to send even when signed in).
+
+### Subtask 7 — Enforce a 10-analysis lifetime cap per device (backend)
+- [ ] Add a `device_usage` read/record helper (best-effort, like existing Supabase persistence — never raises, skips enforcement when Supabase isn't configured).
+- [ ] Add an `enforce_guest_limit` dependency: no-op for signed-in callers; for anonymous callers, require `X-Device-Id` and raise 403 once the device has reached 10 recorded reviews.
+- [ ] Wire the dependency into `/review`, `/review/file`, `/review/project`; record a device's usage only after a successful review.
+- [ ] 403 response body is a clear, distinguishable message (e.g. "Sign in to keep analyzing code.") so the frontend can show a sign-in CTA instead of a generic error.
+
+### Subtask 8 — Open New Analysis to guests; show a sign-in CTA at the cap (frontend)
+- [ ] `App.tsx`: `new-analysis` and the `/` index redirect no longer require sign-in (drop/adjust the `RequireAuth` wrapper so only `Projects`/`History`/`Settings`/`Profile` stay gated).
+- [ ] When a review request fails with the cap-reached error, show a distinct "Sign in to continue" message with a link to `/login`, instead of the generic analysis-failed error.
+- [ ] Existing signed-out-redirect tests for `/new-analysis` and `/` are updated to reflect the new guest-accessible behavior; signed-out redirect tests for `/projects`, `/history`, `/settings`, `/profile` continue to pass unchanged.
+
+## Acceptance Criteria
 
 ### Subtask 1 — Test user-name/avatar fallback logic
 - [ ] Verify existing coverage in `src/test/components/auth/account-summary.test.tsx` still holds after any markup changes (profile full-name, email-derived fallback, truncation).
@@ -129,6 +169,11 @@ These clarifications resolve the open questions above and supersede any conflict
 - [x] Mobile menu items meet ~44px minimum touch-target sizing.
 - [x] Open/active trigger state uses the restrained violet treatment, not a heavier highlight.
 - [x] No duplicate logout affordance remains (standalone sign-out icon button removed).
+- [ ] Anonymous visitors can open and use New Analysis without signing in.
+- [ ] An anonymous device is blocked from starting a new analysis after 10 lifetime reviews, enforced server-side via `X-Device-Id`.
+- [ ] Signed-in users are never capped.
+- [ ] Hitting the cap shows a clear "sign in to continue" call-to-action rather than a generic error.
+- [ ] Projects/History/Settings/Profile remain sign-in gated exactly as before this scope addition.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 Apply this protocol after every subtask and before continuing to the next one.
@@ -193,6 +238,27 @@ Use the following structure after each subtask commit and push:
 
 ## Checkpoint log
 _(filled in as each subtask completes)_
+
+- [ ] Subtask 6 — Add anonymous device identification (frontend)
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 7 — Enforce a 10-analysis lifetime cap per device (backend)
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 8 — Open New Analysis to guests; show a sign-in CTA at the cap (frontend)
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
 
 ## Notes
 - FE-NAV-01 and authenticated-user state are hard dependencies and are both already present on this branch.
