@@ -72,8 +72,8 @@ describe("App routing", () => {
         }
     );
 
-    it.each(["/", "/new-analysis", "/documentation"])(
-        "given a signed-out visitor at %s, when the app starts, then they land on the login page",
+    it.each(["/", "/new-analysis"])(
+        "given a signed-out visitor at %s, when the app starts, then New Analysis is shown without signing in",
         (path) => {
             render(
                 <MemoryRouter initialEntries={[path]}>
@@ -83,9 +83,23 @@ describe("App routing", () => {
                 </MemoryRouter>
             );
 
-            expect(screen.getByTestId("login-page")).toBeInTheDocument();
+            expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+            expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
         }
     );
+
+    it("given a signed-out visitor at /documentation, when rendered, then the placeholder page is shown without signing in", () => {
+        render(
+            <MemoryRouter initialEntries={["/documentation"]}>
+                <WithAuth value={signedOut()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("placeholder-page")).toBeInTheDocument();
+        expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
+    });
 
     it("given a signed-in user, when they open New Analysis, then the page is shown", () => {
         render(

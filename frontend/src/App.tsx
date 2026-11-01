@@ -15,21 +15,20 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      {/* Signed-out visitors land on /login first. Without Supabase configured, the app stays open. */}
-      <Route element={<RequireAuth allowWhenUnconfigured />}>
-        <Route path="/" element={<AppShell />}>
-          <Route index element={<Navigate to="/new-analysis" replace />} />
-          <Route path="new-analysis" element={<AnalysisFlow />} />
-          <Route path="documentation" element={<PlaceholderPage title="Documentation" />} />
-          {/* These pages need an account even when sign-in is not configured. */}
-          <Route element={<RequireAuth />}>
-            <Route path="projects" element={<ProjectsPage />} />
-            <Route path="projects/:projectId" element={<ProjectDetailPage />} />
-            <Route path="history" element={<HistoryPage />} />
-            <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="profile" element={<PlaceholderPage title="Profile" />} />
-          </Route>
+      <Route path="/" element={<AppShell />}>
+        {/* Guest/limited-access mode (FE-NAV-03): New Analysis and Documentation are open to
+            everyone, signed in or not. Anonymous visitors get a capped number of free analyses,
+            enforced server-side; the other pages below still need an account. */}
+        <Route index element={<Navigate to="/new-analysis" replace />} />
+        <Route path="new-analysis" element={<AnalysisFlow />} />
+        <Route path="documentation" element={<PlaceholderPage title="Documentation" />} />
+        <Route element={<RequireAuth />}>
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectDetailPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="profile" element={<PlaceholderPage title="Profile" />} />
         </Route>
       </Route>
     </Routes>
