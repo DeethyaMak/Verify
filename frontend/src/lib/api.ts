@@ -1,5 +1,6 @@
 import { getFilePath } from "@/components/code-file-upload/file-validation";
 import { getAccessToken } from "@/lib/auth-token";
+import { getDeviceId } from "@/lib/device-id";
 import type { SupportedLanguage } from "@/lib/languages";
 import { contextForRequest, type ProjectContext } from "@/lib/project-context";
 
@@ -204,6 +205,8 @@ async function request<T>(method: string, path: string, init: RequestInit = {}):
     if (token) {
         headers.set("Authorization", `Bearer ${token}`);
     }
+    // Lets the backend cap free analyses per anonymous device; ignored once signed in.
+    headers.set("X-Device-Id", getDeviceId());
 
     let response: Response;
     try {

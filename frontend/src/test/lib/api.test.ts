@@ -126,6 +126,18 @@ describe("api client", () => {
         expect(new Headers(init.headers).has("Authorization")).toBe(false);
     });
 
+    it("sends the browser's device id so anonymous usage can be capped server-side", async () => {
+        localStorage.clear();
+        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+
+        await reviewSnippet("x = 1", "python");
+
+        const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        const deviceId = new Headers(init.headers).get("X-Device-Id");
+        expect(deviceId).toMatch(/^[0-9a-f-]{36}$/i);
+        expect(localStorage.getItem("verify:device-id")).toBe(deviceId);
+    });
+
     it("surfaces the backend's error detail", async () => {
         mockFetch({
             ok: false,
