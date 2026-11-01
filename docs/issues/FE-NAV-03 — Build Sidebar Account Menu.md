@@ -128,8 +128,8 @@ As a visitor who hasn't signed in, I want to try the code analysis feature right
 ## Acceptance Criteria
 
 ### Subtask 1 — Test user-name/avatar fallback logic
-- [ ] Verify existing coverage in `src/test/components/auth/account-summary.test.tsx` still holds after any markup changes (profile full-name, email-derived fallback, truncation).
-- [ ] No avatar-image fallback case is needed — this ticket keeps initials-only avatar behavior (per Design Clarifications #4).
+- [x] Verify existing coverage in `src/test/components/auth/account-summary.test.tsx` still holds after any markup changes (profile full-name, email-derived fallback, truncation).
+- [x] No avatar-image fallback case is needed — this ticket keeps initials-only avatar behavior (per Design Clarifications #4).
 
 ### Subtask 2 — Build compact account summary (trigger content) ✅
 - [x] Confirm/extend the existing `AccountSummary.tsx` row to match the approved trigger content: initials avatar, display name only (no subtitle), chevron indicating open/closed state.
