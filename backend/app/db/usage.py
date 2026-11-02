@@ -30,13 +30,16 @@ def get_usage_count(device_id: str) -> int:
         return 0
 
 
-def record_usage(device_id: str) -> None:
-    """Increments this device's recorded review count by one. A no-op when Supabase isn't configured."""
+def record_usage(device_id: str, count: int | None = None) -> None:
+    """Increments this device's recorded review count by one. A no-op when Supabase isn't configured.
+
+    Pass `count` when the caller already read it moments ago (e.g. `enforce_guest_limit` reads it to
+    check the cap) to skip a redundant lookup here; otherwise it is fetched fresh."""
     client = get_supabase()
     if client is None:
         return
     try:
-        count = get_usage_count(device_id)
-        client.table(TABLE).upsert({"device_id": device_id, "review_count": count + 1}).execute()
+        current = count if count is not None else get_usage_count(device_id)
+        client.table(TABLE).upsert({"device_id": device_id, "review_count": current + 1}).execute()
     except Exception:
         logger.exception("Recording anonymous usage failed")

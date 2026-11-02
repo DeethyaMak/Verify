@@ -45,7 +45,6 @@ describe("AccountSummary", () => {
     it("offers a sign-in link when signed out", () => {
         renderSummary(SIGNED_OUT);
 
-        expect(screen.getByText("Not signed in")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     });
 });

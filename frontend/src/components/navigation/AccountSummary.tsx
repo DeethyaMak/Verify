@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { useAuth } from "@/components/auth/auth-context";
 import { AccountMenu } from "@/components/navigation/AccountMenu";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export interface AccountSummaryProps {
@@ -20,21 +21,15 @@ export function AccountSummary({ className, "data-testid": dataTestId = "sidebar
 
     if (status !== "signed-in" || !user) {
         return (
-            <div data-testid={dataTestId} className={cn("flex items-center gap-2.5", className)}>
-                <span className="flex flex-col leading-tight">
-                    <span className="text-sm font-medium text-foreground">
-                        {status === "loading" ? "Loading…" : "Not signed in"}
-                    </span>
-                    {status === "signed-out" && (
-                        <Link to="/login" className="text-xs text-brand underline-offset-4 hover:underline">
-                            Sign in
-                        </Link>
-                    )}
-                </span>
+            <div data-testid={dataTestId} className={cn("flex flex-col gap-2", className)}>
+                {status === "signed-out" && (
+                    <Button asChild className="w-full">
+                        <Link to="/login">Sign in</Link>
+                    </Button>
+                )}
             </div>
         );
     }
 
     return <AccountMenu user={user} className={className} data-testid={dataTestId} />;
 }
-

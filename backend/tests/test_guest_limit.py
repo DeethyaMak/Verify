@@ -103,6 +103,19 @@ def test_recording_usage_starts_a_new_device_at_one(usage_client):
     assert usage_client.counts[DEVICE] == 1
 
 
+def test_recording_usage_with_a_known_count_skips_reading_it_again(usage_client, monkeypatch):
+    usage_client.counts[DEVICE] = 5  # a stale value; the passed-in count should win
+
+    def _fail(_device_id):
+        raise AssertionError("get_usage_count should not be called when count is already known")
+
+    monkeypatch.setattr(usage_db, "get_usage_count", _fail)
+
+    usage_db.record_usage(DEVICE, count=5)
+
+    assert usage_client.counts[DEVICE] == 6
+
+
 def test_recording_usage_is_a_no_op_when_supabase_is_not_configured(monkeypatch):
     monkeypatch.setattr(usage_db, "get_supabase", lambda: None)
 
@@ -173,6 +186,18 @@ def test_an_anonymous_caller_with_no_device_id_is_let_through_uncapped(guest_cli
     assert response.json() == {"device_id": None}
 
 
+@pytest.mark.parametrize("bad_device_id", ["", "has a space", "semi;colon", "x" * 129])
+def test_an_anonymous_caller_with_a_malformed_device_id_is_let_through_uncapped(
+    guest_client, monkeypatch, bad_device_id
+):
+    monkeypatch.setattr(usage_db, "get_usage_count", lambda device_id: GUEST_REVIEW_LIMIT)
+
+    response = guest_client.get("/limited", headers=device_header(bad_device_id))
+
+    assert response.status_code == 200
+    assert response.json() == {"device_id": None}
+
+
 # ---------------------------------------------------------------- wired into the review routes
 
 
@@ -182,7 +207,11 @@ def routes(monkeypatch):
         review_routes, "review_code", lambda source, language, context=None: ReviewResult(issues=[], summary="ok")
     )
     recorded = []
-    monkeypatch.setattr(review_routes.usage_db, "record_usage", lambda device_id: recorded.append(device_id))
+    monkeypatch.setattr(
+        review_routes.usage_db,
+        "record_usage",
+        lambda device_id, count=None: recorded.append((device_id, count)),
+    )
     return TestClient(main_app), recorded
 
 
@@ -193,7 +222,25 @@ def test_an_anonymous_review_under_the_cap_succeeds_and_records_usage(routes, mo
     response = client.post("/review", json={"source": "x = 1\n", "language": "python"}, headers=device_header())
 
     assert response.status_code == 200
-    assert recorded == [DEVICE]
+    assert recorded == [(DEVICE, 0)]
+
+
+def test_recording_usage_reuses_the_count_already_read_by_the_cap_check(routes, monkeypatch):
+    """`enforce_guest_limit` reads the count to check the cap; the route must reuse that value
+    instead of reading it again when recording usage."""
+    client, recorded = routes
+    calls = []
+    monkeypatch.setattr(
+        review_routes.usage_db,
+        "get_usage_count",
+        lambda device_id: calls.append(device_id) or 3,
+    )
+
+    response = client.post("/review", json={"source": "x = 1\n", "language": "python"}, headers=device_header())
+
+    assert response.status_code == 200
+    assert calls == [DEVICE]  # read once, not again inside record_usage
+    assert recorded == [(DEVICE, 3)]
 
 
 def test_an_anonymous_review_at_the_cap_is_refused_before_any_review_work(routes, monkeypatch):

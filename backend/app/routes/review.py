@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.analysis.registry import detect_language
@@ -41,6 +41,7 @@ def _parse_context(raw: str | None) -> ProjectContext | None:
 @router.post("/review", response_model=ReviewResult)
 def review(
     request: ReviewRequest,
+    http_request: Request,
     user_id: str | None = Depends(optional_user),
     device_id: str | None = Depends(enforce_guest_limit),
 ) -> ReviewResult:
@@ -59,12 +60,13 @@ def review(
         user_id=user_id,
     )
     if device_id:
-        usage_db.record_usage(device_id)
+        usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
     return result
 
 
 @router.post("/review/file", response_model=ReviewResult)
 def review_file(
+    http_request: Request,
     file: UploadFile = File(...),
     language: str | None = Form(default=None),
     context: str | None = Form(default=None),
@@ -100,12 +102,13 @@ def review_file(
         user_id=user_id,
     )
     if device_id:
-        usage_db.record_usage(device_id)
+        usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
     return result
 
 
 @router.post("/review/project", response_model=ProjectReviewResult)
 def review_project_files(
+    http_request: Request,
     files: list[UploadFile] = File(...),
     context: str | None = Form(default=None),
     user_id: str | None = Depends(optional_user),
@@ -126,5 +129,5 @@ def review_project_files(
     result = review_project(project_files, project_context)
     result.analysis_id = save_project_analysis(project_files, result, project_context, user_id)
     if device_id:
-        usage_db.record_usage(device_id)
+        usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
     return result
