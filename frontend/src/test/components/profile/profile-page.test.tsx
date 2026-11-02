@@ -2,22 +2,22 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 
-import { SettingsPage } from "@/components/settings/settings-page";
+import { ProfilePage } from "@/components/profile/profile-page";
 import { signedIn, TEST_USER, WithAuth } from "@/test/helpers/auth";
 
-function renderSettings(value = signedIn()) {
+function renderProfile(value = signedIn()) {
     return render(
         <MemoryRouter>
             <WithAuth value={value}>
-                <SettingsPage />
+                <ProfilePage />
             </WithAuth>
         </MemoryRouter>
     );
 }
 
-describe("SettingsPage profile card", () => {
+describe("ProfilePage profile card", () => {
     it("given a signed-in user, when rendered, then it shows their name and email", () => {
-        renderSettings();
+        renderProfile();
 
         const card = screen.getByTestId("profile-card");
         expect(card).toHaveTextContent("alex");
@@ -26,7 +26,7 @@ describe("SettingsPage profile card", () => {
 
     it("given a user with a full name, when rendered, then the name is shown instead of the email", () => {
         const user = { ...TEST_USER, user_metadata: { full_name: "Alex Rivera" } } as unknown as User;
-        renderSettings(signedIn({ user }));
+        renderProfile(signedIn({ user }));
 
         expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
         expect(screen.getByText("AL")).toBeInTheDocument();
@@ -34,14 +34,14 @@ describe("SettingsPage profile card", () => {
 
     it("given a user with a creation date, when rendered, then it shows when they joined", () => {
         const user = { ...TEST_USER, created_at: "2026-09-01T12:00:00Z" } as unknown as User;
-        renderSettings(signedIn({ user }));
+        renderProfile(signedIn({ user }));
 
         expect(screen.getByText("Member since")).toBeInTheDocument();
     });
 
     it("given the sign out button, when clicked, then it signs the user out", () => {
         const signOut = jest.fn().mockResolvedValue(undefined);
-        renderSettings(signedIn({ signOut }));
+        renderProfile(signedIn({ signOut }));
 
         fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
 

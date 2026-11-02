@@ -38,25 +38,33 @@ describe("AccountMenu", () => {
         expect(screen.getByRole("menu")).toBeInTheDocument();
     });
 
-    it("given the open menu, when rendered, then it shows exactly Profile, Settings and Log out in order with a divider before Log out", async () => {
+    it("given the open menu, when rendered, then it shows exactly Profile and Log out in order with a divider before Log out", async () => {
         const user = userEvent.setup();
         renderMenu();
 
         await user.click(screen.getByRole("button", { name: /account menu/i }));
 
         const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-        expect(items).toEqual(["Profile", "Settings", "Log out"]);
+        expect(items).toEqual(["Profile", "Log out"]);
         expect(screen.getByRole("separator")).toBeInTheDocument();
     });
 
-    it("given the open menu, when rendered, then Profile links to /profile and Settings links to /settings", async () => {
+    it("given the open menu, when rendered, then it does not duplicate the sidebar's own Settings destination", async () => {
+        const user = userEvent.setup();
+        renderMenu();
+
+        await user.click(screen.getByRole("button", { name: /account menu/i }));
+
+        expect(screen.queryByRole("menuitem", { name: /settings/i })).not.toBeInTheDocument();
+    });
+
+    it("given the open menu, when rendered, then Profile links to /profile", async () => {
         const user = userEvent.setup();
         renderMenu();
 
         await user.click(screen.getByRole("button", { name: /account menu/i }));
 
         expect(screen.getByRole("menuitem", { name: /profile/i })).toHaveAttribute("href", "/profile");
-        expect(screen.getByRole("menuitem", { name: /settings/i })).toHaveAttribute("href", "/settings");
     });
 
     it("given the open menu, when Log out is clicked, then it calls the shared signOut from auth context", async () => {

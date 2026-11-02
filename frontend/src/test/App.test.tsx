@@ -125,9 +125,9 @@ describe("App routing", () => {
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
     });
 
-    it("given a signed-in user at /settings, when rendered, then the profile card is shown", () => {
+    it("given a signed-in user at /profile, when rendered, then the profile card is shown", () => {
         render(
-            <MemoryRouter initialEntries={["/settings"]}>
+            <MemoryRouter initialEntries={["/profile"]}>
                 <WithAuth value={signedIn()}>
                     <App />
                 </WithAuth>
@@ -137,9 +137,9 @@ describe("App routing", () => {
         expect(screen.getByTestId("profile-card")).toBeInTheDocument();
     });
 
-    it("given a signed-in user at /profile, when rendered, then the placeholder page is shown (not redirected to Settings)", () => {
+    it("given a signed-in user at /settings, when rendered, then the placeholder page is shown (not redirected to Profile)", () => {
         render(
-            <MemoryRouter initialEntries={["/profile"]}>
+            <MemoryRouter initialEntries={["/settings"]}>
                 <WithAuth value={signedIn()}>
                     <App />
                 </WithAuth>

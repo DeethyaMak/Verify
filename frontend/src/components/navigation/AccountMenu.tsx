@@ -1,5 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import { ChevronDown, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { LogOut, ChevronDown, User as UserIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 
@@ -22,6 +22,8 @@ const itemClassName =
  * Account menu shared by the desktop sidebar and the narrow-screen navigation drawer (FE-NAV-03).
  * The whole account row is the trigger; opens upward so it never collides with the sidebar's
  * bottom edge. Replaces the old standalone sign-out icon button — Log out only lives here now.
+ * Settings is deliberately left out: it already has its own sidebar nav item right above this
+ * menu, so repeating it here was a redundant second path to the same destination.
  */
 export function AccountMenu({ user, className, "data-testid": dataTestId = "sidebar-account-summary" }: AccountMenuProps) {
     const { signOut } = useAuth();
@@ -58,12 +60,6 @@ export function AccountMenu({ user, className, "data-testid": dataTestId = "side
                         <Link to="/profile" className={itemClassName}>
                             <UserIcon className="size-4" aria-hidden="true" />
                             Profile
-                        </Link>
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item asChild>
-                        <Link to="/settings" className={itemClassName}>
-                            <Settings className="size-4" aria-hidden="true" />
-                            Settings
                         </Link>
                     </DropdownMenu.Item>
                     <DropdownMenu.Separator className="my-1 h-px bg-border" />

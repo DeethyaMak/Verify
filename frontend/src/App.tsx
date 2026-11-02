@@ -9,7 +9,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/AppShell";
 import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { ProfilePage } from "@/components/profile/profile-page";
 
 function App() {
   return (
@@ -27,8 +27,8 @@ function App() {
           <Route path="projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="profile" element={<PlaceholderPage title="Profile" />} />
+          <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
     </Routes>

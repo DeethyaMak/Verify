@@ -5,22 +5,18 @@ import { PageFrame } from "@/components/history/page-frame";
 import { Button } from "@/components/ui/button";
 import { formatTimestamp } from "@/lib/formatting";
 
-/** Settings page. For now it holds a small profile card: who is signed in, and a way to sign out. */
-export function SettingsPage() {
+/** Profile page: who is signed in, their account details, and a way to sign out. */
+export function ProfilePage() {
     const { user, signOut } = useAuth();
 
     return (
-        <PageFrame title="Settings" subtitle="Your account details." data-testid="settings-page">
+        <PageFrame title="Profile" subtitle="Your account details." data-testid="profile-page">
             {user && (
                 <section
                     data-testid="profile-card"
-                    aria-labelledby="profile-heading"
+                    aria-label="Account"
                     className="flex max-w-xl flex-col gap-5 rounded-2xl border border-line bg-surface-raised p-5"
                 >
-                    <h2 id="profile-heading" className="text-[17px] font-medium text-foreground">
-                        Profile
-                    </h2>
-
                     <div className="flex items-center gap-4">
                         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand/20 text-sm font-medium text-brand-soft">
                             {displayName(user).slice(0, 2).toUpperCase()}
