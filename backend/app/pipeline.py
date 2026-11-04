@@ -10,14 +10,19 @@ from app.analysis.registry import detect_language, parse
 from app.analysis.relations import IssueCounts, ParsedFile, ProjectGraph, build_graph
 from app.config import (
     ENABLE_PROJECT_PASS,
-    LLM_TIMEOUT_SECONDS,
     MAX_CONTEXT_CHARS,
+    MAX_INFO_PER_FILE,
+    MAX_ISSUES_PER_FILE,
+    MAX_PROJECT_ISSUES,
     MAX_RELATED_FILES,
     MODEL_NAME,
     REVIEW_WORKERS,
 )
-from app.llm.client import get_client
+from app.llm.cleanup import clean_issues, clean_project_issues, is_duplicate_project_issue
+from app.llm.client import get_client, llm_request_options
+from app.llm.project_context import ProjectContext
 from app.llm.prompts import (
+    PROJECT_CONTEXT_RULES,
     PROJECT_SYSTEM_PROMPT,
     build_project_prompt,
     build_review_prompt,
@@ -55,11 +60,11 @@ class _Prepared:
     related: RelatedContext | None = None
 
 
-def review_code(source: str, language: str) -> ReviewResult:
-    return _review_one(source, language)
+def review_code(source: str, language: str, context: ProjectContext | None = None) -> ReviewResult:
+    return _review_one(source, language, context=context)
 
 
-def review_project(files: list[ProjectFile]) -> ProjectReviewResult:
+def review_project(files: list[ProjectFile], context: ProjectContext | None = None) -> ProjectReviewResult:
     """Review a set of files, relating them through their imports.
 
     Every file is parsed once up front. The files that parse form the import graph, and each review
@@ -74,12 +79,12 @@ def review_project(files: list[ProjectFile]) -> ProjectReviewResult:
     prepared = _with_related_context(prepared, graph)
 
     with ThreadPoolExecutor(max_workers=REVIEW_WORKERS) as pool:
-        reviews = list(pool.map(_review_prepared, prepared))
+        reviews = list(pool.map(lambda item: _review_prepared(item, context), prepared))
 
     return ProjectReviewResult(
         files=reviews,
         graph=_with_issue_counts(graph, reviews),
-        project=_project_findings(graph, parsed_files, reviews),
+        project=_project_findings(graph, parsed_files, reviews, context),
     )
 
 
@@ -131,7 +136,7 @@ def _with_related_context(prepared: list[_Prepared], graph: ProjectGraph | None)
     return result
 
 
-def _review_prepared(item: _Prepared) -> FileReview:
+def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> FileReview:
     if item.failure is not None:
         return item.failure
 
@@ -139,7 +144,12 @@ def _review_prepared(item: _Prepared) -> FileReview:
     related_refs = item.related.refs if item.related is not None else []
     try:
         result = _review_one(
-            item.file.source, parsed.language, path=parsed.path, summary=parsed.summary, related=item.related
+            item.file.source,
+            parsed.language,
+            path=parsed.path,
+            summary=parsed.summary,
+            related=item.related,
+            context=context,
         )
     except Exception:
         logger.exception("Review failed for %s", parsed.path)
@@ -192,23 +202,27 @@ def _review_one(
     path: str | None = None,
     summary: AstSummary | None = None,
     related: RelatedContext | None = None,
+    context: ProjectContext | None = None,
 ) -> ReviewResult:
     ast_summary = summary if summary is not None else parse(source, language)
     related_text = related.text if related is not None else ""
+    context_block = context.prompt_block() if context is not None else None
     prompt = build_review_prompt(
-        source, _format_ast_summary(ast_summary), language, path, related_text or None
+        source, _format_ast_summary(ast_summary), language, path, related_text or None, context_block
     )
 
     result = get_client().chat.completions.create(
         model=MODEL_NAME,
         response_model=ReviewResult,
         messages=[
-            {"role": "system", "content": system_prompt(bool(related_text))},
+            {"role": "system", "content": system_prompt(bool(related_text), bool(context_block))},
             {"role": "user", "content": prompt},
         ],
-        timeout=LLM_TIMEOUT_SECONDS,
+        **llm_request_options(),
     )
-    return _drop_unknown_locations(result, related.files if related is not None else set(), path)
+    result = _drop_unknown_locations(result, related.files if related is not None else set(), path)
+    result.issues = clean_issues(result.issues, ast_summary.total_lines, MAX_ISSUES_PER_FILE, MAX_INFO_PER_FILE)
+    return result
 
 
 def _drop_unknown_locations(result: ReviewResult, allowed: set[str], own_path: str | None) -> ReviewResult:
@@ -223,7 +237,10 @@ def _drop_unknown_locations(result: ReviewResult, allowed: set[str], own_path: s
 
 
 def _project_findings(
-    graph: ProjectGraph | None, parsed_files: list[ParsedFile], reviews: list[FileReview]
+    graph: ProjectGraph | None,
+    parsed_files: list[ParsedFile],
+    reviews: list[FileReview],
+    context: ProjectContext | None = None,
 ) -> ProjectFindings | None:
     if graph is None:
         return None
@@ -234,13 +251,16 @@ def _project_findings(
         logger.exception("Static project checks failed")
         static = []
 
-    summary, model_issues = _project_pass(graph, reviews, static) if ENABLE_PROJECT_PASS else (None, [])
+    summary, model_issues = _project_pass(graph, reviews, static, context) if ENABLE_PROJECT_PASS else (None, [])
     issues = [*static, *model_issues]
     return ProjectFindings(summary=summary, stats=compute_stats(reviews, issues), issues=issues)
 
 
 def _project_pass(
-    graph: ProjectGraph, reviews: list[FileReview], static: list[ProjectIssue]
+    graph: ProjectGraph,
+    reviews: list[FileReview],
+    static: list[ProjectIssue],
+    context: ProjectContext | None = None,
 ) -> tuple[str | None, list[ProjectIssue]]:
     """One extra model call over the per-file results, looking for problems that span files."""
     reviewed = [review for review in reviews if review.status == "ok"]
@@ -248,6 +268,7 @@ def _project_pass(
         return None, []
 
     known = {review.path for review in reviewed}
+    context_block = context.prompt_block() if context is not None else None
     prompt = build_project_prompt(
         files=[_describe_file(review) for review in reviewed],
         relations=[
@@ -256,6 +277,7 @@ def _project_pass(
             if edge.source in known and edge.target in known
         ],
         static_findings=[f"- [{issue.category.value}] {issue.message}" for issue in static],
+        context=context_block,
     )
 
     try:
@@ -263,10 +285,10 @@ def _project_pass(
             model=MODEL_NAME,
             response_model=ProjectPassResult,
             messages=[
-                {"role": "system", "content": PROJECT_SYSTEM_PROMPT},
+                {"role": "system", "content": PROJECT_SYSTEM_PROMPT + ("\n" + PROJECT_CONTEXT_RULES if context_block else "")},
                 {"role": "user", "content": prompt},
             ],
-            timeout=LLM_TIMEOUT_SECONDS,
+            **llm_request_options(),
         )
     except Exception:
         logger.exception("Project-level review failed")
@@ -278,17 +300,19 @@ def _project_pass(
         files = [path for path in dict.fromkeys(draft.files) if path in known]  # drop invented paths
         if len(files) < 2 or (draft.category, frozenset(files)) in already_listed:
             continue
-        issues.append(
-            ProjectIssue(
-                severity=draft.severity,
-                category=draft.category,
-                message=draft.message,
-                suggestion=draft.suggestion,
-                files=files,
-                origin="llm",
-            )
+        candidate = ProjectIssue(
+            severity=draft.severity,
+            category=draft.category,
+            message=draft.message,
+            suggestion=draft.suggestion,
+            files=files,
+            origin="llm",
         )
-    return (result.summary.strip() or None), issues
+        # The model often restates a static finding in its own words and under another category.
+        if any(is_duplicate_project_issue(candidate, listed) for listed in static):
+            continue
+        issues.append(candidate)
+    return (result.summary.strip() or None), clean_project_issues(issues, MAX_PROJECT_ISSUES)
 
 
 def _describe_file(review: FileReview) -> str:

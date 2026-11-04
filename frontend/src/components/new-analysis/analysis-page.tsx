@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getFilePath } from "@/components/code-file-upload/file-validation";
 import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,9 @@ export interface AnalysisPageProps {
     draft: AnalysisDraft;
     /** Set when the analysis failed; the page then offers retry or editing the input. */
     error: string | null;
+    /** Set when `error` is the guest analysis cap (FE-NAV-03): offers a sign-in link instead of
+     * retry, since retrying would just hit the cap again. */
+    capReached?: boolean;
     onCancel: () => void;
     onRetry: () => void;
 }
@@ -18,7 +22,7 @@ export interface AnalysisPageProps {
  * yet, so the indicator is indeterminate and the elapsed time is the only
  * live signal.
  */
-export function AnalysisPage({ draft, error, onCancel, onRetry }: AnalysisPageProps) {
+export function AnalysisPage({ draft, error, capReached, onCancel, onRetry }: AnalysisPageProps) {
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
     useEffect(() => {
@@ -78,7 +82,15 @@ export function AnalysisPage({ draft, error, onCancel, onRetry }: AnalysisPagePr
                 )}
 
                 <div className="flex gap-3">
-                    {error ? <Button onClick={onRetry}>Try again</Button> : null}
+                    {error ? (
+                        capReached ? (
+                            <Button asChild>
+                                <Link to="/login">Sign in to continue</Link>
+                            </Button>
+                        ) : (
+                            <Button onClick={onRetry}>Try again</Button>
+                        )
+                    ) : null}
                     <Button variant="outline" onClick={onCancel}>
                         {error ? "Edit input" : "Cancel"}
                     </Button>

@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import { MemoryRouter } from "react-router-dom";
 
 import { NavigationDrawer } from "@/components/navigation/NavigationDrawer";
+import { signedIn, WithAuth } from "@/test/helpers/auth";
 import { primaryNavigationItems, secondaryNavigationItems } from "@/components/navigation/navigationItems";
 
 /**
@@ -18,9 +19,11 @@ import { primaryNavigationItems, secondaryNavigationItems } from "@/components/n
 function renderDrawer(open: boolean, pathname = "/new-analysis", onOpenChange = jest.fn()) {
     return render(
         <MemoryRouter initialEntries={[pathname]}>
-            <Dialog.Root open={open} onOpenChange={onOpenChange}>
-                <NavigationDrawer />
-            </Dialog.Root>
+            <WithAuth value={signedIn()}>
+                <Dialog.Root open={open} onOpenChange={onOpenChange}>
+                    <NavigationDrawer />
+                </Dialog.Root>
+            </WithAuth>
         </MemoryRouter>
     );
 }
@@ -78,11 +81,11 @@ describe("NavigationDrawer", () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it("given the drawer is open, when rendered, then it shows the account summary", () => {
+    it("given the drawer is open, when rendered, then it shows the account menu trigger", () => {
         renderDrawer(true);
 
         const summary = screen.getByTestId("mobile-account-summary");
-        expect(summary).toHaveTextContent("Alex Kim");
+        expect(summary).toHaveTextContent("alex");
     });
 
     it("given the drawer is open, when rendered, then its width is capped to prevent horizontal overflow at narrow viewports", () => {

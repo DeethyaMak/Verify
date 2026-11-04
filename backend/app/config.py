@@ -15,6 +15,10 @@ MAX_PROJECT_FILES = int(os.environ.get("MAX_PROJECT_FILES", "10"))
 MAX_PROJECT_BYTES = int(os.environ.get("MAX_PROJECT_BYTES", str(1024 * 1024)))
 REVIEW_WORKERS = int(os.environ.get("REVIEW_WORKERS", "3"))
 
+# Guest/limited-access mode: anonymous devices (identified by the `X-Device-Id` header) are capped
+# at this many lifetime reviews before they must sign in. Signed-in users are never capped.
+GUEST_REVIEW_LIMIT = int(os.environ.get("GUEST_REVIEW_LIMIT", "10"))
+
 # Cross-file analysis
 MAX_CONTEXT_CHARS = int(os.environ.get("MAX_CONTEXT_CHARS", "12000"))  # related-file context per review
 MAX_RELATED_FILES = int(os.environ.get("MAX_RELATED_FILES", "5"))
@@ -41,3 +45,60 @@ SUPABASE_URL = normalize_supabase_url(os.environ.get("SUPABASE_URL"))
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
 SAVE_ANALYSES = _env_bool("SAVE_ANALYSES", True)
 STORE_SOURCE_TEXT = _env_bool("STORE_SOURCE_TEXT", False)  # off: only a hash of each file is stored
+
+_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high")
+
+
+def parse_reasoning_effort(raw: str | None) -> str | None:
+    """How much the model may "think" before answering. None leaves the model's own default alone."""
+    value = (raw or "").strip().lower()
+    if value in ("", "default"):
+        return None
+    if value not in _REASONING_EFFORTS:
+        raise ValueError(
+            f"LLM_REASONING_EFFORT must be one of {', '.join(_REASONING_EFFORTS)} (or unset), got {raw!r}"
+        )
+    return value
+
+
+# Reasoning models spend most of their time (and tokens) thinking, which dominates review latency.
+# Unset keeps the model's default; `none` turns thinking off; `low` is a middle ground.
+LLM_REASONING_EFFORT = parse_reasoning_effort(os.environ.get("LLM_REASONING_EFFORT"))
+
+
+def parse_max_attempts(raw: str | None) -> int:
+    """How many times a model call may be tried when its answer is not valid JSON for the expected shape."""
+    value = (raw or "").strip()
+    if not value:
+        return 2
+    try:
+        attempts = int(value)
+    except ValueError:
+        raise ValueError(f"LLM_MAX_ATTEMPTS must be a whole number from 1 to 5, got {raw!r}") from None
+    if not 1 <= attempts <= 5:
+        raise ValueError(f"LLM_MAX_ATTEMPTS must be a whole number from 1 to 5, got {raw!r}")
+    return attempts
+
+
+# 2 = one automatic retry. The retry sends the model its own invalid answer and the validation error.
+LLM_MAX_ATTEMPTS = parse_max_attempts(os.environ.get("LLM_MAX_ATTEMPTS"))
+
+
+def _env_int(name: str, default: int, minimum: int = 1) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        raise ValueError(f"{name} must be a whole number of at least {minimum}, got {raw!r}") from None
+    if value < minimum:
+        raise ValueError(f"{name} must be a whole number of at least {minimum}, got {raw!r}")
+    return value
+
+
+# Fewer, better-founded findings read better. These limits are enforced in code on what the model returns;
+# the prompts deliberately do not state a number, because a model tends to fill whatever number it is given.
+MAX_ISSUES_PER_FILE = _env_int("MAX_ISSUES_PER_FILE", 6)
+MAX_INFO_PER_FILE = _env_int("MAX_INFO_PER_FILE", 2, minimum=0)  # low-priority suggestions kept per file
+MAX_PROJECT_ISSUES = _env_int("MAX_PROJECT_ISSUES", 5)

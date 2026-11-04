@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import { Sidebar } from "@/components/navigation/Sidebar";
+import { signedIn, WithAuth } from "@/test/helpers/auth";
 
 /**
  * TDD tests for Sidebar (FE-NAV-01, subtask 3).
@@ -11,7 +12,9 @@ import { Sidebar } from "@/components/navigation/Sidebar";
 function renderAt(pathname: string) {
     return render(
         <MemoryRouter initialEntries={[pathname]}>
-            <Sidebar />
+            <WithAuth value={signedIn()}>
+                <Sidebar />
+            </WithAuth>
         </MemoryRouter>
     );
 }
@@ -51,13 +54,12 @@ describe("Sidebar", () => {
         expect(screen.getByRole("link", { name: /^projects$/i })).toHaveAttribute("aria-current", "page");
     });
 
-    it("given the sidebar, when rendered, then it shows a static account summary without interactive controls", () => {
+    it("given a signed-in user, when rendered, then the sidebar shows their account menu trigger with the display name", () => {
         renderAt("/new-analysis");
 
         const summary = screen.getByTestId("sidebar-account-summary");
-        expect(summary).toHaveTextContent("Alex Kim");
-        expect(summary).toHaveTextContent("Developer workspace");
-        expect(screen.queryByRole("button", { name: /alex kim/i })).not.toBeInTheDocument();
+        expect(summary).toHaveTextContent("alex");
+        expect(screen.getByRole("button", { name: /account menu/i })).toBeInTheDocument();
     });
 
     it("given the sidebar, when rendered, then it is hidden below lg and persistent from lg upward (responsive class contract)", () => {

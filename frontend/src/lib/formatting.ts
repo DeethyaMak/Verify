@@ -238,3 +238,12 @@ export function formatCode(code: string, language: SupportedLanguage): string {
             return code;
     }
 }
+
+/** "Jan 5, 2026, 3:04 PM" for a timestamp from the backend; the raw text if it is not a date. */
+export function formatTimestamp(iso: string): string {
+    // Supabase returns UTC without always saying so; a bare date-time is read as UTC.
+    const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+    return Number.isNaN(date.getTime())
+        ? iso
+        : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
