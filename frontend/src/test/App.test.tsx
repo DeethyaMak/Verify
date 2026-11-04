@@ -72,8 +72,8 @@ describe("App routing", () => {
         }
     );
 
-    it.each(["/", "/new-analysis", "/documentation"])(
-        "given a signed-out visitor at %s, when the app starts, then they land on the login page",
+    it.each(["/", "/new-analysis"])(
+        "given a signed-out visitor at %s, when the app starts, then New Analysis is shown without signing in",
         (path) => {
             render(
                 <MemoryRouter initialEntries={[path]}>
@@ -83,9 +83,23 @@ describe("App routing", () => {
                 </MemoryRouter>
             );
 
-            expect(screen.getByTestId("login-page")).toBeInTheDocument();
+            expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+            expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
         }
     );
+
+    it("given a signed-out visitor at /documentation, when rendered, then the placeholder page is shown without signing in", () => {
+        render(
+            <MemoryRouter initialEntries={["/documentation"]}>
+                <WithAuth value={signedOut()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("placeholder-page")).toBeInTheDocument();
+        expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
+    });
 
     it("given a signed-in user, when they open New Analysis, then the page is shown", () => {
         render(
@@ -111,7 +125,19 @@ describe("App routing", () => {
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
     });
 
-    it("given a signed-in user at /settings, when rendered, then the profile card is shown", () => {
+    it("given a signed-in user at /profile, when rendered, then the profile card is shown", () => {
+        render(
+            <MemoryRouter initialEntries={["/profile"]}>
+                <WithAuth value={signedIn()}>
+                    <App />
+                </WithAuth>
+            </MemoryRouter>
+        );
+
+        expect(screen.getByTestId("profile-card")).toBeInTheDocument();
+    });
+
+    it("given a signed-in user at /settings, when rendered, then the placeholder page is shown (not redirected to Profile)", () => {
         render(
             <MemoryRouter initialEntries={["/settings"]}>
                 <WithAuth value={signedIn()}>
@@ -120,6 +146,7 @@ describe("App routing", () => {
             </MemoryRouter>
         );
 
-        expect(screen.getByTestId("profile-card")).toBeInTheDocument();
+        expect(screen.getByTestId("placeholder-page")).toBeInTheDocument();
+        expect(screen.queryByTestId("profile-card")).not.toBeInTheDocument();
     });
 });

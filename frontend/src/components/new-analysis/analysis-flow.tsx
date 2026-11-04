@@ -3,6 +3,7 @@ import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import { NewAnalysisPage } from "@/components/new-analysis/new-analysis-page";
 import { ResultsPage } from "@/components/new-analysis/results-page";
 import { runAnalysis, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
+import { ApiError } from "@/lib/api";
 
 type Stage = "input" | "analysis" | "results";
 
@@ -20,6 +21,8 @@ export function AnalysisFlow() {
     const [draft, setDraft] = useState<AnalysisDraft | undefined>();
     const [result, setResult] = useState<AnalysisResult | null>(null);
     const [error, setError] = useState<string | null>(null);
+    /** Set when `error` is the guest analysis cap (a 403 from the backend, FE-NAV-03). */
+    const [capReached, setCapReached] = useState(false);
     const controllerRef = useRef<AbortController | null>(null);
     /**
      * Guards against duplicate submissions (e.g. a double-click of "Analyze
@@ -44,6 +47,7 @@ export function AnalysisFlow() {
         setDraft(nextDraft);
         setResult(null);
         setError(null);
+        setCapReached(false);
         setStage("analysis");
 
         try {
@@ -58,6 +62,7 @@ export function AnalysisFlow() {
                 return;
             }
             setError(caught instanceof Error ? caught.message : "Analysis failed.");
+            setCapReached(caught instanceof ApiError && caught.status === 403);
         } finally {
             isRunningRef.current = false;
         }
@@ -66,6 +71,7 @@ export function AnalysisFlow() {
     const backToInput = () => {
         controllerRef.current?.abort();
         setError(null);
+        setCapReached(false);
         setStage("input");
     };
 
@@ -74,11 +80,20 @@ export function AnalysisFlow() {
         setDraft(undefined);
         setResult(null);
         setError(null);
+        setCapReached(false);
         setStage("input");
     };
 
     if (stage === "analysis" && draft) {
-        return <AnalysisPage draft={draft} error={error} onCancel={backToInput} onRetry={() => start(draft)} />;
+        return (
+            <AnalysisPage
+                draft={draft}
+                error={error}
+                capReached={capReached}
+                onCancel={backToInput}
+                onRetry={() => start(draft)}
+            />
+        );
     }
 
     if (stage === "results" && draft && result) {

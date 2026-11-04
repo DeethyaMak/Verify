@@ -54,13 +54,12 @@ describe("Sidebar", () => {
         expect(screen.getByRole("link", { name: /^projects$/i })).toHaveAttribute("aria-current", "page");
     });
 
-    it("given a signed-in user, when rendered, then the sidebar shows their name and email with a sign-out control", () => {
+    it("given a signed-in user, when rendered, then the sidebar shows their account menu trigger with the display name", () => {
         renderAt("/new-analysis");
 
         const summary = screen.getByTestId("sidebar-account-summary");
         expect(summary).toHaveTextContent("alex");
-        expect(summary).toHaveTextContent("alex@example.com");
-        expect(screen.getByRole("button", { name: /sign out/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /account menu/i })).toBeInTheDocument();
     });
 
     it("given the sidebar, when rendered, then it is hidden below lg and persistent from lg upward (responsive class contract)", () => {

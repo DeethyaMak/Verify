@@ -22,7 +22,6 @@ describe("AccountSummary", () => {
         renderSummary(signedIn());
 
         expect(screen.getByText("alex")).toBeInTheDocument();
-        expect(screen.getByText("alex@example.com")).toBeInTheDocument();
     });
 
     it("prefers the profile's full name", () => {
@@ -32,11 +31,13 @@ describe("AccountSummary", () => {
         expect(screen.getByText("Alex Kim")).toBeInTheDocument();
     });
 
-    it("signs the user out", async () => {
+    it("opens the account menu and signs the user out from the Log out item", async () => {
+        const user = userEvent.setup();
         const signOut = jest.fn().mockResolvedValue(undefined);
         renderSummary(signedIn({ signOut }));
 
-        await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+        await user.click(screen.getByRole("button", { name: /account menu/i }));
+        await user.click(screen.getByRole("menuitem", { name: /log out/i }));
 
         expect(signOut).toHaveBeenCalled();
     });
@@ -44,7 +45,6 @@ describe("AccountSummary", () => {
     it("offers a sign-in link when signed out", () => {
         renderSummary(SIGNED_OUT);
 
-        expect(screen.getByText("Not signed in")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     });
 });
