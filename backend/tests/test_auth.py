@@ -1,3 +1,4 @@
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -87,8 +88,53 @@ def test_a_bad_token_is_a_401_even_where_sign_in_is_optional(probe):
 
 
 def test_a_required_route_rejects_a_missing_token_and_accepts_a_good_one(probe):
-    assert probe.get("/required").status_code == 401
+    missing = probe.get("/required")
+    assert missing.status_code == 401
+    assert missing.json() == {"detail": "Sign in to continue."}
+
     assert probe.get("/required", headers=bearer(GOOD)).json() == {"user_id": "user-1"}
+
+
+def test_missing_and_invalid_credentials_get_the_same_unauthorized_response(probe):
+    missing = probe.get("/required")
+    invalid = probe.get("/required", headers=bearer("expired"))
+
+    assert missing.status_code == invalid.status_code == 401
+    assert missing.json() == invalid.json() == {"detail": "Sign in to continue."}
+
+
+def test_provider_failure_does_not_expose_or_log_the_token(probe, monkeypatch, caplog):
+    token = "sensitive-access-token"
+    caplog.set_level(logging.INFO, logger="app.auth")
+
+    def reject_token(received_token):
+        assert received_token == token
+        raise RuntimeError(f"Provider rejected {token}")
+
+    provider = SimpleNamespace(auth=SimpleNamespace(get_user=reject_token))
+    monkeypatch.setattr(auth, "get_supabase", lambda: provider)
+
+    response = probe.get("/required", headers=bearer(token))
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Sign in to continue."}
+    assert token not in response.text
+    assert token not in caplog.text
+    assert "Provider rejected" not in caplog.text
+
+
+def test_provider_initialization_failure_returns_generic_unauthorized(probe, monkeypatch):
+    def fail_to_initialize():
+        raise RuntimeError("Internal provider configuration detail")
+
+    monkeypatch.setattr(auth, "get_supabase", fail_to_initialize)
+    client = TestClient(probe.app, raise_server_exceptions=False)
+
+    response = client.get("/required", headers=bearer(GOOD))
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Sign in to continue."}
+    assert "Internal provider configuration detail" not in response.text
 
 
 # ---------------------------------------------------------------- saving with the owner

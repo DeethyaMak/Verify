@@ -40,16 +40,16 @@ def verify_token(token: str) -> str | None:
     Asking Supabase (rather than checking the signature here) means a signed-out or deleted
     user's token stops working immediately, at the cost of one request per call.
     """
-    client = get_supabase()
-    if client is None:
-        return None
     try:
+        client = get_supabase()
+        if client is None:
+            return None
         response = client.auth.get_user(token)
+        user = getattr(response, "user", None)
+        return str(user.id) if user and user.id else None
     except Exception:
-        logger.info("Rejected an access token", exc_info=True)
+        logger.info("Authentication provider verification failed")
         return None
-    user = getattr(response, "user", None)
-    return str(user.id) if user and user.id else None
 
 
 def optional_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str | None:
