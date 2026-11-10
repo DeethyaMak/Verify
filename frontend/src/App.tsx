@@ -10,6 +10,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
 import { ProfilePage } from "@/components/profile/profile-page";
+import { SettingsPage } from "@/components/settings/settings-page";
 
 function App() {
   return (
@@ -27,7 +28,7 @@ function App() {
           <Route path="projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="history/:analysisId" element={<SavedAnalysisPage />} />
-          <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
