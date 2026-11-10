@@ -17,10 +17,10 @@ export function Breadcrumb() {
     const currentLabel = getBreadcrumbLabel(pathname);
 
     return (
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
             <span className="shrink-0 text-muted-foreground">Workspace</span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span aria-current="page" className="font-medium text-foreground">
+            <span aria-current="page" className="min-w-0 truncate font-medium text-foreground">
                 {currentLabel}
             </span>
         </nav>

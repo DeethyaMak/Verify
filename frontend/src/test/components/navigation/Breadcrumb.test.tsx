@@ -77,4 +77,16 @@ describe("Breadcrumb", () => {
 
         expect(screen.getByText(UNKNOWN_ROUTE_BREADCRUMB_LABEL)).toBeInTheDocument();
     });
+
+    it("given the breadcrumb, when rendered, then it uses flexible shrink/truncate classes instead of a fixed width (FE-NAV-04 subtask 5)", () => {
+        renderBreadcrumb("/history");
+
+        const nav = screen.getByRole("navigation", { name: /breadcrumb/i });
+        expect(nav.className).toMatch(/(?:^|\s)min-w-0(?:\s|$)/);
+
+        const current = screen.getByText("History");
+        expect(current.className).toMatch(/(?:^|\s)min-w-0(?:\s|$)/);
+        expect(current.className).toMatch(/(?:^|\s)truncate(?:\s|$)/);
+        expect(current.className).not.toMatch(/max-w-\[\d/);
+    });
 });
