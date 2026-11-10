@@ -36,8 +36,10 @@ export const navigationItems: NavigationItem[] = [...primaryNavigationItems, ...
  * destinations, so they don't belong in `navigationItems` (which drives
  * `Sidebar`/`NavigationDrawer` rendering). Profile is reached via the
  * account menu, not a sidebar link, but still needs a breadcrumb label.
+ * `breadcrumbLabel` is required here (unlike on `NavigationItem`) since
+ * resolving a breadcrumb label is this list's only purpose.
  */
-const breadcrumbOnlyRoutes: Array<Pick<NavigationItem, "route" | "breadcrumbLabel">> = [
+const breadcrumbOnlyRoutes: Array<{ route: string; breadcrumbLabel: string }> = [
     { route: "/profile", breadcrumbLabel: "Profile" },
 ];
 
@@ -62,7 +64,7 @@ export function getBreadcrumbLabel(pathname: string): string {
 
     const breadcrumbOnlyItem = breadcrumbOnlyRoutes.find((item) => isRouteActive(item.route, pathname));
     if (breadcrumbOnlyItem) {
-        return breadcrumbOnlyItem.breadcrumbLabel ?? UNKNOWN_ROUTE_BREADCRUMB_LABEL;
+        return breadcrumbOnlyItem.breadcrumbLabel;
     }
 
     return UNKNOWN_ROUTE_BREADCRUMB_LABEL;
