@@ -13,6 +13,8 @@ export interface AuthValue {
     /** `needsConfirmation` is true when Supabase wants the email address confirmed first. */
     signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
     signOut: () => Promise<void>;
+    /** Saves the user's display name */
+    updateDisplayName: (name: string) => Promise<void>;
 }
 
 const NOT_CONFIGURED = "Sign-in is not configured.";
@@ -29,6 +31,9 @@ export const SIGNED_OUT: AuthValue = {
         throw new Error(NOT_CONFIGURED);
     },
     signOut: async () => {},
+    updateDisplayName: async () => {
+        throw new Error(NOT_CONFIGURED);
+    },    
 };
 
 export const AuthContext = createContext<AuthValue>(SIGNED_OUT);

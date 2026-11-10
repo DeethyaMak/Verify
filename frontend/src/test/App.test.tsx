@@ -137,7 +137,7 @@ describe("App routing", () => {
         expect(screen.getByTestId("profile-card")).toBeInTheDocument();
     });
 
-    it("given a signed-in user at /settings, when rendered, then the placeholder page is shown (not redirected to Profile)", () => {
+        it("given a signed-in user at /settings, when rendered, then the Settings page is shown (not redirected to Profile)", () => {
         render(
             <MemoryRouter initialEntries={["/settings"]}>
                 <WithAuth value={signedIn()}>
@@ -146,7 +146,7 @@ describe("App routing", () => {
             </MemoryRouter>
         );
 
-        expect(screen.getByTestId("placeholder-page")).toBeInTheDocument();
+        expect(screen.getByTestId("settings-page")).toBeInTheDocument();
         expect(screen.queryByTestId("profile-card")).not.toBeInTheDocument();
     });
 });
