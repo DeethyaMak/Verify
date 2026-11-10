@@ -53,6 +53,17 @@ describe("AppShell", () => {
         expect(header?.className).toMatch(/(?:^|\s)lg:hidden(?:\s|$)/);
     });
 
+    it("given a routed section, when rendered, then the workspace breadcrumb for that route appears in the same header as the menu trigger (FE-NAV-04)", () => {
+        renderShell("/new-analysis", <div data-testid="routed-content">Analysis Content</div>);
+
+        const trigger = screen.getByRole("button", { name: /open navigation menu/i });
+        const header = trigger.closest("header");
+        const breadcrumb = screen.getByRole("navigation", { name: /breadcrumb/i });
+        expect(header).not.toBeNull();
+        expect(header?.contains(breadcrumb)).toBe(true);
+        expect(breadcrumb).toHaveTextContent("Code Review");
+    });
+
     it("given the mobile drawer is open, when rendered, then the persistent sidebar is hidden from assistive tech and excluded from the accessible tree", async () => {
         const user = userEvent.setup();
         renderShell("/new-analysis", <div data-testid="routed-content">Analysis Content</div>);
