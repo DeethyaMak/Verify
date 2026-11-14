@@ -21,3 +21,7 @@ This file indexes the Verify documentation screenshots added under docs/issues.
 
 1. [Code Snippet](Code%20Snippet.png) - Code snippet input/upload related screen.
 2. [File Upload](File%20Upload.png) - File upload panel/screen state.
+3. [Desktop sidebar - Account closed](Desktop%20sidebar%20%E2%80%94%20Account%20closed.png) - Desktop sidebar with account menu collapsed.
+4. [Desktop sidebar - Account open](Desktop%20sidebar%20%E2%80%94%20Account%20open.png) - Desktop sidebar with account menu expanded.
+5. [Mobile drawer - Account closed](Mobile%20drawer%20%E2%80%94%20Account%20closed.png) - Mobile drawer with account menu collapsed.
+6. [Mobile drawer - Account open](Mobile%20drawer%20%E2%80%94%20Account%20open.png) - Mobile drawer with account menu expanded.
