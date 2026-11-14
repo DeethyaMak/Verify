@@ -109,21 +109,21 @@ Signals (if applicable) → Analysis Context → Cancel Analysis (Scope Decision
 
 ## Acceptance Criteria
 
-- [ ] Analysis page uses the existing application shell.
-- [ ] Step 1 (Input) displays the completed state.
-- [ ] Step 2 (Analysis) displays `aria-current="step"`.
-- [ ] Step 3 (Results) remains inactive.
-- [ ] Project name appears in the title when available.
-- [ ] Status is communicated by text/icon as well as color.
-- [ ] Page does not duplicate New Analysis header logic unnecessarily.
+- [x] Analysis page uses the existing application shell.
+- [x] Step 1 (Input) displays the completed state.
+- [x] Step 2 (Analysis) displays `aria-current="step"`.
+- [x] Step 3 (Results) remains inactive.
+- [x] Project name appears in the title when available.
+- [x] Status is communicated by text/icon as well as color.
+- [x] Page does not duplicate New Analysis header logic unnecessarily.
 - [ ] Desktop layout matches the supplied design proportions.
 - [ ] No horizontal overflow.
-- [ ] No fake/timed stage-by-stage progress or overall `%` is rendered (Scope Decision 1).
-- [ ] Live Signals shows only real, available values (e.g. files-submitted count) and is omitted entirely when no real value applies — never rendered empty or with fabricated metrics (Scope Decision 2).
-- [ ] Analysis Context shows real `Project`/`Framework` (from `ProjectContext`) and a client-derived `Started` time; no estimated-remaining/ETA is rendered (Scope Decision 3).
-- [ ] No "All systems operational" status indicator or notification/bell control is added (Scope Decision 4).
-- [ ] `PrivacyBadge` does not render on the Analysis stage; `AnalysisStatusBadge` ("Analysis in progress") renders in its place (Scope Decision 5).
-- [ ] Cancel Analysis aborts via the existing `AbortController`-based `onCancel` and returns to Input, with no confirmation dialog and no backend cancel call (Scope Decision 6).
+- [x] No fake/timed stage-by-stage progress or overall `%` is rendered (Scope Decision 1).
+- [x] Live Signals shows only real, available values (e.g. files-submitted count) and is omitted entirely when no real value applies — never rendered empty or with fabricated metrics (Scope Decision 2).
+- [x] Analysis Context shows real `Project`/`Framework` (from `ProjectContext`) and a client-derived `Started` time; no estimated-remaining/ETA is rendered (Scope Decision 3).
+- [x] No "All systems operational" status indicator or notification/bell control is added (Scope Decision 4).
+- [x] `PrivacyBadge` does not render on the Analysis stage; `AnalysisStatusBadge` ("Analysis in progress") renders in its place (Scope Decision 5).
+- [x] Cancel Analysis aborts via the existing `AbortController`-based `onCancel` and returns to Input, with no confirmation dialog and no backend cancel call (Scope Decision 6).
 - [ ] Narrow/mobile layout stacks Analysis Progress → Live Signals (if applicable) → Analysis Context → Cancel Analysis, in that order (Scope Decision 7).
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
@@ -157,7 +157,13 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-status-badge.tsx` (brand-colored pill, spinning `Loader2` icon, "Analysis in progress" text), `analysis-progress-layout.tsx` (two-column `lg:grid-cols-[1fr_320px]` shell with Analysis Progress card on the left and stacked Live Signals/Analysis Context/Cancel Analysis cards on the right, Live Signals card omitted when not supplied), and added an optional `badge?: ReactNode` prop (default `<PrivacyBadge />`) to `analysis-stage-layout.tsx`. All 12 new tests pass; full suite (533/533) and `tsc -b` pass with no regressions.
   - Commit: `FE-05A subtask 1 (green): Implement AnalysisStatusBadge, AnalysisProgressLayout, and AnalysisStageLayout badge override`
   - Push: `feature/FE-05A`
-- [ ] Subtask 2 — Build Analysis page shell
+- [x] Subtask 2 — Build Analysis page shell
+  - Red: updated `analysis-page.test.tsx` with failing assertions for the `AnalysisStatusBadge`/no-`PrivacyBadge` header, the project-name-aware title (`Analyzing Authentication Service`), the Analysis Context card (real `Project`/`Framework`/`Started`), the Live Signals card (omitted for snippets, `"N files submitted"` for multi-file drafts), and the renamed `Cancel analysis` button. Confirmed 5 of 22 tests failed for the expected reason (component not yet wired).
+  - Commit: `FE-05A subtask 2 (red): Add failing AnalysisPage integration tests for status badge, project-name title, Live Signals, Analysis Context, and Cancel analysis wiring`
+  - Push: `feature/FE-05A`
+  - Green: wired `AnalysisPage` into `AnalysisProgressLayout` (progress/error content on the left; Live Signals, Analysis Context, and a Cancel Analysis card with a `secondaryAction` slot for Try again/sign-in on the right), passed `badge={<AnalysisStatusBadge />}` to `AnalysisStageLayout`, added a self-captured `startedAt` (`useState(() => new Date())`), and added `cancelLabel`/`secondaryAction` props to `AnalysisProgressLayout` to host the existing retry/sign-in/edit-input affordances (Scope Decision 6). Updated `analysis-flow.test.tsx`'s one affected assertion (`"Cancel"` → `"Cancel analysis"`). All 22 `analysis-page.test.tsx` tests pass; full suite (538/538), `tsc -b`, and ESLint pass with no regressions.
+  - Commit: `FE-05A subtask 2 (green): Wire AnalysisPage into AnalysisProgressLayout with AnalysisStatusBadge, project-name title, Live Signals, Analysis Context, and Cancel analysis action`
+  - Push: `feature/FE-05A`
 - [ ] Subtask 3 — Verify workflow stepper completed/current/inactive states
 - [ ] Subtask 4 — Add analysis status badge
 - [ ] Subtask 5 — Integrate into analysis-stage routing/orchestration
