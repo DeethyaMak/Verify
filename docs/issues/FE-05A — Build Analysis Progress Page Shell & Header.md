@@ -174,4 +174,8 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Added `communicates the AnalysisStatusBadge's status via text and an icon, not color alone` to `analysis-page.test.tsx`, confirming the badge renders with both the "Analysis in progress" text and an `aria-hidden` icon when mounted on the real Analysis stage (not just in `AnalysisStatusBadge`'s own isolated tests). Passed immediately with no production changes (540/540 full suite).
   - Commit: `FE-05A subtask 4: Verify AnalysisStatusBadge communicates status via text and icon on the Analysis stage`
   - Push: `feature/FE-05A`
-- [ ] Subtask 5 — Integrate into analysis-stage routing/orchestration
+- [x] Subtask 5 — Integrate into analysis-stage routing/orchestration
+  - Red: N/A — `AnalysisFlow` already renders `AnalysisPage` unchanged for the `"analysis"` stage (no new props were needed: `startedAt` is self-contained within `AnalysisPage`), so this subtask verifies the full routed flow rather than adding new production code.
+  - Added `shows the real project context on the Analysis stage once submitted from Input` to `analysis-flow.test.tsx`, confirming that project context entered on the Input stage (`Project name`, `Framework`) flows through `AnalysisFlow.start()` into the Analysis stage's title (`Analyzing Auth Service`) and Analysis Context card when driven through the full orchestration — not just when `AnalysisPage` is unit-tested in isolation with a hand-built draft. Passed immediately with no production changes (541/541 full suite, `tsc -b` and ESLint clean).
+  - Commit: `FE-05A subtask 5: Verify Analysis stage reflects real project context when driven through AnalysisFlow routing`
+  - Push: `feature/FE-05A`
