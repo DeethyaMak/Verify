@@ -37,6 +37,10 @@ beforeEach(() => {
     jest.mocked(runAnalysis).mockReset();
 });
 
+afterEach(() => {
+    jest.useRealTimers();
+});
+
 describe("AnalysisFlow", () => {
     it("starts on the Input stage", () => {
         render(<AnalysisFlow />);
@@ -80,6 +84,36 @@ describe("AnalysisFlow", () => {
 
         expect(await screen.findByTestId("results-page")).toBeInTheDocument();
         expect(runAnalysis).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * PR review follow-up (FE-05A): "Started" in the Analysis Context card
+     * should reflect the current attempt, not just the first one.
+     * AnalysisFlow.start() runs again on retry while AnalysisPage stays
+     * mounted (same stage, same component instance), so startedAt must be
+     * owned by AnalysisFlow and passed down, not captured once inside
+     * AnalysisPage.
+     */
+    it("updates the Started time in Analysis Context on retry, not just the first attempt", async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date("2026-01-01T10:00:00"));
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+        jest.mocked(runAnalysis).mockRejectedValueOnce(new Error("Server unreachable."));
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValueOnce(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await screen.findByRole("alert");
+        const firstStarted = screen.getByTestId("analysis-context-card").textContent;
+
+        jest.setSystemTime(new Date("2026-01-01T10:05:00"));
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(screen.getByTestId("analysis-context-card").textContent).not.toEqual(firstStarted);
+
+        await act(async () => resolve(RESULT));
     });
 
     it("shows a sign-in CTA instead of retry when the guest analysis cap has been reached", async () => {
@@ -143,7 +177,7 @@ describe("AnalysisFlow", () => {
         render(<AnalysisFlow />);
 
         await submitFile(user);
-        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await user.click(screen.getByRole("button", { name: "Cancel analysis" }));
         await act(async () => resolve(RESULT));
 
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
@@ -168,6 +202,31 @@ describe("AnalysisFlow", () => {
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
         expect(screen.queryByText("main.py")).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+    });
+
+    /**
+     * FE-05A subtask 5: the Analysis stage shell (title + Analysis Context
+     * card) must reflect the real project context entered on Input, when
+     * driven through the full AnalysisFlow orchestration, not just when
+     * AnalysisPage is unit-tested in isolation with a hand-built draft.
+     */
+    it("shows the real project context on the Analysis stage once submitted from Input", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await user.type(screen.getByLabelText("Project name"), "Auth Service");
+        await user.selectOptions(screen.getByLabelText("Framework"), "React");
+        await submitFile(user);
+
+        expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Analyzing Auth Service" })).toBeInTheDocument();
+        const contextCard = screen.getByTestId("analysis-context-card");
+        expect(contextCard).toHaveTextContent("Auth Service");
+        expect(contextCard).toHaveTextContent("React");
+
+        await act(async () => resolve(RESULT));
     });
 
     it("sends the project context with the draft and restores it when returning to Input", async () => {

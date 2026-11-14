@@ -7,15 +7,27 @@ export interface AnalysisStageLayoutProps {
     currentStep: Exclude<WorkflowStepId, "input">;
     title: string;
     subtitle: string;
+    /**
+     * Header badge, defaulting to PrivacyBadge. The Analysis stage overrides
+     * this with AnalysisStatusBadge (FE-05A Scope Decision 5) instead of
+     * showing PrivacyBadge while an analysis is running.
+     */
+    badge?: ReactNode;
     children: ReactNode;
 }
 
 /**
  * Shared page frame for the Analysis and Results stages: FlowContext with the
- * active step, then the same title/subtitle/privacy header used on the Input
+ * active step, then the same title/subtitle/badge header used on the Input
  * stage, then the stage content.
  */
-export function AnalysisStageLayout({ currentStep, title, subtitle, children }: AnalysisStageLayoutProps) {
+export function AnalysisStageLayout({
+    currentStep,
+    title,
+    subtitle,
+    badge = <PrivacyBadge />,
+    children,
+}: AnalysisStageLayoutProps) {
     return (
         <div data-testid={`${currentStep}-page`} className="flex flex-col gap-6 px-6 py-8">
             <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
@@ -27,7 +39,7 @@ export function AnalysisStageLayout({ currentStep, title, subtitle, children }: 
                         </h1>
                         <p className="font-sans text-sm font-normal text-subtle">{subtitle}</p>
                     </div>
-                    <PrivacyBadge />
+                    {badge}
                 </header>
                 {children}
             </div>
