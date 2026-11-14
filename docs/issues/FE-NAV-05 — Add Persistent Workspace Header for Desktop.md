@@ -216,12 +216,12 @@ Use the following structure after each subtask commit and push:
   - Push: `feature/FE-NAV-05`
   - Notes: Per Design Clarification #8, no viewport/matchMedia simulation was added — this remains class-assertion-based like the rest of the repo. Manual resize verification remains required and is covered in Subtask 5.
 
-- [ ] Subtask 5 — Overflow & Visual Validation
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 5 — Overflow & Visual Validation
+  - Red: N/A — the automatable parts of this subtask (truncation/gutter/proportion class contracts) were already satisfied by Subtasks 1–3's implementation, so there was no behavior left to make fail; this subtask adds regression coverage for those contracts and requires manual visual confirmation for the parts that cannot be expressed as jsdom class assertions.
+  - Green: added `WorkspaceHeader.overflow.test.tsx` asserting (1) the breadcrumb's `min-w-0`/`flex-1` (nav) and `min-w-0`/`truncate` (current-label span) contract is preserved once composed inside `WorkspaceHeader`, (2) the header's horizontal gutter is `px-6` per Design Clarification #6, and (3) the persistent sidebar keeps its approved `w-52` (208px) width alongside the desktop header. All 3 passed on first run. Full suite: 78 suites / 516 tests passed; `tsc -b` and `eslint` clean.
+  - Commit: `FE-NAV-05 subtask 5 (green): Add overflow/gutter/proportions regression coverage`
+  - Push: `feature/FE-NAV-05`
+  - Notes: Long breadcrumb labels, real page-level horizontal overflow, 200% browser zoom usability, and unclipped focus indicators are not meaningfully simulable in jsdom (no real layout/paint) and are **manual-only** checks, consistent with Design Clarification #8. The dev server was started (`npm run dev` on `frontend/`) and `/new-analysis` opened in a browser tab for manual confirmation; this agent session has no screenshot/visual-inspection tool access, so the following manual checks are **pending human confirmation** rather than agent-verified: long-label truncation at real widths, absence of page-level horizontal scroll, 200% zoom usability, and unclipped focus rings on the breadcrumb/header. These should be confirmed in the browser before closing out this ticket.
 
 ## Final verification
 _(filled in once all subtasks are complete)_
