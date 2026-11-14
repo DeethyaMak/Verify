@@ -16,3 +16,8 @@ This file indexes the Verify documentation screenshots added under docs/issues.
 10. [Verify - Empty documentation](Verify%20%E2%80%94%20Empty%20documentation.png) - Empty state before any docs are added.
 11. [Verify - My documentation](Verify%20%E2%80%94%20My%20documentation.png) - User-specific documentation list/view.
 12. [Verify - Results Dashboard](Verify%20%E2%80%94%20Results%20Dashboard.png) - Results dashboard overview.
+
+## Other Existing Screenshots
+
+1. [Code Snippet](Code%20Snippet.png) - Code snippet input/upload related screen.
+2. [File Upload](File%20Upload.png) - File upload panel/screen state.
