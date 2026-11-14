@@ -169,5 +169,9 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Added `renders the full Input=completed, Analysis=current, Results=inactive workflow contract` to `analysis-page.test.tsx`, asserting Input has `(completed)` text and no `aria-current`, Analysis has `aria-current="step"` and no `(completed)` text, and Results has neither. Passed immediately with no production changes (539/539 full suite, `tsc -b` clean).
   - Commit: `FE-05A subtask 3: Add regression test verifying WorkflowStepper completed/current/inactive contract on the Analysis stage`
   - Push: `feature/FE-05A`
-- [ ] Subtask 4 — Add analysis status badge
+- [x] Subtask 4 — Add the analysis status badge
+  - Red: N/A — `AnalysisStatusBadge` was already implemented in Subtask 1 and wired into `AnalysisStageLayout`/`AnalysisPage` in Subtask 2; this subtask verifies the result rather than adding new production code.
+  - Added `communicates the AnalysisStatusBadge's status via text and an icon, not color alone` to `analysis-page.test.tsx`, confirming the badge renders with both the "Analysis in progress" text and an `aria-hidden` icon when mounted on the real Analysis stage (not just in `AnalysisStatusBadge`'s own isolated tests). Passed immediately with no production changes (540/540 full suite).
+  - Commit: `FE-05A subtask 4: Verify AnalysisStatusBadge communicates status via text and icon on the Analysis stage`
+  - Push: `feature/FE-05A`
 - [ ] Subtask 5 — Integrate into analysis-stage routing/orchestration
