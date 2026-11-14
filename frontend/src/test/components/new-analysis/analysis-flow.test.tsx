@@ -143,7 +143,7 @@ describe("AnalysisFlow", () => {
         render(<AnalysisFlow />);
 
         await submitFile(user);
-        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await user.click(screen.getByRole("button", { name: "Cancel analysis" }));
         await act(async () => resolve(RESULT));
 
         expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();

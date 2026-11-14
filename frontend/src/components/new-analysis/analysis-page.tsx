@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getFilePath } from "@/components/code-file-upload/file-validation";
+import { AnalysisProgressLayout } from "@/components/new-analysis/analysis-progress-layout";
 import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-layout";
+import { AnalysisStatusBadge } from "@/components/new-analysis/analysis-status-badge";
 import { Button } from "@/components/ui/button";
 import { describeDraft, type AnalysisDraft } from "@/lib/analysis";
 
@@ -24,6 +26,7 @@ export interface AnalysisPageProps {
  */
 export function AnalysisPage({ draft, error, capReached, onCancel, onRetry }: AnalysisPageProps) {
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
+    const [startedAt] = useState(() => new Date());
 
     useEffect(() => {
         if (error) {
@@ -33,69 +36,100 @@ export function AnalysisPage({ draft, error, capReached, onCancel, onRetry }: An
         return () => window.clearInterval(timer);
     }, [error]);
 
+    const projectName = draft.context.projectName.trim();
+
     return (
         <AnalysisStageLayout
             currentStep="analysis"
-            title={error ? "Analysis failed" : "Analyzing your code"}
+            title={error ? "Analysis failed" : projectName ? `Analyzing ${projectName}` : "Analyzing your code"}
             subtitle={
                 error
                     ? "Your input is preserved. Try again, or go back and edit it."
                     : "Verify is mapping risks and quality signals. This can take up to a minute."
             }
+            badge={<AnalysisStatusBadge />}
         >
-            <section
-                data-testid="analysis-progress"
-                className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6"
-            >
-                <div className="text-sm text-muted-foreground">{describeDraft(draft)}</div>
-                {draft.source === "files" && draft.files.length > 1 ? (
-                    <ul aria-label="Files being analyzed" className="flex flex-col gap-1">
-                        {draft.files.map((file) => (
-                            <li key={getFilePath(file)} className="break-all font-mono text-xs text-subtle">
-                                {getFilePath(file)}
-                            </li>
-                        ))}
-                    </ul>
-                ) : null}
-
-                {error ? (
-                    <div
-                        role="alert"
-                        data-testid="analysis-error"
-                        className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
-                    >
-                        {error}
-                    </div>
-                ) : (
-                    <>
-                        <div
-                            role="progressbar"
-                            aria-label="Analysis in progress"
-                            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-strong"
-                        >
-                            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
-                        </div>
-                        <div role="status" className="text-xs text-subtle">
-                            Analyzing… {elapsedSeconds}s elapsed
-                        </div>
-                    </>
-                )}
-
-                <div className="flex gap-3">
-                    {error ? (
+            <AnalysisProgressLayout
+                onCancel={onCancel}
+                cancelLabel={error ? "Edit input" : "Cancel analysis"}
+                secondaryAction={
+                    error ? (
                         capReached ? (
-                            <Button asChild>
+                            <Button asChild className="w-full">
                                 <Link to="/login">Sign in to continue</Link>
                             </Button>
                         ) : (
-                            <Button onClick={onRetry}>Try again</Button>
+                            <Button className="w-full" onClick={onRetry}>
+                                Try again
+                            </Button>
                         )
-                    ) : null}
-                    <Button variant="outline" onClick={onCancel}>
-                        {error ? "Edit input" : "Cancel"}
-                    </Button>
-                </div>
-            </section>
+                    ) : undefined
+                }
+                liveSignals={
+                    draft.source === "files" ? (
+                        <div className="text-sm text-subtle">
+                            {draft.files.length} file{draft.files.length === 1 ? "" : "s"} submitted
+                        </div>
+                    ) : undefined
+                }
+                analysisContext={
+                    <dl className="flex flex-col gap-2 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                            <dt className="text-subtle">Project</dt>
+                            <dd className="font-medium text-foreground">
+                                {draft.context.projectName || "Not specified"}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                            <dt className="text-subtle">Framework</dt>
+                            <dd className="font-medium text-foreground">
+                                {draft.context.framework || "Not specified"}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                            <dt className="text-subtle">Started</dt>
+                            <dd className="font-medium text-foreground">{startedAt.toLocaleTimeString()}</dd>
+                        </div>
+                    </dl>
+                }
+                progress={
+                    <div data-testid="analysis-progress" className="flex flex-col gap-4">
+                        <div className="text-sm text-muted-foreground">{describeDraft(draft)}</div>
+                        {draft.source === "files" && draft.files.length > 1 ? (
+                            <ul aria-label="Files being analyzed" className="flex flex-col gap-1">
+                                {draft.files.map((file) => (
+                                    <li key={getFilePath(file)} className="break-all font-mono text-xs text-subtle">
+                                        {getFilePath(file)}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+
+                        {error ? (
+                            <div
+                                role="alert"
+                                data-testid="analysis-error"
+                                className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+                            >
+                                {error}
+                            </div>
+                        ) : (
+                            <>
+                                <div
+                                    role="progressbar"
+                                    aria-label="Analysis in progress"
+                                    className="h-1.5 w-full overflow-hidden rounded-full bg-surface-strong"
+                                >
+                                    <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
+                                </div>
+                                <div role="status" className="text-xs text-subtle">
+                                    Analyzing… {elapsedSeconds}s elapsed
+                                </div>
+                            </>
+                        )}
+                    </div>
+                }
+            />
         </AnalysisStageLayout>
     );
 }

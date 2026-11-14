@@ -6,6 +6,10 @@ export interface AnalysisProgressLayoutProps {
     liveSignals?: ReactNode;
     analysisContext: ReactNode;
     onCancel: () => void;
+    /** Overrides the default "Cancel analysis" label (e.g. "Edit input" once an error occurs). */
+    cancelLabel?: string;
+    /** Extra action rendered above the cancel button, e.g. "Try again" or a sign-in CTA on error. */
+    secondaryAction?: ReactNode;
 }
 
 /**
@@ -22,6 +26,8 @@ export function AnalysisProgressLayout({
     liveSignals,
     analysisContext,
     onCancel,
+    cancelLabel = "Cancel analysis",
+    secondaryAction,
 }: AnalysisProgressLayoutProps) {
     return (
         <div
@@ -57,10 +63,11 @@ export function AnalysisProgressLayout({
 
                 <section
                     data-testid="cancel-analysis-card"
-                    className="rounded-2xl border border-line bg-surface-raised p-5"
+                    className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-5"
                 >
+                    {secondaryAction}
                     <Button variant="outline" className="w-full" onClick={onCancel}>
-                        Cancel analysis
+                        {cancelLabel}
                     </Button>
                 </section>
             </div>
