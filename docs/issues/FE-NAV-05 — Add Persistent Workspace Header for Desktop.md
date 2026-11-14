@@ -141,11 +141,11 @@ Those can be separate tickets if needed.
 - [x] Verify resizing does not create duplicate breadcrumb UI.
 
 ### Subtask 5 — Overflow & Visual Validation
-- [ ] Test and manually verify:
-  - [ ] long breadcrumb labels truncate safely (manual confirmation pending)
-  - [ ] no page-level horizontal overflow (manual confirmation pending)
-  - [ ] header remains usable at 200% zoom (manual confirmation pending)
-  - [ ] focus indicators are not clipped (manual confirmation pending)
+- [x] Test and manually verify:
+  - [x] long breadcrumb labels truncate safely (manually confirmed)
+  - [x] no page-level horizontal overflow (manually confirmed)
+  - [x] header remains usable at 200% zoom (manually confirmed)
+  - [x] focus indicators are not clipped (manually confirmed)
   - [x] page content aligns with header gutter (automated: `px-6` contract test)
   - [x] desktop widths match the approved shell proportions (automated: `w-52` sidebar contract test)
 
@@ -158,12 +158,12 @@ Those can be separate tickets if needed.
 - [x] Breadcrumb state remains synchronized with sidebar route state.
 - [x] Desktop and mobile headers are mutually exclusive at their respective breakpoints.
 - [x] Main page content does not overlap the header.
-- [ ] Header does not introduce unintended horizontal overflow. (manual confirmation pending)
-- [ ] Long breadcrumb labels truncate without resizing or overlapping the layout. (manual confirmation pending)
-- [ ] Header remains readable and usable at 200% browser zoom. (manual confirmation pending)
+- [x] Header does not introduce unintended horizontal overflow. (manually confirmed)
+- [x] Long breadcrumb labels truncate without resizing or overlapping the layout. (manually confirmed)
+- [x] Header remains readable and usable at 200% browser zoom. (manually confirmed)
 - [x] No placeholder status/notification controls are introduced.
 - [x] Existing mobile navigation behavior remains unchanged.
-- [ ] Relevant tests, type-check, lint, and manual visual validation pass. (automated portion green; manual visual validation pending)
+- [x] Relevant tests, type-check, lint, and manual visual validation pass.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 Apply this protocol after every subtask and before continuing to the next one.
@@ -221,13 +221,18 @@ Use the following structure after each subtask commit and push:
   - Green: added `WorkspaceHeader.overflow.test.tsx` asserting (1) the breadcrumb's `min-w-0`/`flex-1` (nav) and `min-w-0`/`truncate` (current-label span) contract is preserved once composed inside `WorkspaceHeader`, (2) the header's horizontal gutter is `px-6` per Design Clarification #6, and (3) the persistent sidebar keeps its approved `w-52` (208px) width alongside the desktop header. All 3 passed on first run. Full suite: 78 suites / 516 tests passed; `tsc -b` and `eslint` clean.
   - Commit: `FE-NAV-05 subtask 5 (green): Add overflow/gutter/proportions regression coverage`
   - Push: `feature/FE-NAV-05`
-  - Notes: Long breadcrumb labels, real page-level horizontal overflow, 200% browser zoom usability, and unclipped focus indicators are not meaningfully simulable in jsdom (no real layout/paint) and are **manual-only** checks, consistent with Design Clarification #8. The dev server was started (`npm run dev` on `frontend/`) and `/new-analysis` opened in a browser tab for manual confirmation; this agent session has no screenshot/visual-inspection tool access, so the following manual checks are **pending human confirmation** rather than agent-verified: long-label truncation at real widths, absence of page-level horizontal scroll, 200% zoom usability, and unclipped focus rings on the breadcrumb/header. These should be confirmed in the browser before closing out this ticket.
+  - Notes: Long breadcrumb labels, real page-level horizontal overflow, 200% browser zoom usability, and unclipped focus indicators are not meaningfully simulable in jsdom (no real layout/paint) and were **manual-only** checks, consistent with Design Clarification #8. The dev server was started (`npm run dev` on `frontend/`) and `/new-analysis` opened in a browser for manual confirmation. User confirmed all manual visual checks pass: long-label truncation at real widths, no page-level horizontal scroll, 200% zoom usability, and unclipped focus rings on the breadcrumb/header.
 
 ## Final verification
-_(filled in once all subtasks are complete)_
+All 5 subtasks complete. Full automated suite: 78 suites / 516 tests passing; `tsc -b` and `eslint` clean across all touched files. Manual visual validation (truncation at real widths, no page-level horizontal overflow, 200% zoom usability, unclipped focus indicators) confirmed by the user in-browser. All Acceptance Criteria above are satisfied. Ticket is complete.
 
 ## Checkpoint log
-_(filled in as each subtask completes)_
+- Subtask 1 — commit `4c5ff7d`, pushed to `feature/FE-NAV-05`.
+- Subtask 2 — commit `e60ecad`, pushed to `feature/FE-NAV-05`.
+- Subtask 3 — commit `977ca59`, pushed to `feature/FE-NAV-05`.
+- Subtask 4 — commit `0da91cd`, pushed to `feature/FE-NAV-05`.
+- Subtask 5 — commit `552dfd8` (automated coverage), commit `c25417b` (checklist status update), pushed to `feature/FE-NAV-05`.
+- Final checklist/manual-confirmation update — this commit.
 
 ## Notes
 - FE-NAV-01 is a hard dependency (persistent sidebar + shared navigation metadata).
