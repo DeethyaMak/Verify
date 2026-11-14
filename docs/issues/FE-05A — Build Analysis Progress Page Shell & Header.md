@@ -164,6 +164,10 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: wired `AnalysisPage` into `AnalysisProgressLayout` (progress/error content on the left; Live Signals, Analysis Context, and a Cancel Analysis card with a `secondaryAction` slot for Try again/sign-in on the right), passed `badge={<AnalysisStatusBadge />}` to `AnalysisStageLayout`, added a self-captured `startedAt` (`useState(() => new Date())`), and added `cancelLabel`/`secondaryAction` props to `AnalysisProgressLayout` to host the existing retry/sign-in/edit-input affordances (Scope Decision 6). Updated `analysis-flow.test.tsx`'s one affected assertion (`"Cancel"` → `"Cancel analysis"`). All 22 `analysis-page.test.tsx` tests pass; full suite (538/538), `tsc -b`, and ESLint pass with no regressions.
   - Commit: `FE-05A subtask 2 (green): Wire AnalysisPage into AnalysisProgressLayout with AnalysisStatusBadge, project-name title, Live Signals, Analysis Context, and Cancel analysis action`
   - Push: `feature/FE-05A`
-- [ ] Subtask 3 — Verify workflow stepper completed/current/inactive states
+- [x] Subtask 3 — Verify workflow stepper completed/current/inactive states
+  - Red: N/A — per Clarification 4, `WorkflowStep`/`WorkflowStepper` already derive status purely from `stepNumber` vs. `currentStep`, so no production change was anticipated; this subtask adds verification only.
+  - Added `renders the full Input=completed, Analysis=current, Results=inactive workflow contract` to `analysis-page.test.tsx`, asserting Input has `(completed)` text and no `aria-current`, Analysis has `aria-current="step"` and no `(completed)` text, and Results has neither. Passed immediately with no production changes (539/539 full suite, `tsc -b` clean).
+  - Commit: `FE-05A subtask 3: Add regression test verifying WorkflowStepper completed/current/inactive contract on the Analysis stage`
+  - Push: `feature/FE-05A`
 - [ ] Subtask 4 — Add analysis status badge
 - [ ] Subtask 5 — Integrate into analysis-stage routing/orchestration
