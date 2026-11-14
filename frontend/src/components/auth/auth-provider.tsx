@@ -79,6 +79,20 @@ export function AuthProvider({ client, children }: AuthProviderProps) {
         await client?.auth.signOut();
     }, [client]);
 
+    const updateDisplayName = useCallback<AuthValue["updateDisplayName"]>(
+        async (name) => {
+            if (!client) {
+                throw new Error("Sign-in is not configured.");
+            }
+            // Save the name in Supabase. The sidebar already reads full_name, so it updates too.
+            const { error } = await client.auth.updateUser({ data: { full_name: name } });
+            if (error) {
+                throw new Error(error.message);
+            }
+        },
+        [client]
+    );
+
     const value = useMemo<AuthValue>(
         () => ({
             status: loading ? "loading" : session ? "signed-in" : "signed-out",
@@ -87,8 +101,9 @@ export function AuthProvider({ client, children }: AuthProviderProps) {
             signIn,
             signUp,
             signOut,
+            updateDisplayName
         }),
-        [client, loading, session, signIn, signUp, signOut]
+        [client, loading, session, signIn, signUp, signOut, updateDisplayName,]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

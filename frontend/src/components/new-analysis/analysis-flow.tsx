@@ -21,6 +21,8 @@ export function AnalysisFlow() {
     const [draft, setDraft] = useState<AnalysisDraft | undefined>();
     const [result, setResult] = useState<AnalysisResult | null>(null);
     const [error, setError] = useState<string | null>(null);
+    /** When the current analysis attempt began; reset on every `start()` call (including retries), since AnalysisPage stays mounted across a retry. */
+    const [startedAt, setStartedAt] = useState<Date | null>(null);
     /** Set when `error` is the guest analysis cap (a 403 from the backend, FE-NAV-03). */
     const [capReached, setCapReached] = useState(false);
     const controllerRef = useRef<AbortController | null>(null);
@@ -48,6 +50,7 @@ export function AnalysisFlow() {
         setResult(null);
         setError(null);
         setCapReached(false);
+        setStartedAt(new Date());
         setStage("analysis");
 
         try {
@@ -92,6 +95,7 @@ export function AnalysisFlow() {
                 capReached={capReached}
                 onCancel={backToInput}
                 onRetry={() => start(draft)}
+                startedAt={startedAt ?? undefined}
             />
         );
     }

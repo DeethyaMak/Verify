@@ -17,11 +17,96 @@ describe("AnalysisPage", () => {
         expect(screen.getByRole("progressbar", { name: "Analysis in progress" })).toBeInTheDocument();
     });
 
+    /**
+     * Regression test (FE-05A subtask 3 / Clarification 4): WorkflowStepper
+     * already derives completed/current/inactive purely from stepNumber vs.
+     * currentStep, so passing currentStep="analysis" must mark Input
+     * completed, Analysis current, and Results inactive with no further
+     * production changes.
+     */
+    it("renders the full Input=completed, Analysis=current, Results=inactive workflow contract", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        const input = screen.getByTestId("workflow-step-input");
+        const analysis = screen.getByTestId("workflow-step-analysis");
+        const results = screen.getByTestId("workflow-step-results");
+
+        expect(input).toHaveTextContent("(completed)");
+        expect(input).not.toHaveAttribute("aria-current");
+
+        expect(analysis).toHaveAttribute("aria-current", "step");
+        expect(analysis).not.toHaveTextContent("(completed)");
+
+        expect(results).not.toHaveAttribute("aria-current");
+        expect(results).not.toHaveTextContent("(completed)");
+    });
+
+    it("shows the AnalysisStatusBadge instead of PrivacyBadge on the Analysis stage", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByTestId("analysis-status-badge")).toBeInTheDocument();
+        expect(screen.queryByTestId("privacy-badge")).not.toBeInTheDocument();
+    });
+
+    /**
+     * FE-05A subtask 4 / Acceptance Criteria: status must be communicated by
+     * text and an icon, not color alone, when the badge is actually rendered
+     * on this page (not just in AnalysisStatusBadge's own isolated tests).
+     */
+    it("communicates the AnalysisStatusBadge's status via text and an icon, not color alone", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        const badge = screen.getByTestId("analysis-status-badge");
+        expect(badge).toHaveTextContent(/analysis in progress/i);
+        expect(badge.querySelector("svg[aria-hidden='true']")).toBeInTheDocument();
+    });
+
+    it("includes the project name in the title when available", () => {
+        const draft: AnalysisDraft = {
+            ...DRAFT,
+            context: { ...EMPTY_PROJECT_CONTEXT, projectName: "Authentication Service" },
+        };
+        render(<AnalysisPage draft={draft} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByRole("heading", { name: "Analyzing Authentication Service" })).toBeInTheDocument();
+    });
+
+    it("shows the Analysis Context card with the real project/framework fields and a started time", () => {
+        const draft: AnalysisDraft = {
+            ...DRAFT,
+            context: { ...EMPTY_PROJECT_CONTEXT, projectName: "Authentication Service", framework: "Django" },
+        };
+        render(<AnalysisPage draft={draft} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByRole("heading", { name: /analysis context/i })).toBeInTheDocument();
+        expect(screen.getByText("Authentication Service")).toBeInTheDocument();
+        expect(screen.getByText("Django")).toBeInTheDocument();
+        expect(screen.getByText("Started")).toBeInTheDocument();
+    });
+
+    it("omits the Live Signals card for a pasted snippet (no real signal to show)", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.queryByRole("heading", { name: /live signals/i })).not.toBeInTheDocument();
+    });
+
+    it("shows the Live Signals card with the real files-submitted count for a multi-file draft", () => {
+        const files: AnalysisDraft = {
+            source: "files",
+            files: [new File(["a"], "a.py"), new File(["b"], "b.ts")],
+            context: EMPTY_PROJECT_CONTEXT,
+        };
+        render(<AnalysisPage draft={files} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        expect(screen.getByRole("heading", { name: /live signals/i })).toBeInTheDocument();
+        expect(screen.getByText("2 files submitted")).toBeInTheDocument();
+    });
+
     it("lets the user cancel while analyzing", async () => {
         const onCancel = jest.fn();
         render(<AnalysisPage draft={DRAFT} error={null} onCancel={onCancel} onRetry={jest.fn()} />);
 
-        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await userEvent.click(screen.getByRole("button", { name: "Cancel analysis" }));
 
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
