@@ -170,6 +170,31 @@ describe("AnalysisFlow", () => {
         expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
     });
 
+    /**
+     * FE-05A subtask 5: the Analysis stage shell (title + Analysis Context
+     * card) must reflect the real project context entered on Input, when
+     * driven through the full AnalysisFlow orchestration, not just when
+     * AnalysisPage is unit-tested in isolation with a hand-built draft.
+     */
+    it("shows the real project context on the Analysis stage once submitted from Input", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await user.type(screen.getByLabelText("Project name"), "Auth Service");
+        await user.selectOptions(screen.getByLabelText("Framework"), "React");
+        await submitFile(user);
+
+        expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Analyzing Auth Service" })).toBeInTheDocument();
+        const contextCard = screen.getByTestId("analysis-context-card");
+        expect(contextCard).toHaveTextContent("Auth Service");
+        expect(contextCard).toHaveTextContent("React");
+
+        await act(async () => resolve(RESULT));
+    });
+
     it("sends the project context with the draft and restores it when returning to Input", async () => {
         const user = userEvent.setup({ applyAccept: false });
         jest.mocked(runAnalysis).mockRejectedValue(new Error("Server unreachable."));
