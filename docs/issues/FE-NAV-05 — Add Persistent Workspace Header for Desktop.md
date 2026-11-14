@@ -1,0 +1,238 @@
+# FE-NAV-05 — Add Persistent Workspace Header for Desktop
+
+## Issue metadata
+- Type: Story
+- Priority: Medium
+- Dependencies: FE-NAV-01, FE-NAV-04
+- GitHub: #70
+- Estimate: 1–2 points
+- Status: Not started
+
+## Description / User Story
+As a Verify user on desktop, I want a persistent workspace header above the main content so that I can always see my current location in the application without relying only on the sidebar.
+
+## Goal
+Add a persistent desktop workspace header that hosts the route-driven breadcrumb from FE-NAV-04.
+
+This ticket should extend the existing application shell without changing the breadcrumb's route-mapping logic.
+
+## Design Clarifications (resolved before implementation)
+These answer the open questions raised during ticket review and supersede any conflicting detail earlier in this ticket.
+
+1. **Reuse `Breadcrumb.tsx` as-is.** FE-NAV-04 built `frontend/src/components/navigation/Breadcrumb.tsx`, not `WorkspaceBreadcrumbs.tsx`. Reuse it unmodified inside the new `WorkspaceHeader`. Do not rename/move it solely to match this ticket's suggested filename, and do not recreate route-mapping logic.
+2. **Breadcrumb renders in both headers.** `Breadcrumb` stays in the existing mobile-only header *and* is added to the new desktop `WorkspaceHeader`. Both headers — and both `nav[aria-label="Breadcrumb"]` landmarks — may exist in the DOM simultaneously; responsive CSS classes control which is visually shown. Tests must scope queries to the relevant header (or use `getAllByRole`) rather than assuming a single breadcrumb landmark. Do not remove the mobile breadcrumb just to avoid duplicate landmarks in jsdom.
+3. **Background token.** `WorkspaceHeader` uses `bg-sidebar` to match the existing mobile shell chrome, plus the shared thin bottom border (`border-b`, default `border` token) already used elsewhere in `AppShell`.
+4. **Header height.** Use `h-16` (64px).
+5. **No sticky positioning.** `AppShell` already keeps header-level chrome outside the independently scrolling `<main>` region, so `WorkspaceHeader` does not need (and should not add) `sticky`/`top-0` positioning.
+6. **Horizontal gutter.** Use `px-6` as the desktop header's horizontal gutter. Do not refactor existing page-level padding in this ticket — approximate alignment with page content is acceptable; page-wide gutter normalization can be a future follow-up.
+7. **Single shared breakpoint.** Use the existing `lg` breakpoint consistently: below `lg` shows the mobile header/navigation; `lg` and above shows the persistent sidebar + desktop `WorkspaceHeader`.
+8. **Responsive test style.** Follow the repo's existing responsive test pattern (Tailwind class-name assertions, e.g. `lg:hidden` / `hidden lg:flex`) rather than adding viewport/matchMedia test infrastructure. Manual browser validation remains required for real layout behavior (per Subtask 5).
+
+## Components
+- `frontend/src/components/layout/AppShell.tsx` (exists — integrate the new desktop header above `<main>`, to the right of the persistent sidebar, without disturbing the existing mobile-only `<header>`)
+- `frontend/src/components/layout/WorkspaceHeader.tsx` (new — desktop-only persistent header shell, `hidden lg:flex`, reusing `Breadcrumb` from FE-NAV-04)
+- `frontend/src/components/navigation/Breadcrumb.tsx` (exists from FE-NAV-04 — reused as-is in both the mobile header and the new `WorkspaceHeader`; not renamed to `WorkspaceBreadcrumbs.tsx`)
+
+## Desktop Design
+The desktop layout should become:
+
+```
+┌───────────────┬─────────────────────────────────────────┐
+│               │ Workspace > Code Review                 │
+│               ├─────────────────────────────────────────┤
+│   Sidebar     │                                         │
+│   ~208px      │              Page Content               │
+│               │                                         │
+│               │                                         │
+└───────────────┴─────────────────────────────────────────┘
+```
+
+### Header placement
+- Persistent across desktop protected/application pages.
+- Located above `<main>`.
+- Begins immediately to the right of the persistent sidebar.
+- Does not overlap or sit beneath the sidebar.
+- Main content begins below the header.
+
+### Design Requirements
+- Match Verify's existing dark developer-tool aesthetic.
+- Header height should be approximately 64–68px.
+- Background should use the application canvas/surface treatment.
+- Bottom border: thin 1px shared border token.
+- Avoid heavy shadows.
+- Keep breadcrumb aligned with the page-content gutter.
+- Use Inter for breadcrumb/header text.
+- Header should visually remain subordinate to page-level headings.
+- Do not create a traditional large navbar.
+
+### Breadcrumb
+Reuse FE-NAV-04 behavior:
+
+```
+Workspace > Code Review
+Workspace > Projects
+Workspace > History
+Workspace > Documentation
+Workspace > Profile
+Workspace > Settings
+```
+
+`Workspace` remains non-interactive for now.
+
+## Responsive Behavior
+
+### Desktop (lg+ or the project's established sidebar breakpoint)
+Show: Persistent Sidebar + Persistent `WorkspaceHeader`.
+
+### Narrow
+- Do not render a second desktop header.
+- Continue using the existing narrow/mobile header behavior from navigation work, including the mobile menu trigger.
+- The desktop header and mobile header should not render simultaneously.
+
+## Current Scope
+This ticket should include:
+- desktop header structure
+- breadcrumb placement
+- `AppShell` integration
+- responsive desktop/mobile handoff
+- layout spacing
+- overflow/truncation behavior
+
+## Out of Scope
+Do not add:
+- system-status indicator
+- notification button
+- notification panel
+- search
+- workspace selector
+- user/account controls
+- new breadcrumb routing logic
+- third-level breadcrumbs
+
+Those can be separate tickets if needed.
+
+## Subtasks
+
+### Subtask 1 — Add Desktop Header Layout Tests
+- [ ] Write failing tests first for:
+  - desktop `WorkspaceHeader` presence
+  - breadcrumb rendering inside header
+  - desktop/mobile visibility contract
+  - `<main>` remaining separate from the header
+- [ ] Then implement the minimal header shell.
+
+### Subtask 2 — Integrate Breadcrumb
+- [ ] Reuse `Breadcrumb`/`WorkspaceBreadcrumbs` from FE-NAV-04.
+- [ ] Do not duplicate route-to-label metadata.
+- [ ] Verify route changes update the desktop breadcrumb.
+- [ ] Verify `/new-analysis` displays `Workspace > Code Review`.
+
+### Subtask 3 — Integrate with AppShell
+- [ ] Place header above page content.
+- [ ] Ensure sidebar remains full-height.
+- [ ] Ensure the header begins to the right of the sidebar.
+- [ ] Prevent header/main overlap.
+- [ ] Keep main content independently scrollable if that is the existing shell behavior.
+
+### Subtask 4 — Responsive Handoff
+- [ ] Desktop shows persistent header.
+- [ ] Narrow layouts retain the existing mobile header.
+- [ ] Ensure only one header pattern is visible at a time.
+- [ ] Verify resizing does not create duplicate breadcrumb UI.
+
+### Subtask 5 — Overflow & Visual Validation
+- [ ] Test and manually verify:
+  - long breadcrumb labels truncate safely
+  - no page-level horizontal overflow
+  - header remains usable at 200% zoom
+  - focus indicators are not clipped
+  - page content aligns with header gutter
+  - desktop widths match the approved shell proportions
+
+## Acceptance Criteria
+- [ ] A persistent workspace header appears on desktop application pages.
+- [ ] Header is positioned above the main content and to the right of the persistent sidebar.
+- [ ] Header reuses the route-driven breadcrumb from FE-NAV-04.
+- [ ] `/new-analysis` displays `Workspace > Code Review`.
+- [ ] Projects, History, Documentation, Profile, and Settings display their correct breadcrumb labels.
+- [ ] Breadcrumb state remains synchronized with sidebar route state.
+- [ ] Desktop and mobile headers are mutually exclusive at their respective breakpoints.
+- [ ] Main page content does not overlap the header.
+- [ ] Header does not introduce unintended horizontal overflow.
+- [ ] Long breadcrumb labels truncate without resizing or overlapping the layout.
+- [ ] Header remains readable and usable at 200% browser zoom.
+- [ ] No placeholder status/notification controls are introduced.
+- [ ] Existing mobile navigation behavior remains unchanged.
+- [ ] Relevant tests, type-check, lint, and manual visual validation pass.
+
+## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
+Apply this protocol after every subtask and before continuing to the next one.
+
+### Required sequence after each subtask
+1. Add/update the failing test first.
+2. Run the focused test and confirm the expected failure.
+3. Implement the minimum production change.
+4. Re-run focused tests.
+5. Run relevant type-check/lint checks.
+6. Review only the files modified for that subtask.
+7. Stop.
+8. Stage only those files (do not use `git add .`).
+9. Commit with:
+   - `FE-NAV-05 subtask N (red|green|review): <summary>`
+10. Push the current feature branch.
+11. Update this issue with the completed checkpoint.
+12. Stop again before beginning the next subtask.
+
+Do not batch unrelated subtasks or modify FE-NAV-04 breadcrumb logic unless an integration bug is discovered.
+
+### Required checkpoint format inside this issue
+Use the following structure after each subtask commit and push:
+
+- [ ] Subtask 1 — Add Desktop Header Layout Tests
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 2 — Integrate Breadcrumb
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 3 — Integrate with AppShell
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 4 — Responsive Handoff
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+- [ ] Subtask 5 — Overflow & Visual Validation
+  - Red:
+  - Green:
+  - Commit:
+  - Push:
+  - Notes:
+
+## Final verification
+_(filled in once all subtasks are complete)_
+
+## Checkpoint log
+_(filled in as each subtask completes)_
+
+## Notes
+- FE-NAV-01 is a hard dependency (persistent sidebar + shared navigation metadata).
+- FE-NAV-04 is a hard dependency (route-driven breadcrumb component and `getBreadcrumbLabel` metadata).
+- Do not recreate breadcrumb route-mapping logic; reuse the existing `Breadcrumb` component and `navigationItems.ts` metadata from FE-NAV-04.
+- Per FE-NAV-04 Design Clarification #1, no persistent desktop header existed prior to this ticket — this is net-new desktop UI, while the existing mobile-only header behavior must remain unchanged.
+- Each subtask requires a mandatory checkpoint: test, implement, commit, push, then update this issue file before moving forward.
+- The Copilot agent must stop after every subtask and complete the required TDD + Git checkpoint sequence before proceeding.
