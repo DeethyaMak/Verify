@@ -195,12 +195,12 @@ Use the following structure after each subtask commit and push:
   - Push: `feature/FE-NAV-05`
   - Notes: Not yet wired into `AppShell` — that integration is Subtask 3, per scope. Styling values (`h-16`, `bg-sidebar`, `px-6`, `lg` breakpoint) follow Design Clarifications #3/#4/#6/#7 above.
 
-- [ ] Subtask 2 — Integrate Breadcrumb
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 2 — Integrate Breadcrumb
+  - Red: N/A — `WorkspaceHeader` already composes the existing `Breadcrumb` with no component-local state (same situation as FE-NAV-04 subtask 4), so there was no behavior left to make fail; this subtask adds regression/integration coverage rather than new production code.
+  - Green: added `WorkspaceHeader.routing.test.tsx` verifying `/new-analysis` shows `Workspace` + `Code Review` (asserted as two text fragments since the `>` separator is a `ChevronRight` icon, not a literal character, per FE-NAV-04), each of Projects/History/Documentation/Profile/Settings resolves its correct label inside the header, and a route change (`navigate`) updates the header's breadcrumb. All 7 tests passed on first run. Full suite: 75 suites / 503 tests passed; `tsc -b` and `eslint` clean.
+  - Commit: `FE-NAV-05 subtask 2 (green): Verify WorkspaceHeader breadcrumb resolves and updates per route`
+  - Push: `feature/FE-NAV-05`
+  - Notes: No second route-to-label mapping was introduced; `WorkspaceHeader` continues to delegate entirely to FE-NAV-04's `Breadcrumb`/`getBreadcrumbLabel`.
 
 - [ ] Subtask 3 — Integrate with AppShell
   - Red:
