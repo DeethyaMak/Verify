@@ -209,12 +209,12 @@ Use the following structure after each subtask commit and push:
   - Push: `feature/FE-NAV-05`
   - Notes: `WorkspaceHeader` and the mobile header both remain permanently in the DOM (CSS-only `hidden lg:flex` / `lg:hidden` toggle), matching the established `Sidebar`/`MobileNavigation` pattern and Design Clarification #2/#7. No sticky positioning was added, per Design Clarification #5 — `WorkspaceHeader` sits in the fixed (non-scrolling) flex column alongside the mobile header, above the independently-scrolling `<main>`.
 
-- [ ] Subtask 4 — Responsive Handoff
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 4 — Responsive Handoff
+  - Red: N/A — the desktop/mobile handoff contract was already satisfied by Subtask 3's implementation (complementary `lg:hidden` / `hidden lg:flex` classes on the two headers), so there was no behavior left to make fail; this subtask adds dedicated regression coverage for the handoff contract itself, following the same "no genuine red" precedent as FE-NAV-04 subtask 4.
+  - Green: added `AppShell.responsiveHandoff.test.tsx` asserting (1) the mobile header's and `WorkspaceHeader`'s responsive classes are complementary (`lg:hidden` vs. `hidden`+`lg:flex`, with neither accidentally also carrying the other's class), (2) exactly two breadcrumb landmarks exist in the DOM (one per header, never more), and (3) a real route change via `navigate()` still leaves exactly one breadcrumb per header with no duplication. All 3 passed on first run (after fixing an initial test-authoring mistake where `rerender()` with new `MemoryRouter initialEntries` doesn't actually navigate, since `initialEntries` is only read on first mount — replaced with a `useNavigate()`-driven harness matching the pattern already used in `Breadcrumb.routing.test.tsx`/`WorkspaceHeader.routing.test.tsx`). Full suite: 77 suites / 513 tests passed; `tsc -b` and `eslint` clean.
+  - Commit: `FE-NAV-05 subtask 4 (green): Add regression coverage for desktop/mobile header handoff`
+  - Push: `feature/FE-NAV-05`
+  - Notes: Per Design Clarification #8, no viewport/matchMedia simulation was added — this remains class-assertion-based like the rest of the repo. Manual resize verification remains required and is covered in Subtask 5.
 
 - [ ] Subtask 5 — Overflow & Visual Validation
   - Red:
