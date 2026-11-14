@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -58,8 +58,13 @@ describe("AppShell", () => {
 
         const trigger = screen.getByRole("button", { name: /open navigation menu/i });
         const header = trigger.closest("header");
-        const breadcrumb = screen.getByRole("navigation", { name: /breadcrumb/i });
         expect(header).not.toBeNull();
+        // FE-NAV-05 also renders a Breadcrumb inside the desktop
+        // WorkspaceHeader; both coexist in the DOM (visibility is CSS-driven),
+        // so scope this query to the mobile header's own breadcrumb rather
+        // than asserting a single breadcrumb landmark exists (Design
+        // Clarification #2).
+        const breadcrumb = within(header as HTMLElement).getByRole("navigation", { name: /breadcrumb/i });
         expect(header?.contains(breadcrumb)).toBe(true);
         expect(breadcrumb).toHaveTextContent("Code Review");
     });
