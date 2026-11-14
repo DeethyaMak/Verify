@@ -17,6 +17,30 @@ describe("AnalysisPage", () => {
         expect(screen.getByRole("progressbar", { name: "Analysis in progress" })).toBeInTheDocument();
     });
 
+    /**
+     * Regression test (FE-05A subtask 3 / Clarification 4): WorkflowStepper
+     * already derives completed/current/inactive purely from stepNumber vs.
+     * currentStep, so passing currentStep="analysis" must mark Input
+     * completed, Analysis current, and Results inactive with no further
+     * production changes.
+     */
+    it("renders the full Input=completed, Analysis=current, Results=inactive workflow contract", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        const input = screen.getByTestId("workflow-step-input");
+        const analysis = screen.getByTestId("workflow-step-analysis");
+        const results = screen.getByTestId("workflow-step-results");
+
+        expect(input).toHaveTextContent("(completed)");
+        expect(input).not.toHaveAttribute("aria-current");
+
+        expect(analysis).toHaveAttribute("aria-current", "step");
+        expect(analysis).not.toHaveTextContent("(completed)");
+
+        expect(results).not.toHaveAttribute("aria-current");
+        expect(results).not.toHaveTextContent("(completed)");
+    });
+
     it("shows the AnalysisStatusBadge instead of PrivacyBadge on the Analysis stage", () => {
         render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
 
