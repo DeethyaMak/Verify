@@ -114,56 +114,56 @@ Those can be separate tickets if needed.
 ## Subtasks
 
 ### Subtask 1 — Add Desktop Header Layout Tests
-- [ ] Write failing tests first for:
+- [x] Write failing tests first for:
   - desktop `WorkspaceHeader` presence
   - breadcrumb rendering inside header
   - desktop/mobile visibility contract
   - `<main>` remaining separate from the header
-- [ ] Then implement the minimal header shell.
+- [x] Then implement the minimal header shell.
 
 ### Subtask 2 — Integrate Breadcrumb
-- [ ] Reuse `Breadcrumb`/`WorkspaceBreadcrumbs` from FE-NAV-04.
-- [ ] Do not duplicate route-to-label metadata.
-- [ ] Verify route changes update the desktop breadcrumb.
-- [ ] Verify `/new-analysis` displays `Workspace > Code Review`.
+- [x] Reuse `Breadcrumb`/`WorkspaceBreadcrumbs` from FE-NAV-04.
+- [x] Do not duplicate route-to-label metadata.
+- [x] Verify route changes update the desktop breadcrumb.
+- [x] Verify `/new-analysis` displays `Workspace > Code Review`.
 
 ### Subtask 3 — Integrate with AppShell
-- [ ] Place header above page content.
-- [ ] Ensure sidebar remains full-height.
-- [ ] Ensure the header begins to the right of the sidebar.
-- [ ] Prevent header/main overlap.
-- [ ] Keep main content independently scrollable if that is the existing shell behavior.
+- [x] Place header above page content.
+- [x] Ensure sidebar remains full-height.
+- [x] Ensure the header begins to the right of the sidebar.
+- [x] Prevent header/main overlap.
+- [x] Keep main content independently scrollable if that is the existing shell behavior.
 
 ### Subtask 4 — Responsive Handoff
-- [ ] Desktop shows persistent header.
-- [ ] Narrow layouts retain the existing mobile header.
-- [ ] Ensure only one header pattern is visible at a time.
-- [ ] Verify resizing does not create duplicate breadcrumb UI.
+- [x] Desktop shows persistent header.
+- [x] Narrow layouts retain the existing mobile header.
+- [x] Ensure only one header pattern is visible at a time.
+- [x] Verify resizing does not create duplicate breadcrumb UI.
 
 ### Subtask 5 — Overflow & Visual Validation
 - [ ] Test and manually verify:
-  - long breadcrumb labels truncate safely
-  - no page-level horizontal overflow
-  - header remains usable at 200% zoom
-  - focus indicators are not clipped
-  - page content aligns with header gutter
-  - desktop widths match the approved shell proportions
+  - [ ] long breadcrumb labels truncate safely (manual confirmation pending)
+  - [ ] no page-level horizontal overflow (manual confirmation pending)
+  - [ ] header remains usable at 200% zoom (manual confirmation pending)
+  - [ ] focus indicators are not clipped (manual confirmation pending)
+  - [x] page content aligns with header gutter (automated: `px-6` contract test)
+  - [x] desktop widths match the approved shell proportions (automated: `w-52` sidebar contract test)
 
 ## Acceptance Criteria
-- [ ] A persistent workspace header appears on desktop application pages.
-- [ ] Header is positioned above the main content and to the right of the persistent sidebar.
-- [ ] Header reuses the route-driven breadcrumb from FE-NAV-04.
-- [ ] `/new-analysis` displays `Workspace > Code Review`.
-- [ ] Projects, History, Documentation, Profile, and Settings display their correct breadcrumb labels.
-- [ ] Breadcrumb state remains synchronized with sidebar route state.
-- [ ] Desktop and mobile headers are mutually exclusive at their respective breakpoints.
-- [ ] Main page content does not overlap the header.
-- [ ] Header does not introduce unintended horizontal overflow.
-- [ ] Long breadcrumb labels truncate without resizing or overlapping the layout.
-- [ ] Header remains readable and usable at 200% browser zoom.
-- [ ] No placeholder status/notification controls are introduced.
-- [ ] Existing mobile navigation behavior remains unchanged.
-- [ ] Relevant tests, type-check, lint, and manual visual validation pass.
+- [x] A persistent workspace header appears on desktop application pages.
+- [x] Header is positioned above the main content and to the right of the persistent sidebar.
+- [x] Header reuses the route-driven breadcrumb from FE-NAV-04.
+- [x] `/new-analysis` displays `Workspace > Code Review`.
+- [x] Projects, History, Documentation, Profile, and Settings display their correct breadcrumb labels.
+- [x] Breadcrumb state remains synchronized with sidebar route state.
+- [x] Desktop and mobile headers are mutually exclusive at their respective breakpoints.
+- [x] Main page content does not overlap the header.
+- [ ] Header does not introduce unintended horizontal overflow. (manual confirmation pending)
+- [ ] Long breadcrumb labels truncate without resizing or overlapping the layout. (manual confirmation pending)
+- [ ] Header remains readable and usable at 200% browser zoom. (manual confirmation pending)
+- [x] No placeholder status/notification controls are introduced.
+- [x] Existing mobile navigation behavior remains unchanged.
+- [ ] Relevant tests, type-check, lint, and manual visual validation pass. (automated portion green; manual visual validation pending)
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 Apply this protocol after every subtask and before continuing to the next one.
