@@ -37,6 +37,10 @@ beforeEach(() => {
     jest.mocked(runAnalysis).mockReset();
 });
 
+afterEach(() => {
+    jest.useRealTimers();
+});
+
 describe("AnalysisFlow", () => {
     it("starts on the Input stage", () => {
         render(<AnalysisFlow />);
@@ -80,6 +84,36 @@ describe("AnalysisFlow", () => {
 
         expect(await screen.findByTestId("results-page")).toBeInTheDocument();
         expect(runAnalysis).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * PR review follow-up (FE-05A): "Started" in the Analysis Context card
+     * should reflect the current attempt, not just the first one.
+     * AnalysisFlow.start() runs again on retry while AnalysisPage stays
+     * mounted (same stage, same component instance), so startedAt must be
+     * owned by AnalysisFlow and passed down, not captured once inside
+     * AnalysisPage.
+     */
+    it("updates the Started time in Analysis Context on retry, not just the first attempt", async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date("2026-01-01T10:00:00"));
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+        jest.mocked(runAnalysis).mockRejectedValueOnce(new Error("Server unreachable."));
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValueOnce(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+        await screen.findByRole("alert");
+        const firstStarted = screen.getByTestId("analysis-context-card").textContent;
+
+        jest.setSystemTime(new Date("2026-01-01T10:05:00"));
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(screen.getByTestId("analysis-context-card").textContent).not.toEqual(firstStarted);
+
+        await act(async () => resolve(RESULT));
     });
 
     it("shows a sign-in CTA instead of retry when the guest analysis cap has been reached", async () => {

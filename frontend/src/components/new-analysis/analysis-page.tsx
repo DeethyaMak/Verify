@@ -16,6 +16,14 @@ export interface AnalysisPageProps {
     capReached?: boolean;
     onCancel: () => void;
     onRetry: () => void;
+    /**
+     * Client-recorded time the current analysis attempt began. Owned by
+     * AnalysisFlow (set on every `start()` call, including retries) so it
+     * updates when the user retries, since AnalysisPage itself stays mounted
+     * across a retry. Falls back to mount time when omitted, e.g. in
+     * AnalysisPage's own isolated tests.
+     */
+    startedAt?: Date;
 }
 
 /**
@@ -24,9 +32,10 @@ export interface AnalysisPageProps {
  * yet, so the indicator is indeterminate and the elapsed time is the only
  * live signal.
  */
-export function AnalysisPage({ draft, error, capReached, onCancel, onRetry }: AnalysisPageProps) {
+export function AnalysisPage({ draft, error, capReached, onCancel, onRetry, startedAt }: AnalysisPageProps) {
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
-    const [startedAt] = useState(() => new Date());
+    const [fallbackStartedAt] = useState(() => new Date());
+    const effectiveStartedAt = startedAt ?? fallbackStartedAt;
 
     useEffect(() => {
         if (error) {
@@ -88,7 +97,7 @@ export function AnalysisPage({ draft, error, capReached, onCancel, onRetry }: An
                         </div>
                         <div className="flex items-center justify-between gap-2">
                             <dt className="text-subtle">Started</dt>
-                            <dd className="font-medium text-foreground">{startedAt.toLocaleTimeString()}</dd>
+                            <dd className="font-medium text-foreground">{effectiveStartedAt.toLocaleTimeString()}</dd>
                         </div>
                     </dl>
                 }
