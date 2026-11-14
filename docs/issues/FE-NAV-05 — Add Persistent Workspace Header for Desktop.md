@@ -188,12 +188,12 @@ Do not batch unrelated subtasks or modify FE-NAV-04 breadcrumb logic unless an i
 ### Required checkpoint format inside this issue
 Use the following structure after each subtask commit and push:
 
-- [ ] Subtask 1 — Add Desktop Header Layout Tests
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 1 — Add Desktop Header Layout Tests
+  - Red: added `WorkspaceHeader.test.tsx` (new) covering header-landmark presence, breadcrumb rendering inside the header, the `hidden lg:flex` responsive class contract, and that the header renders no `<main>` of its own. Confirmed failing (`TS2307: Cannot find module '@/components/layout/WorkspaceHeader'`).
+  - Green: implemented a minimal `WorkspaceHeader.tsx` (`<header className="hidden h-16 shrink-0 items-center border-b bg-sidebar px-6 lg:flex">` wrapping the existing `Breadcrumb`). All 4 new tests passed; full suite: 74 suites / 496 tests passed; `tsc -b` and `eslint` clean on both files.
+  - Commit: `FE-NAV-05 subtask 1 (green): Add WorkspaceHeader shell with desktop layout tests`
+  - Push: `feature/FE-NAV-05`
+  - Notes: Not yet wired into `AppShell` — that integration is Subtask 3, per scope. Styling values (`h-16`, `bg-sidebar`, `px-6`, `lg` breakpoint) follow Design Clarifications #3/#4/#6/#7 above.
 
 - [ ] Subtask 2 — Integrate Breadcrumb
   - Red:
