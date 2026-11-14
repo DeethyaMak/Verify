@@ -202,12 +202,12 @@ Use the following structure after each subtask commit and push:
   - Push: `feature/FE-NAV-05`
   - Notes: No second route-to-label mapping was introduced; `WorkspaceHeader` continues to delegate entirely to FE-NAV-04's `Breadcrumb`/`getBreadcrumbLabel`.
 
-- [ ] Subtask 3 — Integrate with AppShell
-  - Red:
-  - Green:
-  - Commit:
-  - Push:
-  - Notes:
+- [x] Subtask 3 — Integrate with AppShell
+  - Red: added `AppShell.workspaceHeader.test.tsx` asserting the desktop `WorkspaceHeader` (queried via a `workspace-header` test id, added to disambiguate it from the existing mobile header's implicit `banner` role) is present, is a DOM sibling of `<main>` (not nested in/around it), is not nested inside `Sidebar`, appears before `<main>` in document order, and that `<main>`'s `overflow-y-auto` and `Sidebar`'s `h-screen` class contracts are unchanged. Confirmed a true failing run first (4/7 failing on `getByTestId("workspace-header")` not found) after initially discovering a flawed first draft of these tests passed by accident against the existing mobile header's implicit `banner` role.
+  - Green: added `data-testid="workspace-header"` to `WorkspaceHeader.tsx` and rendered `<WorkspaceHeader />` in `AppShell.tsx` between the existing mobile-only `<header>` and `<main>`. Discovered and fixed a pre-existing `AppShell.test.tsx` test that queried `getByRole("navigation", {name: /breadcrumb/i})` unscoped — now ambiguous with two breadcrumb landmarks in the DOM — by scoping it to the mobile header via `within()`, per Design Clarification #2 (do not remove the mobile breadcrumb). Full suite: 76 suites / 510 tests passed; `tsc -b` and `eslint` clean.
+  - Commit: `FE-NAV-05 subtask 3 (green): Integrate WorkspaceHeader into AppShell above main`
+  - Push: `feature/FE-NAV-05`
+  - Notes: `WorkspaceHeader` and the mobile header both remain permanently in the DOM (CSS-only `hidden lg:flex` / `lg:hidden` toggle), matching the established `Sidebar`/`MobileNavigation` pattern and Design Clarification #2/#7. No sticky positioning was added, per Design Clarification #5 — `WorkspaceHeader` sits in the fixed (non-scrolling) flex column alongside the mobile header, above the independently-scrolling `<main>`.
 
 - [ ] Subtask 4 — Responsive Handoff
   - Red:

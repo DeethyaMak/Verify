@@ -10,7 +10,10 @@ import { Breadcrumb } from "@/components/navigation/Breadcrumb";
  */
 export function WorkspaceHeader() {
     return (
-        <header className="hidden h-16 shrink-0 items-center border-b bg-sidebar px-6 lg:flex">
+        <header
+            data-testid="workspace-header"
+            className="hidden h-16 shrink-0 items-center border-b bg-sidebar px-6 lg:flex"
+        >
             <Breadcrumb />
         </header>
     );
