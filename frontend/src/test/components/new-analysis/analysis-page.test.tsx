@@ -48,6 +48,19 @@ describe("AnalysisPage", () => {
         expect(screen.queryByTestId("privacy-badge")).not.toBeInTheDocument();
     });
 
+    /**
+     * FE-05A subtask 4 / Acceptance Criteria: status must be communicated by
+     * text and an icon, not color alone, when the badge is actually rendered
+     * on this page (not just in AnalysisStatusBadge's own isolated tests).
+     */
+    it("communicates the AnalysisStatusBadge's status via text and an icon, not color alone", () => {
+        render(<AnalysisPage draft={DRAFT} error={null} onCancel={jest.fn()} onRetry={jest.fn()} />);
+
+        const badge = screen.getByTestId("analysis-status-badge");
+        expect(badge).toHaveTextContent(/analysis in progress/i);
+        expect(badge.querySelector("svg[aria-hidden='true']")).toBeInTheDocument();
+    });
+
     it("includes the project name in the title when available", () => {
         const draft: AnalysisDraft = {
             ...DRAFT,
