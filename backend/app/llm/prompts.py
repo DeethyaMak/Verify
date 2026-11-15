@@ -97,6 +97,16 @@ def system_prompt(with_related: bool = False, with_context: bool = False) -> str
     )
 
 
+def number_lines(source: str) -> str:
+    """Put each line's number in front of it, like `3 | x = 1`, so the model doesn't have to count lines."""
+    numbered = []
+    line_number = 1
+    for line in source.splitlines():
+        numbered.append(f"{line_number} | {line}")
+        line_number += 1
+    return "\n".join(numbered)
+
+
 def build_review_prompt(
     source: str,
     ast_summary: str,
@@ -117,8 +127,9 @@ def build_review_prompt(
 {grounding}
 {related_section}
 Source code:
+Each line starts with its line number and " | ". The numbers are not part of the code.
 ```
-{source}
+{number_lines(source)}
 ```
 
 Review this code. Report only issues beyond what the static analysis summary \
