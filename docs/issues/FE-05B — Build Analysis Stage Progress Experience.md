@@ -148,5 +148,8 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Commit: `FE-05B subtask 2 (green): Implement AnalysisStageRow`
   - Push: `feature/FE-05B`
 - [ ] Subtask 3 — Build stage list
+  - Red: added `analysis-stage-list.test.tsx` covering all-six-render-in-supplied-order, order-preserved-rather-than-sorted, an empty-array no-throw case, and an ordered-list (`<ol>`) container. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage-list.tsx`, which doesn't exist yet).
+  - Commit: `FE-05B subtask 3 (red): Add failing tests for AnalysisStageList`
+  - Push: `feature/FE-05B`
 - [ ] Subtask 4 — Build percentage/progress bar
 - [ ] Subtask 5 — Connect component to analysis status model
