@@ -140,9 +140,12 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-stage.tsx` with the shared `AnalysisStageStatus`/`AnalysisStage` types, `STAGE_STATUS_LABEL`, `getStageStatusText` (duration-or-label fallback), and `StageStatusIcon` (aria-hidden `Check`/`Loader2`(spinning)/`Circle`/no-icon per status). All 10 new tests pass; full suite (685/685) and `tsc -b` pass with no regressions; lint shows only the same pre-existing `react-refresh/only-export-components` warning pattern already present in `severity-chip.tsx`.
   - Commit: `FE-05B subtask 1 (green): Implement stage-state text/icon rendering primitives`
   - Push: `feature/FE-05B`
-- [ ] Subtask 2 — Build reusable `AnalysisStageRow`
+- [x] Subtask 2 — Build reusable `AnalysisStageRow`
   - Red: added `analysis-stage-row.test.tsx` covering name/description/duration rendering, the completed-missing-duration fallback, running/queued/pending labels and icons, a `data-status` attribute per status for distinct styling, graceful rendering with no description, long-description containment, and icon `aria-hidden` paired with visible status text. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage-row.tsx`, which doesn't exist yet).
   - Commit: `FE-05B subtask 2 (red): Add failing tests for AnalysisStageRow`
+  - Push: `feature/FE-05B`
+  - Green: implemented `analysis-stage-row.tsx`, composing `StageStatusIcon`/`getStageStatusText` with the stage name, optional truncated description, a `data-status` attribute, and an sr-only `(Completed)` label paired with a visible duration so state is never color/icon-only. All 9 new tests pass; full suite (694/694), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05B subtask 2 (green): Implement AnalysisStageRow`
   - Push: `feature/FE-05B`
 - [ ] Subtask 3 — Build stage list
 - [ ] Subtask 4 — Build percentage/progress bar
