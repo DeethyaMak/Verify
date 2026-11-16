@@ -134,6 +134,9 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
 ## Implementation Progress
 
 - [ ] Subtask 1 — Test stage-state rendering
+  - Red: added `analysis-stage.test.tsx` covering `getStageStatusText` (completed-with-duration, completed-missing-duration fallback, running/queued/pending labels, duration ignored for non-completed statuses) and `StageStatusIcon` (hidden icon per status, animated running icon, no icon for pending, visually distinct icon per status). Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage.tsx`, which doesn't exist yet).
+  - Commit: `FE-05B subtask 1 (red): Add failing tests for stage-state text/icon rendering primitives`
+  - Push: `feature/FE-05B`
 - [ ] Subtask 2 — Build reusable `AnalysisStageRow`
 - [ ] Subtask 3 — Build stage list
 - [ ] Subtask 4 — Build percentage/progress bar
