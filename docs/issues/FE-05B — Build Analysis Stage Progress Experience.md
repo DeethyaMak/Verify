@@ -147,9 +147,12 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-stage-row.tsx`, composing `StageStatusIcon`/`getStageStatusText` with the stage name, optional truncated description, a `data-status` attribute, and an sr-only `(Completed)` label paired with a visible duration so state is never color/icon-only. All 9 new tests pass; full suite (694/694), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05B subtask 2 (green): Implement AnalysisStageRow`
   - Push: `feature/FE-05B`
-- [ ] Subtask 3 — Build stage list
+- [x] Subtask 3 — Build stage list
   - Red: added `analysis-stage-list.test.tsx` covering all-six-render-in-supplied-order, order-preserved-rather-than-sorted, an empty-array no-throw case, and an ordered-list (`<ol>`) container. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage-list.tsx`, which doesn't exist yet).
   - Commit: `FE-05B subtask 3 (red): Add failing tests for AnalysisStageList`
+  - Push: `feature/FE-05B`
+  - Green: implemented `analysis-stage-list.tsx`, mapping supplied `AnalysisStage[]` to `AnalysisStageRow`s inside an `<ol>` in the exact supplied order (no sorting/reinterpretation). All 4 new tests pass; full suite (698/698), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05B subtask 3 (green): Implement AnalysisStageList`
   - Push: `feature/FE-05B`
 - [ ] Subtask 4 — Build percentage/progress bar
 - [ ] Subtask 5 — Connect component to analysis status model
