@@ -154,8 +154,11 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-stage-list.tsx`, mapping supplied `AnalysisStage[]` to `AnalysisStageRow`s inside an `<ol>` in the exact supplied order (no sorting/reinterpretation). All 4 new tests pass; full suite (698/698), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05B subtask 3 (green): Implement AnalysisStageList`
   - Push: `feature/FE-05B`
-- [ ] Subtask 4 — Build percentage/progress bar
+- [x] Subtask 4 — Build percentage/progress bar
   - Red: added `analysis-progress-bar.test.tsx` covering accessible progress semantics (`role="progressbar"`, `aria-valuenow/min/max`), the fill width reflecting `progressPercent`, and clamping of out-of-range values (>100 and negative) so the bar never overflows or breaks layout. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-progress-bar.tsx`, which doesn't exist yet).
   - Commit: `FE-05B subtask 4 (red): Add failing tests for AnalysisProgressBar`
+  - Push: `feature/FE-05B`
+  - Green: implemented `analysis-progress-bar.tsx`, a presentational `role="progressbar"` bar that clamps the caller-supplied `progressPercent` to [0, 100] and sets the fill's inline `width`. All 4 new tests pass; full suite (702/702), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05B subtask 4 (green): Implement AnalysisProgressBar`
   - Push: `feature/FE-05B`
 - [ ] Subtask 5 — Connect component to analysis status model
