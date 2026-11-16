@@ -141,6 +141,9 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Commit: `FE-05B subtask 1 (green): Implement stage-state text/icon rendering primitives`
   - Push: `feature/FE-05B`
 - [ ] Subtask 2 — Build reusable `AnalysisStageRow`
+  - Red: added `analysis-stage-row.test.tsx` covering name/description/duration rendering, the completed-missing-duration fallback, running/queued/pending labels and icons, a `data-status` attribute per status for distinct styling, graceful rendering with no description, long-description containment, and icon `aria-hidden` paired with visible status text. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage-row.tsx`, which doesn't exist yet).
+  - Commit: `FE-05B subtask 2 (red): Add failing tests for AnalysisStageRow`
+  - Push: `feature/FE-05B`
 - [ ] Subtask 3 — Build stage list
 - [ ] Subtask 4 — Build percentage/progress bar
 - [ ] Subtask 5 — Connect component to analysis status model
