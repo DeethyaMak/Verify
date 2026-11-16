@@ -19,7 +19,7 @@ from app.config import (
     REVIEW_WORKERS,
 )
 from app.llm.cleanup import clean_issues, clean_project_issues, is_duplicate_project_issue
-from app.llm.client import get_client, llm_request_options, refusal_reason
+from app.llm.client import get_client, llm_request_options, raw_output, refusal_reason
 from app.llm.project_context import ProjectContext
 from app.llm.prompts import (
     PROJECT_CONTEXT_RULES,
@@ -156,6 +156,9 @@ def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> 
         )
     except Exception as exc:
         logger.exception("Review failed for %s", parsed.path)
+        output = raw_output(exc)
+        if output:
+            logger.error("The model's answer for %s was:\n%s", parsed.path, output)
         refused = refusal_reason(exc)
         # Findings that need no model are still worth showing when the model call fails.
         automatic = _static_issues(item.file.source, parsed.language, parsed.summary.total_lines)

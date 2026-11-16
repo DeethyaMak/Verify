@@ -25,6 +25,9 @@ export function SaveToProject({ draft, onSaved }: { draft: AnalysisDraft; onSave
     const { status } = useAuth();
     const [open, setOpen] = useState(false);
     const [projects, setProjects] = useState<Project[] | null>(null);
+    // True while the user's projects are being fetched. The form opens only once they are in, so it never appears
+    // as "new project" and then jumps to an existing one.
+    const [loadingList, setLoadingList] = useState(false);
     const [choice, setChoice] = useState(NEW_PROJECT);
     const [newName, setNewName] = useState(draft.context?.projectName ?? "");
     const [busy, setBusy] = useState(false);
@@ -36,14 +39,18 @@ export function SaveToProject({ draft, onSaved }: { draft: AnalysisDraft; onSave
     }
 
     const show = async () => {
-        setOpen(true);
+        setLoadingList(true);
         setError(null);
         try {
             const existing = await listProjects();
             setProjects(existing);
-            if (existing.length > 0) setChoice(existing[0].id);
+            setChoice(existing.length > 0 ? existing[0].id : NEW_PROJECT);
         } catch (caught) {
+            // Saving into a new project still works without the list, so open the form and say what went wrong.
             setError(caught instanceof Error ? caught.message : "Could not load your projects.");
+        } finally {
+            setLoadingList(false);
+            setOpen(true);
         }
     };
 
@@ -88,8 +95,8 @@ export function SaveToProject({ draft, onSaved }: { draft: AnalysisDraft; onSave
 
     if (!open) {
         return (
-            <Button variant="outline" onClick={() => void show()}>
-                Save to project
+            <Button variant="outline" onClick={() => void show()} disabled={loadingList} aria-busy={loadingList}>
+                {loadingList ? "Loading…" : "Save to project"}
             </Button>
         );
     }

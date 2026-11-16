@@ -139,4 +139,60 @@ describe("SaveToProject", () => {
         expect(await screen.findByRole("alert")).toHaveTextContent("A project can hold 10 files.");
         expect(onSaved).not.toHaveBeenCalled();
     });
+
+    describe("opening the form", () => {
+        it("waits for the user's projects instead of showing the new-project form and then switching", async () => {
+            const user = userEvent.setup();
+            let finish: (projects: ReturnType<typeof project>[]) => void = () => {};
+            mocked.listProjects.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+            renderIt(FILE_DRAFT);
+
+            await user.click(screen.getByRole("button", { name: "Save to project" }));
+
+            // Still loading: no form, no new-project field, and the button says so.
+            expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
+            expect(screen.queryByLabelText("Project")).not.toBeInTheDocument();
+            expect(screen.queryByLabelText("New project name")).not.toBeInTheDocument();
+
+            finish([project()]);
+
+            // The form appears once, already on the existing project, with no new-project field to remove.
+            expect(await screen.findByLabelText("Project")).toHaveValue("pr-1");
+            expect(screen.queryByLabelText("New project name")).not.toBeInTheDocument();
+        });
+
+        it("opens on a new project, with its name field, when the user has none", async () => {
+            const user = userEvent.setup();
+            mocked.listProjects.mockResolvedValue([]);
+            renderIt(FILE_DRAFT);
+
+            await user.click(screen.getByRole("button", { name: "Save to project" }));
+
+            expect(await screen.findByLabelText("Project")).toHaveValue("new");
+            expect(screen.getByLabelText("New project name")).toHaveValue("Auth Service");
+        });
+
+        it("still opens, on a new project, when the projects could not be loaded, and says why", async () => {
+            const user = userEvent.setup();
+            mocked.listProjects.mockRejectedValue(new Error("Could not load your projects."));
+            renderIt(FILE_DRAFT);
+
+            await user.click(screen.getByRole("button", { name: "Save to project" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("Could not load your projects.");
+            expect(screen.getByLabelText("New project name")).toBeInTheDocument();
+        });
+
+        it("goes back to the button when cancelled", async () => {
+            const user = userEvent.setup();
+            renderIt(FILE_DRAFT);
+
+            await user.click(screen.getByRole("button", { name: "Save to project" }));
+            await screen.findByLabelText("Project");
+            await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+            expect(screen.getByRole("button", { name: "Save to project" })).toBeEnabled();
+        });
+    });
 });
+

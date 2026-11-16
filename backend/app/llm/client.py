@@ -4,11 +4,27 @@ import instructor
 from openai import OpenAI, RateLimitError
 
 from app.config import LLM_MAX_ATTEMPTS, LLM_REASONING_EFFORT, LLM_TIMEOUT_SECONDS, OPENROUTER_API_KEY
+from app.llm.json_cleanup import parse_or_repair
 
-_client = instructor.from_openai(
-    OpenAI(base_url="https://openrouter.ai/api/v1", api_key=OPENROUTER_API_KEY),
-    mode=instructor.Mode.JSON,
-)
+def build_client(openai_client: OpenAI) -> instructor.Instructor:
+    """An instructor client whose answers have their JSON mended before they are parsed. A model sometimes writes
+    one stray bracket or a trailing comma, and without this the whole file's review fails on it."""
+    completions = openai_client.chat.completions
+    create = completions.create
+
+    def create_with_repair(*args, **kwargs):
+        response = create(*args, **kwargs)
+        for choice in getattr(response, "choices", None) or []:
+            message = getattr(choice, "message", None)
+            if message is not None and isinstance(message.content, str):
+                message.content = parse_or_repair(message.content)
+        return response
+
+    completions.create = create_with_repair
+    return instructor.from_openai(openai_client, mode=instructor.Mode.JSON)
+
+
+_client = build_client(OpenAI(base_url="https://openrouter.ai/api/v1", api_key=OPENROUTER_API_KEY))
 
 
 def get_client() -> instructor.Instructor:
@@ -51,3 +67,20 @@ def _reset_note(metadata: dict) -> str:
     except (KeyError, TypeError, ValueError, OverflowError, OSError):
         return ". Try again tomorrow"
     return f" until {reset:%H:%M} UTC on {reset:%d %b}"
+
+
+def raw_output(exc: BaseException, limit: int = 2000) -> str | None:
+    """What the model actually wrote, from a failed call, for the log. Without it a malformed answer cannot be
+    diagnosed, because the validation error only quotes a fragment."""
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        completion = getattr(exc, "last_completion", None)
+        try:
+            content = completion.choices[0].message.content
+        except (AttributeError, IndexError, TypeError):
+            content = None
+        if isinstance(content, str):
+            return content if len(content) <= limit else content[:limit] + f"... [{len(content) - limit} more characters]"
+        exc = exc.__cause__ or exc.__context__
+    return None
