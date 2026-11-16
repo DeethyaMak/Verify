@@ -88,7 +88,7 @@ describe("App routing", () => {
         }
     );
 
-    it("given a signed-out visitor at /documentation, when rendered, then the placeholder page is shown without signing in", () => {
+    it("given a signed-out visitor at /documentation, when rendered, then the page is shown with a prompt to sign in, not a redirect", () => {
         render(
             <MemoryRouter initialEntries={["/documentation"]}>
                 <WithAuth value={signedOut()}>
@@ -97,7 +97,8 @@ describe("App routing", () => {
             </MemoryRouter>
         );
 
-        expect(screen.getByTestId("placeholder-page")).toBeInTheDocument();
+        expect(screen.getByTestId("documentation-page")).toBeInTheDocument();
+        expect(screen.getByTestId("documentation-sign-in")).toBeInTheDocument();
         expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
     });
 

@@ -168,7 +168,12 @@ def _all_definitions(summary: AstSummary, language: str) -> list[_Definition]:
 
 def _function_definition(fn: FunctionInfo, language: str, indent: str = "") -> _Definition:
     params = ", ".join(fn.params)
-    if language == "python":
+    if language == "sql":
+        if fn.kind in ("function", "procedure", "trigger"):
+            signature = f"{indent}CREATE {fn.kind.upper()} {fn.name}({params})" + (f" RETURNS {fn.returns}" if fn.returns else "")
+        else:
+            signature = f"{indent}{fn.name}"  # a query: "SELECT orders"
+    elif language == "python":
         signature = f"{indent}def {fn.name}({params})" + (f" -> {fn.returns}" if fn.returns else "")
     else:
         signature = f"{indent}function {fn.name}({params})" + (f": {fn.returns}" if fn.returns else "")
@@ -177,6 +182,8 @@ def _function_definition(fn: FunctionInfo, language: str, indent: str = "") -> _
 
 def _class_definition(cls: ClassInfo, language: str) -> _Definition:
     bases = ", ".join(cls.bases)
+    if language == "sql":
+        return _Definition(cls.name, f"CREATE {(cls.kind or 'object').upper()} {cls.name}", cls.line_start, cls.line_end)
     if language == "python":
         header = f"class {cls.name}" + (f"({bases})" if bases else "")
     else:

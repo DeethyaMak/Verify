@@ -27,7 +27,7 @@ function assertNoDanglingAssignment(code: string) {
  * statements it doesn't fully understand — it only re-flows existing
  * structural characters, which keeps it safe on arbitrary pasted code.
  */
-function formatScriptLike(code: string): string {
+function formatScriptLike(code: string, options: { preprocessor?: boolean } = {}): string {
     const trimmed = code.trim();
     if (trimmed.length === 0) {
         return trimmed;
@@ -115,6 +115,16 @@ function formatScriptLike(code: string): string {
         if (char === "/" && next === "/") {
             flushPendingSpace();
             inLineComment = true;
+            emit(char);
+            continue;
+        }
+
+        // C/C++: a `#include`/`#define` line is kept exactly as written, on its own line.
+        if (options.preprocessor && char === "#" && /^[ \t]*$/.test(trimmed.slice(trimmed.lastIndexOf("\n", i - 1) + 1, i))) {
+            if (!atLineStart) {
+                newline();
+            }
+            inLineComment = true; // copied through to the end of the line, like a comment
             emit(char);
             continue;
         }
@@ -234,6 +244,8 @@ export function formatCode(code: string, language: SupportedLanguage): string {
         case "javascript":
         case "typescript":
             return formatScriptLike(code);
+        case "cpp":
+            return formatScriptLike(code, { preprocessor: true });
         default:
             return code;
     }

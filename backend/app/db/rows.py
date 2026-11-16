@@ -26,13 +26,18 @@ def analysis_row(
     graph: dict[str, Any] | None,
     user_id: str | None = None,
     project_id: str | None = None,
+    version_id: str | None = None,
     context_columns: dict[str, str] | None = None,
+    reference: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """`context_columns` holds only the project-context fields that were provided, so an analysis saved
-    without any context sends no extra columns (and works on a database that has not been migrated)."""
+    without any context sends no extra columns (and works on a database that has not been migrated).
+    `reference` (which of the user's documents it was judged against) is sent only when there was one, for the same reason."""
     return {
         **(context_columns or {}),
+        **({"reference_docs": reference} if reference else {}),
         **({"project_id": project_id} if project_id else {}),
+        **({"version_id": version_id} if version_id else {}),
         "id": analysis_id,
         "user_id": user_id,
         "source_kind": source_kind,

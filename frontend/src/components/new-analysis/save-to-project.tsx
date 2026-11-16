@@ -21,7 +21,7 @@ function filesOf(draft: AnalysisDraft): File[] {
  * "Save to project" for the Results stage: stores the analyzed files in a project so they can be
  * re-analyzed later. Shown only to signed-in users.
  */
-export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
+export function SaveToProject({ draft, onSaved }: { draft: AnalysisDraft; onSaved?: (projectId: string) => void }) {
     const { status } = useAuth();
     const [open, setOpen] = useState(false);
     const [projects, setProjects] = useState<Project[] | null>(null);
@@ -66,6 +66,7 @@ export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
             const result = await saveProjectFiles(target.id, filesOf(draft));
             setSaved({ id: target.id, name: target.name, rejected: result.rejected.length });
             setOpen(false);
+            onSaved?.(target.id);
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Could not save to the project.");
         } finally {

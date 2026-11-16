@@ -3,7 +3,7 @@
  * design skill (.github/skills/SKILL.md) — the single source of truth for
  * `LanguageSelector` and any component that needs a language default.
  */
-export type SupportedLanguage = "typescript" | "javascript" | "python" | "java";
+export type SupportedLanguage = "typescript" | "javascript" | "python" | "java" | "cpp" | "sql";
 
 export const LANGUAGE_OPTIONS = [
     {
@@ -21,12 +21,21 @@ export const LANGUAGE_OPTIONS = [
         label: "Python",
         extension: "py",
     },
-    // Java is disabled until the backend has a Java parser; uncomment to re-enable.
-    // {
-    //     value: "java",
-    //     label: "Java",
-    //     extension: "java",
-    // },
+    {
+        value: "java",
+        label: "Java",
+        extension: "java",
+    },
+    {
+        value: "cpp",
+        label: "C++",
+        extension: "cpp",
+    },
+    {
+        value: "sql",
+        label: "SQL",
+        extension: "sql",
+    },
 ] satisfies ReadonlyArray<{
     value: SupportedLanguage;
     label: string;
@@ -41,6 +50,8 @@ export function getDefaultFileName(language: SupportedLanguage): string {
         javascript: "snippet.js",
         python: "snippet.py",
         java: "Snippet.java",
+        cpp: "snippet.cpp",
+        sql: "snippet.sql",
     };
 
     return defaultNames[language];

@@ -21,6 +21,7 @@ def save_project_analysis(
     context: ProjectContext | None = None,
     user_id: str | None = None,
     project_id: str | None = None,
+    version_id: str | None = None,
 ) -> str | None:
     """Save a project review for `user_id`. Returns the analysis id, or None when saving is off, the
     caller is anonymous, or saving failed."""
@@ -43,7 +44,9 @@ def save_project_analysis(
         graph=result.graph.model_dump(mode="json") if result.graph else None,
         user_id=user_id,
         project_id=project_id,
+        version_id=version_id,
         context_columns=context.db_columns() if context else None,
+        reference=result.reference.model_dump(mode="json") if result.reference else None,
     )
     project_issues = rows.project_issue_rows(analysis_id, result.project.issues if result.project else [])
     return _save(analysis_id, analysis, list(zip(result.files, sources)), project_issues)
@@ -77,6 +80,7 @@ def save_single_review(
         graph=None,
         user_id=user_id,
         context_columns=context.db_columns() if context else None,
+        reference=context.reference.used().model_dump(mode="json") if context and context.reference else None,
     )
     return _save(analysis_id, analysis, [(review, source)], [])
 

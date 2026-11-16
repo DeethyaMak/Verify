@@ -17,11 +17,11 @@ const CONTEXT = { projectName: "Auth Service", primaryGoal: "Security", framewor
 const FILE_DRAFT: AnalysisDraft = { source: "files", files: [new File(["x = 1"], "a.py")], context: CONTEXT };
 const SNIPPET_DRAFT: AnalysisDraft = { source: "snippet", code: "let a = 1;", language: "typescript", context: CONTEXT };
 
-function renderIt(draft: AnalysisDraft, auth: AuthValue = signedIn()) {
+function renderIt(draft: AnalysisDraft, auth: AuthValue = signedIn(), onSaved?: (projectId: string) => void) {
     return render(
         <MemoryRouter>
             <WithAuth value={auth}>
-                <SaveToProject draft={draft} />
+                <SaveToProject draft={draft} onSaved={onSaved} />
             </WithAuth>
         </MemoryRouter>
     );
@@ -110,5 +110,33 @@ describe("SaveToProject", () => {
         expect(await screen.findByRole("alert")).toHaveTextContent("would make 11");
         await user.click(screen.getByRole("button", { name: "Save" }));
         expect(await screen.findByRole("link", { name: "Open project" })).toBeInTheDocument();
+    });
+
+    it("tells the page which project the files went to, only once they are saved", async () => {
+        const user = userEvent.setup();
+        const onSaved = jest.fn();
+        renderIt(FILE_DRAFT, signedIn(), onSaved);
+        await user.click(screen.getByRole("button", { name: "Save to project" }));
+        await screen.findByRole("option", { name: "Auth Service" });
+        expect(onSaved).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(onSaved).toHaveBeenCalledWith("pr-1"));
+        expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not tell the page when saving failed", async () => {
+        const user = userEvent.setup();
+        const onSaved = jest.fn();
+        mocked.saveProjectFiles.mockRejectedValue(new Error("A project can hold 10 files."));
+        renderIt(FILE_DRAFT, signedIn(), onSaved);
+        await user.click(screen.getByRole("button", { name: "Save to project" }));
+        await screen.findByRole("option", { name: "Auth Service" });
+
+        await user.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("A project can hold 10 files.");
+        expect(onSaved).not.toHaveBeenCalled();
     });
 });

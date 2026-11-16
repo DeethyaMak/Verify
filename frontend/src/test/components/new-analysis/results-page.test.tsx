@@ -36,4 +36,15 @@ describe("ResultsPage", () => {
         expect(onNewAnalysis).toHaveBeenCalledTimes(1);
         expect(onEditInput).toHaveBeenCalledTimes(1);
     });
+
+    it("says which documents the analysis was judged against, only when there were some", () => {
+        const reference = { documents: [{ id: "d1", name: "Team standards", kind: "standards" as const, chars_used: 9, chars_total: 9 }], truncated: false };
+        const { rerender } = render(<ResultsPage draft={DRAFT} result={RESULT} onEditInput={jest.fn()} onNewAnalysis={jest.fn()} />);
+        expect(screen.queryByTestId("reference-notice")).not.toBeInTheDocument();
+
+        rerender(<ResultsPage draft={DRAFT} result={{ ...RESULT, reference }} onEditInput={jest.fn()} onNewAnalysis={jest.fn()} />);
+
+        expect(screen.getByTestId("reference-notice")).toHaveTextContent("Team standards");
+    });
 });
+

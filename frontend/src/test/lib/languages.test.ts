@@ -38,6 +38,8 @@ describe("SupportedLanguage contract", () => {
     it("given each supported language, when deriving a default file name, then it matches the expected extension and casing", () => {
         expect(getDefaultFileName("python")).toBe("snippet.py");
         expect(getDefaultFileName("java")).toBe("Snippet.java");
+        expect(getDefaultFileName("cpp")).toBe("snippet.cpp");
+        expect(getDefaultFileName("sql")).toBe("snippet.sql");
         expect(getDefaultFileName("javascript")).toBe("snippet.js");
         expect(getDefaultFileName("typescript")).toBe("snippet.ts");
     });

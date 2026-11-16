@@ -104,8 +104,24 @@ class ProjectFindings(BaseModel):
     issues: list[ProjectIssue] = Field(default_factory=list)
 
 
+class ReferenceDocUsed(BaseModel):
+    id: str
+    name: str
+    kind: str
+    chars_used: int
+    chars_total: int
+
+
+class ReferenceUsed(BaseModel):
+    """Which of the user's documents a review was judged against, and whether any had to be trimmed."""
+
+    documents: list[ReferenceDocUsed]
+    truncated: bool = False
+
+
 class ProjectReviewResult(BaseModel):
     files: list[FileReview]
+    reference: ReferenceUsed | None = None  # set when the review was judged against the user's documents
     graph: ProjectGraph | None = None  # import relations between the uploaded files
     project: ProjectFindings | None = None  # findings that span several files, plus totals
     analysis_id: str | None = None  # id of the saved analysis, when saving is configured and succeeded
