@@ -5,7 +5,7 @@
 - Priority: High
 - GitHub: #77
 - Estimate: 3 points
-- Status: Not started
+- Status: Done
 
 ## User Story
 
@@ -99,15 +99,15 @@ Shown above the stage list (inside `AnalysisProgressCard`, alongside `AnalysisPr
 
 ## Acceptance Criteria
 
-- [ ] All six stages render in defined order.
-- [ ] Completed, running, queued, and pending states are visually distinct.
-- [ ] State is not communicated only by color.
-- [ ] Completed stages may show duration.
-- [ ] Running stage clearly indicates active work.
-- [ ] Overall percentage updates from supplied progress state.
-- [ ] Progress bar exposes accessible progress semantics.
-- [ ] Unknown/missing durations do not break layout.
-- [ ] Long stage descriptions remain contained.
+- [x] All six stages render in defined order.
+- [x] Completed, running, queued, and pending states are visually distinct.
+- [x] State is not communicated only by color.
+- [x] Completed stages may show duration.
+- [x] Running stage clearly indicates active work.
+- [x] Overall percentage updates from supplied progress state.
+- [x] Progress bar exposes accessible progress semantics.
+- [x] Unknown/missing durations do not break layout.
+- [x] Long stage descriptions remain contained.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 
@@ -161,7 +161,10 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-progress-bar.tsx`, a presentational `role="progressbar"` bar that clamps the caller-supplied `progressPercent` to [0, 100] and sets the fill's inline `width`. All 4 new tests pass; full suite (702/702), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05B subtask 4 (green): Implement AnalysisProgressBar`
   - Push: `feature/FE-05B`
-- [ ] Subtask 5 — Connect component to analysis status model
+- [x] Subtask 5 — Connect component to analysis status model
   - Red: added `analysis-progress-card.test.tsx` covering label/percentage header text, "4 of 6 stages underway" derived from mixed stage statuses, "0 of N stages underway" for an all-pending model, the progress bar reflecting the exact caller-supplied `progressPercent` (not a derived value), all six stages rendering in order via the stage list, and distinct `data-status` values confirming completed/running/queued/pending remain visually distinguishable through the composed card. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-progress-card.tsx`, which doesn't exist yet).
   - Commit: `FE-05B subtask 5 (red): Add failing tests for AnalysisProgressCard`
+  - Push: `feature/FE-05B`
+  - Green: implemented `analysis-progress-card.tsx`, rendering the label and the caller-supplied `progressPercent` in the header, deriving "X of Y stages underway" from the supplied `stages` array (non-`pending` count), passing `progressPercent` straight through to `AnalysisProgressBar` unmodified, and rendering `AnalysisStageList` below. All 6 new tests pass; full suite (708/708), `tsc -b`, and ESLint (no warnings) pass with no regressions. This completes all five subtasks and satisfies every acceptance criterion as a standalone, unit-tested component set (Clarification 1) — no backend wiring or mock/timed data was added.
+  - Commit: `FE-05B subtask 5 (green): Implement AnalysisProgressCard connected to the analysis status model`
   - Push: `feature/FE-05B`
