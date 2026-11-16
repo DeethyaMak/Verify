@@ -155,4 +155,7 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Commit: `FE-05B subtask 3 (green): Implement AnalysisStageList`
   - Push: `feature/FE-05B`
 - [ ] Subtask 4 — Build percentage/progress bar
+  - Red: added `analysis-progress-bar.test.tsx` covering accessible progress semantics (`role="progressbar"`, `aria-valuenow/min/max`), the fill width reflecting `progressPercent`, and clamping of out-of-range values (>100 and negative) so the bar never overflows or breaks layout. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-progress-bar.tsx`, which doesn't exist yet).
+  - Commit: `FE-05B subtask 4 (red): Add failing tests for AnalysisProgressBar`
+  - Push: `feature/FE-05B`
 - [ ] Subtask 5 — Connect component to analysis status model
