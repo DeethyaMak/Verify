@@ -17,8 +17,22 @@ def static_findings(graph: ProjectGraph, parsed_files: list[ParsedFile]) -> list
 
 def cycle_findings(graph: ProjectGraph) -> list[ProjectIssue]:
     findings = []
+    language_of = {node.path: node.language for node in graph.nodes}
     for cycle in graph.cycles:
         names = " and ".join(cycle) if len(cycle) == 2 else ", ".join(cycle)
+        if all(language_of.get(path) == "sql" for path in cycle):
+            # SQL files "import" each other by using each other's tables and functions.
+            findings.append(
+                ProjectIssue(
+                    severity="info",
+                    category="dependencies",
+                    message=f"{names} each use objects the other creates, so neither can be run first without the other.",
+                    suggestion="Order the scripts so each object exists before it is used, or split the shared objects into their own script.",
+                    files=list(cycle),
+                    origin="static",
+                )
+            )
+            continue
         findings.append(
             ProjectIssue(
                 severity="warning",

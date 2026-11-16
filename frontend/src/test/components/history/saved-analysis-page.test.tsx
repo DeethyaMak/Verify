@@ -8,8 +8,10 @@ import { analysis } from "@/test/fixtures/saved";
 
 jest.mock("@/lib/api");
 jest.mock("@/components/history/result-sections", () => ({
-    ResultSections: ({ result }: { result: { files: unknown[] } }) => (
-        <div data-testid="result-sections">{result.files.length} files reviewed</div>
+    ResultSections: ({ result, fixContext }: { result: { files: unknown[] }; fixContext?: unknown }) => (
+        <div data-testid="result-sections" data-fix-context={JSON.stringify(fixContext ?? null)}>
+            {result.files.length} files reviewed
+        </div>
     ),
 }));
 const mocked = jest.mocked(api);
@@ -41,6 +43,28 @@ describe("SavedAnalysisPage", () => {
         expect(mocked.getAnalysis).toHaveBeenCalledWith("an-1", expect.anything());
         expect(screen.getByText(/Auth Service · Python \/ FastAPI/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Back to history" })).toHaveAttribute("href", "/history");
+    });
+
+    it("lets fixes edit the project's files when the analysis belongs to a project", async () => {
+        mocked.getAnalysis.mockResolvedValue({
+            ...analysis({ id: "an-1", project_id: "pr-9", project_name: "Auth Service" }),
+            result: { files: [] },
+        });
+        renderPage();
+
+        const sections = await screen.findByTestId("result-sections");
+
+        expect(JSON.parse(sections.dataset.fixContext!)).toEqual({ projectId: "pr-9", analysisId: "an-1" });
+        expect(screen.getByRole("heading", { name: "Automatic fixes" })).toBeInTheDocument();
+    });
+
+    it("offers no fixes for an analysis with no project, since there are no saved files to change", async () => {
+        renderPage();
+
+        const sections = await screen.findByTestId("result-sections");
+
+        expect(JSON.parse(sections.dataset.fixContext!)).toBeNull();
+        expect(screen.queryByRole("heading", { name: "Automatic fixes" })).not.toBeInTheDocument();
     });
 
     it("says why it could not load, with a retry", async () => {
@@ -77,5 +101,30 @@ describe("SavedAnalysisPage", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach");
         expect(screen.getByTestId("result-sections")).toBeInTheDocument();
+    });
+
+    it("says which of the user's documents the analysis was judged against", async () => {
+        mocked.getAnalysis.mockResolvedValue({
+            ...analysis(),
+            result: {
+                files: [{ path: "a.py", status: "ok", issues: [] }] as never,
+                reference: {
+                    documents: [{ id: "d1", name: "Team standards", kind: "standards", chars_used: 5, chars_total: 90 }],
+                    truncated: true,
+                },
+            },
+        });
+
+        renderPage();
+
+        expect(await screen.findByTestId("reference-notice")).toHaveTextContent("Team standards");
+        expect(screen.getByText(/Only the start of Team standards fit/)).toBeInTheDocument();
+    });
+
+    it("shows no notice for an ordinary analysis", async () => {
+        renderPage();
+
+        await screen.findByTestId("result-sections");
+        expect(screen.queryByTestId("reference-notice")).not.toBeInTheDocument();
     });
 });

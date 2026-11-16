@@ -3,26 +3,19 @@ project looks exactly like one that does not exist."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.analysis.registry import detect_language
 from app.config import MAX_PROJECT_BYTES, MAX_PROJECT_FILES
-from app.db import store
+from app.db import store, versions
 from app.db.errors import Conflict, Invalid, NotFound, TooLarge
 from app.db.models import ProjectDetail, ProjectFileContent, ProjectFileInfo, ProjectOut
-from app.db.rows import source_hash
 from app.llm.project_context import ProjectContext
 from app.pipeline import ProjectFile
 
 _UNIQUE_VIOLATION = "23505"
 _NAME_TAKEN = "You already have a project with that name."
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
 
 
 def _project_out(row: dict[str, Any]) -> ProjectOut:
@@ -38,6 +31,7 @@ def _project_out(row: dict[str, Any]) -> ProjectOut:
         updated_at=row["updated_at"],
         file_count=counted("project_files"),
         analysis_count=counted("analyses"),
+        head_version_id=row.get("head_version_id"),
     )
 
 
@@ -45,23 +39,13 @@ _PROJECT_COLUMNS = "*, project_files(count), analyses(count)"
 
 
 def _owned_row(user_id: str, project_id: str) -> dict[str, Any]:
-    found = (
-        store.client()
-        .table("projects")
-        .select(_PROJECT_COLUMNS)
-        .eq("id", store.valid_id(project_id))
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-        .data
-    )
-    if not found:
-        raise NotFound("Project not found.")
-    return found[0]
+    return store.owned_project(user_id, project_id, _PROJECT_COLUMNS)
 
 
-def _touch(project_id: str) -> None:
-    store.client().table("projects").update({"updated_at": _now()}).eq("id", project_id).execute()
+def _working_copy(project_id: str) -> dict[str, str]:
+    """The project's files now, as {path: text}."""
+    rows = store.client().table("project_files").select("path, content").eq("project_id", project_id).execute().data
+    return {row["path"]: row["content"] for row in rows}
 
 
 # ---------------------------------------------------------------- projects
@@ -168,51 +152,28 @@ def get_file(user_id: str, project_id: str, path: str) -> ProjectFileContent:
 
 
 def save_files(user_id: str, project_id: str, files: list[ProjectFile]) -> list[ProjectFileInfo]:
-    """Add the files, replacing any with the same path. Fails as a whole when the project would end up
-    with too many files or too much text, so a project never goes over the same limits as a review."""
-    project = get_project(user_id, project_id)
-    db = store.client()
-    existing = {
-        row["path"]: len(row["content"].encode("utf-8"))
-        for row in db.table("project_files").select("path, content").eq("project_id", project.id).execute().data
-    }
-    incoming = {file.path: len(file.source.encode("utf-8")) for file in files}
-    sizes = {**existing, **incoming}
-    if len(sizes) > MAX_PROJECT_FILES:
-        raise Invalid(f"A project can hold {MAX_PROJECT_FILES} files; this would make {len(sizes)}.")
-    if sum(sizes.values()) > MAX_PROJECT_BYTES:
+    """Add the files, replacing any with the same path, and record the result as a new version. Fails as
+    a whole when the project would end up with too many files or too much text, so a project never goes
+    over the same limits as a review. Saving text a file already holds creates no version."""
+    project = _project_out(_owned_row(user_id, project_id))
+    before = _working_copy(project.id)
+    after = {**before, **{file.path: file.source for file in files}}
+    if len(after) > MAX_PROJECT_FILES:
+        raise Invalid(f"A project can hold {MAX_PROJECT_FILES} files; this would make {len(after)}.")
+    if sum(len(text.encode("utf-8")) for text in after.values()) > MAX_PROJECT_BYTES:
         raise TooLarge(f"A project can hold {MAX_PROJECT_BYTES // 1024} KB of code in total.")
-    if not files:
-        return list_files(user_id, project.id)
 
-    rows = []
-    for file in files:
-        try:
-            language = detect_language(file.path)
-        except ValueError:
-            language = None  # kept, but a review will report it as unsupported
-        rows.append(
-            {
-                "project_id": project.id,
-                "path": file.path,
-                "language": language,
-                "content": file.source,
-                "content_hash": source_hash(file.source),
-            }
-        )
-    db.table("project_files").upsert(rows, on_conflict="project_id,path").execute()
-    _touch(project.id)
+    versions.commit(user_id, project.id, project.head_version_id, before, after, source="upload")
     return list_files(user_id, project.id)
 
 
 def delete_file(user_id: str, project_id: str, path: str) -> None:
-    project = get_project(user_id, project_id)
-    deleted = (
-        store.client().table("project_files").delete().eq("project_id", project.id).eq("path", path).execute().data
-    )
-    if not deleted:
+    project = _project_out(_owned_row(user_id, project_id))
+    before = _working_copy(project.id)
+    if path not in before:
         raise NotFound("File not found.")
-    _touch(project.id)
+    after = {name: text for name, text in before.items() if name != path}
+    versions.commit(user_id, project.id, project.head_version_id, before, after, source="manual")
 
 
 def load_for_review(user_id: str, project_id: str) -> list[ProjectFile]:

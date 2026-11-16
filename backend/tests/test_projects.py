@@ -216,8 +216,9 @@ def test_analyzing_reviews_the_saved_files_with_the_projects_context_and_saves_i
         seen["context"] = context
         return ProjectReviewResult(files=[])
 
-    def save(files, result, context=None, user_id=None, project_id=None):
+    def save(files, result, context=None, user_id=None, project_id=None, version_id=None):
         seen["saved"] = (user_id, project_id, context.project_name)
+        seen["version_id"] = version_id
         return "analysis-1"
 
     monkeypatch.setattr(project_routes, "review_project", review)
@@ -229,6 +230,8 @@ def test_analyzing_reviews_the_saved_files_with_the_projects_context_and_saves_i
     assert seen["paths"] == ["a.py", "b.py"]
     assert (seen["context"].primary_goal, seen["context"].framework) == ("Security", "FastAPI")
     assert seen["saved"] == (ME, project["id"], "Auth Service")
+    # The analysis is tied to the version of the files it ran on.
+    assert seen["version_id"] == client.get(f"/projects/{project['id']}", headers=GOOD).json()["head_version_id"] is not None
 
 
 def test_a_project_with_no_files_cannot_be_analyzed(client, monkeypatch):

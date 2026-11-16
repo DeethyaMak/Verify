@@ -1,15 +1,29 @@
 import {
     analyzeProject,
     ApiError,
+    applyFix,
+    checkoutVersion,
     createProject,
+    createTextDocument,
+    deleteDocument,
+    getDocument,
+    listDocuments,
+    updateDocument,
+    uploadDocument,
     deleteAnalysis,
     deleteProjectFile,
     getAnalysis,
     getProjectFile,
+    getVersion,
+    getVersionDiff,
     listAnalyses,
+    listVersions,
+    previewFix,
     reviewProject,
     reviewSnippet,
     saveProjectFiles,
+    suggestAllFixes,
+    suggestFix,
     updateProject,
 } from "@/lib/api";
 import { setAccessTokenGetter } from "@/lib/auth-token";
@@ -272,4 +286,200 @@ describe("api client", () => {
             await expect(createProject({ name: "Auth" })).rejects.toThrow("You already have a project with that name.");
         });
     });
+
+    describe("versions", () => {
+        const lastCall = (fetchMock: jest.Mock) => {
+            const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as unknown as [string, RequestInit];
+            return { url, init };
+        };
+
+        it("reads the tree and one version", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+            await listVersions("pr-1");
+            expect(lastCall(fetchMock)).toMatchObject({ url: "/api/projects/pr-1/versions", init: { method: "GET" } });
+
+            await getVersion("pr-1", "v2");
+            expect(lastCall(fetchMock).url).toBe("/api/projects/pr-1/versions/v2");
+        });
+
+        it("asks for a diff by a path query, so slashes stay intact", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+            await getVersionDiff("pr-1", "v2", "src/a.py");
+
+            expect(lastCall(fetchMock).url).toBe("/api/projects/pr-1/versions/v2/diff?path=src%2Fa.py");
+        });
+
+        it("restores a version with a POST carrying its id", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ id: "pr-1" }) });
+
+            await checkoutVersion("pr-1", "v2");
+
+            const { url, init } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/checkout");
+            expect(init.method).toBe("POST");
+            expect(JSON.parse(init.body as string)).toEqual({ version_id: "v2" });
+        });
+
+        it("shows the backend's reason when the project changed under the user", async () => {
+            mockFetch({ ok: false, status: 409, text: async () => JSON.stringify({ detail: "The project changed while you were working." }) });
+
+            await expect(checkoutVersion("pr-1", "v2")).rejects.toMatchObject({ status: 409 });
+        });
+    });
+
+    describe("fixes", () => {
+        const EDIT = { path: "src/q.sql", original: "= NULL", replacement: "IS NULL", line: 3 };
+        const lastCall = (fetchMock: jest.Mock) => {
+            const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as unknown as [string, RequestInit];
+            return { url, init, body: JSON.parse(init.body as string) };
+        };
+
+        it("asks for a fix by the finding as the analysis reported it", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ available: false }) });
+            const target = { analysis_id: "an-1", path: "src/q.sql", line: 3, category: "logic", message: "m" };
+
+            await suggestFix("pr-1", target);
+
+            const { url, init, body } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/fixes/suggest");
+            expect(init.method).toBe("POST");
+            expect(body).toEqual(target);
+        });
+
+        it("gathers every automatic fix of an analysis", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ edits: [EDIT] }) });
+
+            await expect(suggestAllFixes("pr-1", { analysis_id: "an-1" })).resolves.toEqual({ edits: [EDIT] });
+
+            const { url, init, body } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/fixes/suggest-all");
+            expect(init.method).toBe("POST");
+            expect(body).toEqual({ analysis_id: "an-1" });
+        });
+
+        it("can gather them for findings listed from the page when there is no saved analysis", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ edits: [] }) });
+            const issues = [{ path: "q.sql", line: 3, category: "logic", message: "m" }];
+
+            await suggestAllFixes("pr-1", { issues });
+
+            expect(lastCall(fetchMock).body).toEqual({ issues });
+        });
+
+        it("asks for a fix with no analysis id when the finding has no saved analysis", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ available: false }) });
+
+            await suggestFix("pr-1", { path: "q.sql", line: 3, category: "logic", message: "m" });
+
+            expect(lastCall(fetchMock).body).toEqual({ path: "q.sql", line: 3, category: "logic", message: "m" });
+        });
+
+        it("previews edits without applying them", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+            await previewFix("pr-1", [EDIT]);
+
+            const { url, body } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/fixes/preview");
+            expect(body).toEqual({ edits: [EDIT] });
+        });
+
+        it("applies an edit against the previewed version", async () => {
+            const fetchMock = mockFetch({ ok: true, status: 201, json: async () => ({ id: "v2" }) });
+
+            await expect(applyFix("pr-1", { edits: [EDIT], expected_head: "v1", message: "Fix", analysis_id: "an-1" })).resolves.toEqual({ id: "v2" });
+
+            const { url, init, body } = lastCall(fetchMock);
+            expect(url).toBe("/api/projects/pr-1/fixes/apply");
+            expect(init.method).toBe("POST");
+            expect(body).toEqual({ edits: [EDIT], expected_head: "v1", message: "Fix", analysis_id: "an-1" });
+        });
+
+        it("shows the backend's reason when a fix cannot be applied", async () => {
+            mockFetch({ ok: false, status: 422, text: async () => JSON.stringify({ detail: "This change would leave the file with a syntax error, so it was not applied." }) });
+
+            await expect(applyFix("pr-1", { edits: [EDIT], expected_head: "v1" })).rejects.toMatchObject({
+                status: 422,
+                message: expect.stringContaining("syntax error"),
+            });
+        });
+    });
 });
+
+describe("api client: documents and judged analyses", () => {
+    it("sends the chosen document ids with a snippet, and nothing when none are chosen", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
+
+        await reviewSnippet("x = 1", "python", undefined, undefined, ["d1", "d2"]);
+        await reviewSnippet("x = 1", "python", undefined, undefined, []);
+
+        const bodies = fetchMock.mock.calls.map((call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string));
+        expect(bodies[0]).toEqual({ source: "x = 1", language: "python", document_ids: ["d1", "d2"] });
+        expect(bodies[1]).toEqual({ source: "x = 1", language: "python" });
+    });
+
+    it("sends each document id as its own form field with a project upload", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
+
+        await reviewProject([new File(["a"], "a.py")], undefined, undefined, ["d1", "d2"]);
+
+        const form = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as FormData;
+        expect(form.getAll("document_ids")).toEqual(["d1", "d2"]);
+    });
+
+    it("analyzes a saved project with no body unless documents are chosen", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
+
+        await analyzeProject("p1");
+        await analyzeProject("p1", undefined, ["d1"]);
+
+        const [plain, judged] = fetchMock.mock.calls as unknown as [string, RequestInit][];
+        expect(plain[1].body).toBeUndefined();
+        expect(JSON.parse(judged[1].body as string)).toEqual({ document_ids: ["d1"] });
+    });
+
+    it("lists, reads, renames and deletes documents", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => [] });
+
+        await listDocuments();
+        await getDocument("a b");
+        await updateDocument("d1", { name: "New" });
+        const deleting = mockFetch({ ok: true, status: 204 });
+        await deleteDocument("d1");
+
+        const urls = fetchMock.mock.calls.map((call) => [(call as unknown as [string, RequestInit])[0], (call as unknown as [string, RequestInit])[1].method]);
+        expect(urls).toEqual([
+            ["/api/documents", "GET"],
+            ["/api/documents/a%20b", "GET"],
+            ["/api/documents/d1", "PATCH"],
+        ]);
+        expect(deleting).toHaveBeenCalledWith("/api/documents/d1", expect.objectContaining({ method: "DELETE" }));
+    });
+
+    it("uploads a file as multipart with its kind, and a name only when one was typed", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({}) });
+        const file = new File(["rules"], "rules.md");
+
+        await uploadDocument(file, { kind: "rubric", name: "  " });
+        await uploadDocument(file, { kind: "standards", name: " Team " });
+
+        const [first, second] = fetchMock.mock.calls.map((call) => (call as unknown as [string, RequestInit])[1].body as FormData);
+        expect([first.get("kind"), first.has("name")]).toEqual(["rubric", false]);
+        expect([second.get("kind"), second.get("name")]).toEqual(["standards", "Team"]);
+        expect((first.get("file") as File).name).toBe("rules.md");
+    });
+
+    it("posts pasted text as JSON", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({}) });
+
+        await createTextDocument({ name: "Rules", kind: "standards", text: "Be kind." });
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/documents/text",
+            expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Rules", kind: "standards", text: "Be kind." }) })
+        );
+    });
+});
+

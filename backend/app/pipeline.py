@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from app.analysis.ast_parser import AstSummary
 from app.analysis.context import RelatedContext, build_related_context
 from app.analysis.findings import static_findings
-from app.analysis.registry import detect_language, parse
+from app.analysis.registry import checks_for, describe_for, detect_language, parse
 from app.analysis.relations import IssueCounts, ParsedFile, ProjectGraph, build_graph
 from app.config import (
     ENABLE_PROJECT_PASS,
@@ -19,10 +19,11 @@ from app.config import (
     REVIEW_WORKERS,
 )
 from app.llm.cleanup import clean_issues, clean_project_issues, is_duplicate_project_issue
-from app.llm.client import get_client, llm_request_options
+from app.llm.client import get_client, llm_request_options, raw_output, refusal_reason
 from app.llm.project_context import ProjectContext
 from app.llm.prompts import (
     PROJECT_CONTEXT_RULES,
+    PROJECT_REFERENCE_RULES,
     PROJECT_SYSTEM_PROMPT,
     build_project_prompt,
     build_review_prompt,
@@ -30,6 +31,7 @@ from app.llm.prompts import (
 )
 from app.llm.schemas import (
     FileReview,
+    Issue,
     ProjectFindings,
     ProjectIssue,
     ProjectPassResult,
@@ -85,6 +87,7 @@ def review_project(files: list[ProjectFile], context: ProjectContext | None = No
         files=reviews,
         graph=_with_issue_counts(graph, reviews),
         project=_project_findings(graph, parsed_files, reviews, context),
+        reference=context.reference.used() if context is not None and context.reference else None,
     )
 
 
@@ -151,13 +154,32 @@ def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> 
             related=item.related,
             context=context,
         )
-    except Exception:
+    except Exception as exc:
         logger.exception("Review failed for %s", parsed.path)
+        output = raw_output(exc)
+        if output:
+            logger.error("The model's answer for %s was:\n%s", parsed.path, output)
+        refused = refusal_reason(exc)
+        # Findings that need no model are still worth showing when the model call fails.
+        automatic = _static_issues(item.file.source, parsed.language, parsed.summary.total_lines)
+        if automatic:
+            return FileReview(
+                path=parsed.path,
+                language=parsed.language,
+                status="ok",
+                summary=(
+                    f"{refused} Only the automatic checks are shown."
+                    if refused
+                    else "The model review did not complete, so only the automatic checks are shown. Try again for the full review."
+                ),
+                issues=automatic,
+                related=related_refs,
+            )
         return FileReview(
             path=parsed.path,
             language=parsed.language,
             status="error",
-            error="The review failed. Please try again.",
+            error=refused or "The review failed. Please try again.",
             related=related_refs,
         )
 
@@ -206,23 +228,78 @@ def _review_one(
 ) -> ReviewResult:
     ast_summary = summary if summary is not None else parse(source, language)
     related_text = related.text if related is not None else ""
-    context_block = context.prompt_block() if context is not None else None
+    context_block = _background(context)
+    reference = context.reference_block() if context is not None else None
+    static_issues = _static_issues(source, language, ast_summary.total_lines)
     prompt = build_review_prompt(
-        source, _format_ast_summary(ast_summary), language, path, related_text or None, context_block
+        source,
+        _format_ast_summary(ast_summary, language) + _already_reported(static_issues),
+        language,
+        path,
+        related_text or None,
+        context_block,
     )
 
     result = get_client().chat.completions.create(
         model=MODEL_NAME,
         response_model=ReviewResult,
         messages=[
-            {"role": "system", "content": system_prompt(bool(related_text), bool(context_block))},
+            {
+                "role": "system",
+                "content": system_prompt(bool(related_text), bool(context.prompt_block() if context else None), bool(reference)),
+            },
             {"role": "user", "content": prompt},
         ],
         **llm_request_options(),
     )
     result = _drop_unknown_locations(result, related.files if related is not None else set(), path)
-    result.issues = clean_issues(result.issues, ast_summary.total_lines, MAX_ISSUES_PER_FILE, MAX_INFO_PER_FILE)
+    # A document's rules can legitimately produce more findings than an open-ended review should.
+    room = 2 if reference else 1
+    model_issues = clean_issues(result.issues, ast_summary.total_lines, MAX_ISSUES_PER_FILE * room, MAX_INFO_PER_FILE * room)
+    # The model was told not to repeat the static findings; drop any it repeated anyway (same line and kind).
+    reported = {(issue.line, issue.category) for issue in static_issues}
+    result.issues = [*static_issues, *(i for i in model_issues if (i.line, i.category) not in reported)]
     return result
+
+
+def _background(context: ProjectContext | None) -> str | None:
+    """What the model is told about the project (name, goal, framework) and the user's documents, if any."""
+    if context is None:
+        return None
+    blocks = [block for block in (context.prompt_block(), context.reference_block()) if block]
+    return "\n\n".join(blocks) or None
+
+
+_MAX_STATIC_ISSUES = 15
+
+
+def _static_issues(source: str, language: str, total_lines: int) -> list[Issue]:
+    """Findings the language's own checks make without the model. A failing check never fails the review."""
+    checks = checks_for(language)
+    if checks is None:
+        return []
+    try:
+        found = checks(source)
+    except Exception:
+        logger.exception("Static checks failed for a %s file", language)
+        return []
+    return [
+        Issue(
+            line=min(max(issue.line, 1), max(total_lines, 1)),
+            category=issue.category,
+            severity=issue.severity,
+            message=issue.message,
+            suggestion=issue.suggestion,
+        )
+        for issue in found[:_MAX_STATIC_ISSUES]
+    ]
+
+
+def _already_reported(issues: list[Issue]) -> str:
+    if not issues:
+        return ""
+    lines = "\n".join(f"- line {issue.line}: {issue.message}" for issue in issues)
+    return f"\nAlready reported by the static checks (do not report these again):\n{lines}"
 
 
 def _drop_unknown_locations(result: ReviewResult, allowed: set[str], own_path: str | None) -> ReviewResult:
@@ -268,7 +345,7 @@ def _project_pass(
         return None, []
 
     known = {review.path for review in reviewed}
-    context_block = context.prompt_block() if context is not None else None
+    context_block = _background(context)
     prompt = build_project_prompt(
         files=[_describe_file(review) for review in reviewed],
         relations=[
@@ -285,7 +362,12 @@ def _project_pass(
             model=MODEL_NAME,
             response_model=ProjectPassResult,
             messages=[
-                {"role": "system", "content": PROJECT_SYSTEM_PROMPT + ("\n" + PROJECT_CONTEXT_RULES if context_block else "")},
+                {
+                    "role": "system",
+                    "content": PROJECT_SYSTEM_PROMPT
+                    + ("\n" + PROJECT_CONTEXT_RULES if context is not None and context.prompt_block() else "")
+                    + ("\n" + PROJECT_REFERENCE_RULES if context is not None and context.reference_block() else ""),
+                },
                 {"role": "user", "content": prompt},
             ],
             **llm_request_options(),
@@ -343,7 +425,10 @@ def compute_stats(reviews: list[FileReview], project_issues: list[ProjectIssue])
     )
 
 
-def _format_ast_summary(summary: AstSummary) -> str:
+def _format_ast_summary(summary: AstSummary, language: str | None = None) -> str:
+    describe = describe_for(language) if language else None
+    if describe is not None:
+        return describe(summary)
     lines = [
         f"{len(summary.functions)} top-level function(s), "
         f"{len(summary.classes)} class(es), {summary.total_lines} total lines."

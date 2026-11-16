@@ -28,6 +28,10 @@ def _parse_tree(source: bytes):
     return tree
 
 
+def syntax_errors(source: str) -> int:
+    return int(_parse_tree(source.encode()).root_node.has_error)
+
+
 def parse(source: str) -> AstSummary:
     root = _parse_tree(source.encode()).root_node
 

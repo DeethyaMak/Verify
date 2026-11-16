@@ -26,7 +26,9 @@ describe("test harness setup", () => {
             "typescript",
             "javascript",
             "python",
-            // "java", // Disabled until the backend has a Java parser.
+            "java",
+            "cpp",
+            "sql",
         ]);
         expect(defaultLanguage).toBe("typescript");
     });

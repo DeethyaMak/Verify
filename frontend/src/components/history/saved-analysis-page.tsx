@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { ReferenceNotice } from "@/components/documents/reference-notice";
+import { FixAll } from "@/components/fixes/fix-all";
 import { ResultSections } from "@/components/history/result-sections";
 import { ErrorNotice, LoadingNotice, PageFrame } from "@/components/history/page-frame";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,8 @@ export function SavedAnalysisPage() {
     };
 
     const data = analysis.data;
+    // Fixes edit a project's saved files, so they need the analysis to belong to a project.
+    const fixContext = data?.project_id ? { projectId: data.project_id, analysisId: data.id } : undefined;
     const subtitle = data
         ? [formatTimestamp(data.created_at), data.project_name ?? "No project", data.framework].filter(Boolean).join(" · ")
         : undefined;
@@ -65,7 +69,11 @@ export function SavedAnalysisPage() {
             ) : analysis.loading || !data ? (
                 <LoadingNotice />
             ) : (
-                <ResultSections result={data.result} />
+                <>
+                    <ReferenceNotice reference={data.result.reference} />
+                    {fixContext && <FixAll context={fixContext} />}
+                    <ResultSections result={data.result} fixContext={fixContext} />
+                </>
             )}
         </PageFrame>
     );

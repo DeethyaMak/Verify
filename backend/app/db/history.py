@@ -18,6 +18,7 @@ from app.llm.schemas import (
     ProjectIssue,
     ProjectReviewResult,
     ProjectStats,
+    ReferenceUsed,
 )
 from app.pipeline import compute_stats
 
@@ -176,4 +177,11 @@ def build_result(
         stats = ProjectStats.model_validate(analysis["stats"]) if analysis.get("stats") else compute_stats(files, project_issues)
         project = ProjectFindings(summary=analysis.get("project_summary"), stats=stats, issues=project_issues)
 
-    return ProjectReviewResult(files=files, graph=graph, project=project, analysis_id=analysis.get("id"))
+    reference = None
+    if analysis.get("reference_docs"):
+        try:
+            reference = ReferenceUsed.model_validate(analysis["reference_docs"])
+        except Exception:
+            logger.warning("The stored documents of analysis %s no longer validate", analysis.get("id"))
+
+    return ProjectReviewResult(files=files, graph=graph, project=project, analysis_id=analysis.get("id"), reference=reference)

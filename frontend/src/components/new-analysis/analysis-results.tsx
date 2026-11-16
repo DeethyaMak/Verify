@@ -1,3 +1,4 @@
+import { FixAction, type FixContext } from "@/components/fixes/fix-action";
 import { SEVERITY_ORDER, SeverityChip } from "@/components/new-analysis/severity-chip";
 import type { AnalysisResult } from "@/lib/analysis";
 import type { FileReview, ReviewIssue } from "@/lib/api";
@@ -5,6 +6,8 @@ import { fileAnchorId, jumpToFile } from "@/lib/file-anchor";
 
 export interface AnalysisResultsProps {
     result: AnalysisResult;
+    /** When set, each issue offers a fix that edits this project's saved file. */
+    fixContext?: FixContext;
 }
 
 /** Files expanded by default when the project is small; larger ones start collapsed. */
@@ -54,7 +57,15 @@ function FileSummaryBadges({ file }: { file: FileReview }) {
     );
 }
 
-function FileSection({ file, defaultOpen }: { file: FileReview; defaultOpen: boolean }) {
+function FileSection({
+    file,
+    defaultOpen,
+    fixContext,
+}: {
+    file: FileReview;
+    defaultOpen: boolean;
+    fixContext?: FixContext;
+}) {
     const issues = sortIssues(file.issues);
 
     return (
@@ -124,6 +135,7 @@ function FileSection({ file, defaultOpen }: { file: FileReview; defaultOpen: boo
                                                 ))}
                                             </p>
                                         ) : null}
+                                        {fixContext ? <FixAction context={fixContext} path={file.path} issue={issue} /> : null}
                                     </li>
                                 ))}
                             </ul>
@@ -136,7 +148,7 @@ function FileSection({ file, defaultOpen }: { file: FileReview; defaultOpen: boo
 }
 
 /** Findings grouped by file; a file that failed to review shows its error instead. */
-export function AnalysisResults({ result }: AnalysisResultsProps) {
+export function AnalysisResults({ result, fixContext }: AnalysisResultsProps) {
     const totalIssues = result.files.reduce((total, file) => total + file.issues.length, 0);
     const expandAll = result.files.length <= AUTO_EXPAND_FILE_COUNT;
 
@@ -157,6 +169,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                         key={file.path}
                         file={file}
                         defaultOpen={expandAll || file.status === "error"}
+                        fixContext={fixContext}
                     />
                 ))}
             </div>

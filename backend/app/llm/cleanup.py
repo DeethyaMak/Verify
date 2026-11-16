@@ -17,7 +17,13 @@ _STOPWORDS = frozenset(
 )
 
 
+_CITATION = re.compile(r"^\s*per [^:\n]{1,130}:\s*", re.IGNORECASE)
+
+
 def _words(text: str) -> set[str]:
+    # A finding from the user's documents starts "Per <document name>:". That prefix is shared by all of them, so
+    # leaving it in would make different findings from one document look like repeats of each other.
+    text = _CITATION.sub("", text)
     return {word for word in re.findall(r"[a-z_][a-z0-9_]{2,}", text.lower()) if word not in _STOPWORDS}
 
 

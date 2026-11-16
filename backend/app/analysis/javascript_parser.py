@@ -8,6 +8,10 @@ from app.analysis.ast_parser import AstSummary, ClassInfo, FunctionInfo, ImportR
 _LANGUAGE = Language(tsjs.language())
 
 
+def syntax_errors(source: str) -> int:
+    return int(Parser(_LANGUAGE).parse(source.encode()).root_node.has_error)
+
+
 def parse(source: str) -> AstSummary:
     parser = Parser(_LANGUAGE)
     tree = parser.parse(source.encode())

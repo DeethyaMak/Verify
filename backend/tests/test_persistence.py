@@ -298,7 +298,7 @@ def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
     single = client.post("/review/file", files={"file": ("calc.py", b"y = 2\n", "text/plain")})
 
     assert snippet.status_code == single.status_code == 200
-    assert snippet.json() == {"issues": [], "summary": "ok"}  # the response shape is unchanged
+    assert snippet.json() == {"issues": [], "summary": "ok", "reference": None}  # no documents were used
     assert [(s["path"], s["source_kind"], s["language"], s["source"]) for s in saved] == [
         ("Pasted snippet", "snippet", "python", "x = 1\n"),
         ("calc.py", "files", "python", "y = 2\n"),
@@ -317,3 +317,28 @@ def test_nothing_is_saved_when_the_request_is_rejected(client, monkeypatch):
     response = client.post("/review", json={"source": "int main() {}", "language": "c"})
 
     assert response.status_code == 400 and saved == []
+
+
+# ---------------------------------------------------------------- which documents a review used
+
+
+def test_an_analysis_judged_against_documents_records_which(db):
+    from app.llm.schemas import ReferenceDocUsed, ReferenceUsed
+
+    files = [ProjectFile("a.py", "x = 1\n")]
+    result = review_project(files)
+    result.reference = ReferenceUsed(
+        documents=[ReferenceDocUsed(id="d1", name="Team standards", kind="standards", chars_used=10, chars_total=30)], truncated=True
+    )
+
+    repository.save_project_analysis(files, result, user_id=USER_ID)
+
+    stored = db.inserts("analyses")[0]["reference_docs"]
+    assert stored["truncated"] is True and stored["documents"][0]["name"] == "Team standards"
+    assert "content" not in str(stored) and "text" not in stored["documents"][0]  # names and sizes, never the text
+
+
+def test_an_ordinary_analysis_sends_no_documents_column(db):
+    save_project()
+
+    assert "reference_docs" not in db.inserts("analyses")[0]  # so it saves on a database that has not been migrated

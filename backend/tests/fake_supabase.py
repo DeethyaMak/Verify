@@ -4,16 +4,31 @@ embedded values on the rows they seed."""
 
 from __future__ import annotations
 
+import json
 import uuid
 from types import SimpleNamespace
 
 from postgrest.exceptions import APIError
 
 
+def _rpc_error(code: str, message: str) -> APIError:
+    return APIError({"code": code, "message": message, "details": None, "hint": None})
+
+
 class FakeSupabase:
     def __init__(self):
         self.tables: dict[str, list[dict]] = {}
         self.queries: list[tuple[str, str, list]] = []  # (table, operation, filters)
+        self.rpc_calls: list[tuple[str, dict]] = []
+        self._ticks = 0
+
+    def _now(self) -> str:
+        """Strictly increasing timestamps, so ordering by created_at matches the order of writes."""
+        self._ticks += 1
+        return f"2026-01-01T{self._ticks // 3600:02d}:{self._ticks % 3600 // 60:02d}:{self._ticks % 60:02d}+00:00"
+
+    def rpc(self, name: str, params: dict) -> "Rpc":
+        return Rpc(self, name, params)
 
     def table(self, name: str) -> "Query":
         self.tables.setdefault(name, [])
@@ -21,6 +36,88 @@ class FakeSupabase:
 
     def seed(self, name: str, *rows: dict) -> None:
         self.tables.setdefault(name, []).extend(rows)
+
+    # The Postgres functions behind versions (see the SQL that creates them); same checks, same effects.
+    def _project(self, user_id, project_id):
+        project = next((p for p in self.tables.get("projects", []) if p["id"] == project_id and p["user_id"] == user_id), None)
+        if project is None:
+            raise _rpc_error("VF404", "project_not_found")
+        return project
+
+    def _sync_working_copy(self, user_id, project_id, manifest, languages):
+        blobs = {b["sha"]: b["content"] for b in self.tables.get("file_blobs", []) if b["user_id"] == user_id}
+        files = [f for f in self.tables.get("project_files", []) if f["project_id"] == project_id]
+        self.tables["project_files"] = [
+            f for f in self.tables.get("project_files", []) if f["project_id"] != project_id or f["path"] in manifest
+        ]
+        for path, sha in manifest.items():
+            existing = next((f for f in files if f["path"] == path and f in self.tables["project_files"]), None)
+            fields = {"language": languages.get(path) or None, "content": blobs[sha], "content_hash": sha}
+            if existing is None:
+                self.tables["project_files"].append(
+                    {"id": str(uuid.uuid4()), "project_id": project_id, "path": path, "updated_at": self._now(), **fields}
+                )
+            elif existing["content_hash"] != sha:
+                existing.update({**fields, "updated_at": self._now()})
+
+    def _rpc_commit_version(
+        self, p_user_id, p_project_id, p_expected_head, p_source, p_message, p_manifest, p_changes, p_blobs,
+        p_languages=None, p_analysis_id=None,
+    ):
+        project = self._project(p_user_id, p_project_id)
+        if project.get("head_version_id") != p_expected_head:
+            raise _rpc_error("VF409", "head_moved")
+        if p_analysis_id and not any(a["id"] == p_analysis_id and a.get("user_id") == p_user_id for a in self.tables.get("analyses", [])):
+            raise _rpc_error("VF404", "analysis_not_found")
+
+        blobs = self.tables.setdefault("file_blobs", [])
+        for blob in p_blobs:
+            if not any(b["user_id"] == p_user_id and b["sha"] == blob["sha"] for b in blobs):
+                blobs.append({"user_id": p_user_id, "sha": blob["sha"], "content": blob["content"]})
+        if any(not any(b["user_id"] == p_user_id and b["sha"] == sha for b in blobs) for sha in p_manifest.values()):
+            raise _rpc_error("VF400", "missing_blob")
+
+        version = {
+            "id": str(uuid.uuid4()),
+            "project_id": p_project_id,
+            "user_id": p_user_id,
+            "parent_id": project.get("head_version_id"),
+            "source": p_source,
+            "message": p_message,
+            "manifest": p_manifest,
+            "changes": p_changes,
+            "analysis_id": p_analysis_id,
+            "created_at": self._now(),
+        }
+        self.tables.setdefault("project_versions", []).append(version)
+        self._sync_working_copy(p_user_id, p_project_id, p_manifest, p_languages or {})
+        project.update({"head_version_id": version["id"], "updated_at": self._now()})
+        return version["id"]
+
+    def _rpc_checkout_version(self, p_user_id, p_project_id, p_version_id, p_languages=None):
+        project = self._project(p_user_id, p_project_id)
+        version = next(
+            (
+                v for v in self.tables.get("project_versions", [])
+                if v["id"] == p_version_id and v["project_id"] == p_project_id and v["user_id"] == p_user_id
+            ),
+            None,
+        )
+        if version is None:
+            raise _rpc_error("VF404", "version_not_found")
+        self._sync_working_copy(p_user_id, p_project_id, version["manifest"], p_languages or {})
+        project.update({"head_version_id": version["id"], "updated_at": self._now()})
+        return version["id"]
+
+
+class Rpc:
+    def __init__(self, db: FakeSupabase, name: str, params: dict):
+        # The real client sends JSON, so anything that is not JSON-serializable must fail here too.
+        self.db, self.name, self.params = db, name, json.loads(json.dumps(params))
+
+    def execute(self):
+        self.db.rpc_calls.append((self.name, self.params))
+        return SimpleNamespace(data=getattr(self.db, f"_rpc_{self.name}")(**self.params))
 
 
 class Query:
@@ -111,7 +208,7 @@ class Query:
             saved = []
             for item in batch:
                 row = {"id": str(uuid.uuid4()), "created_at": "2026-01-01T00:00:00+00:00", "updated_at": "2026-01-01T00:00:00+00:00", **item}
-                if self.name == "projects":
+                if self.name in ("projects", "user_documents"):
                     self._check_unique_name(row)
                 if self.op == "upsert":
                     keys = self.on_conflict.split(",")
@@ -127,7 +224,7 @@ class Query:
         if self.op == "update":
             changed = [row for row in rows if self._matches(row)]
             for row in changed:
-                if self.name == "projects" and "name" in self.payload:
+                if self.name in ("projects", "user_documents") and "name" in self.payload:
                     self._check_unique_name({**row, **self.payload}, ignore=row)
                 row.update(self.payload)
             return SimpleNamespace(data=[dict(row) for row in changed], count=None)
@@ -137,6 +234,7 @@ class Query:
         for row in removed:  # the cascades the real schema has
             if self.name == "projects":
                 self.db.tables["project_files"] = [f for f in self.db.tables.get("project_files", []) if f["project_id"] != row["id"]]
+                self.db.tables["project_versions"] = [v for v in self.db.tables.get("project_versions", []) if v["project_id"] != row["id"]]
                 for analysis in self.db.tables.get("analyses", []):
                     if analysis.get("project_id") == row["id"]:
                         analysis["project_id"] = None
@@ -158,7 +256,7 @@ class Query:
                     row["project"] = {"name": owner["name"]}
 
     def _check_unique_name(self, row, ignore=None):
-        for other in self.db.tables["projects"]:
+        for other in self.db.tables[self.name]:
             if other is ignore:
                 continue
             if other["user_id"] == row["user_id"] and other["name"].strip().lower() == row["name"].strip().lower():

@@ -21,6 +21,7 @@ class FunctionInfo(BaseModel):
     params: list[str] = Field(default_factory=list)  # each parameter as written, e.g. "x: int = 1"
     returns: str | None = None  # return annotation, when the language has one
     body_hash: str | None = None  # fingerprint of the body, for cross-file duplicate detection
+    kind: str | None = None  # what sort of callable, where the language has several (SQL: "select", "procedure", ...)
 
 
 class ClassInfo(BaseModel):
@@ -30,6 +31,7 @@ class ClassInfo(BaseModel):
     has_docstring: bool
     methods: list[FunctionInfo]
     bases: list[str] = Field(default_factory=list)  # superclasses (and implemented interfaces)
+    kind: str | None = None  # what sort of type, where the language has several (SQL: "table", "view", "type")
 
 
 class ImportRef(BaseModel):
@@ -50,6 +52,11 @@ class AstSummary(BaseModel):
     imports: list[ImportRef] = Field(default_factory=list)
     exports: list[str] = Field(default_factory=list)  # names other files can import
     default_export: str | None = None  # local name of the default export (JS/TS)
+
+
+def syntax_errors(source: str) -> int:
+    """0 when the file parses cleanly, else 1. Used to refuse an edit that would break a working file."""
+    return int(Parser(_LANGUAGE).parse(source.encode()).root_node.has_error)
 
 
 def parse(source: str) -> AstSummary:

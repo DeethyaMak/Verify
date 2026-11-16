@@ -18,7 +18,7 @@ describe("runAnalysis", () => {
             runAnalysis({ source: "files", files, context: EMPTY_PROJECT_CONTEXT }, signal)
         ).resolves.toBe(result);
 
-        expect(reviewProject).toHaveBeenCalledWith(files, signal, EMPTY_PROJECT_CONTEXT);
+        expect(reviewProject).toHaveBeenCalledWith(files, signal, EMPTY_PROJECT_CONTEXT, undefined);
     });
 
     it("wraps a snippet review as a single-file project result", async () => {
@@ -32,7 +32,7 @@ describe("runAnalysis", () => {
             context: EMPTY_PROJECT_CONTEXT,
         });
 
-        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, EMPTY_PROJECT_CONTEXT);
+        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, EMPTY_PROJECT_CONTEXT, undefined);
         expect(result).toEqual({
             files: [{ path: SNIPPET_LABEL, language: "python", status: "ok", error: null, summary: "Short.", issues }],
         });
@@ -48,7 +48,7 @@ describe("runAnalysis project context", () => {
 
         await runAnalysis({ source: "files", files, context });
 
-        expect(reviewProject).toHaveBeenCalledWith(files, undefined, context);
+        expect(reviewProject).toHaveBeenCalledWith(files, undefined, context, undefined);
     });
 
     it("passes the context to the snippet endpoint for snippet drafts", async () => {
@@ -56,7 +56,7 @@ describe("runAnalysis project context", () => {
 
         await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context });
 
-        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, context);
+        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, context, undefined);
     });
 });
 
@@ -78,5 +78,33 @@ describe("describeDraft", () => {
                 context: EMPTY_PROJECT_CONTEXT,
             })
         ).toBe("2 files");
+    });
+});
+
+describe("runAnalysis documents", () => {
+    const context = { projectName: "", primaryGoal: "", framework: "" };
+    const reference = {
+        documents: [{ id: "d1", name: "Team standards", kind: "standards" as const, chars_used: 10, chars_total: 10 }],
+        truncated: false,
+    };
+
+    it("passes the chosen document ids on, for files and for snippets", async () => {
+        jest.mocked(reviewProject).mockResolvedValue({ files: [] });
+        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok" });
+        const files = [new File(["x"], "a.py")];
+
+        await runAnalysis({ source: "files", files, context, documentIds: ["d1"] });
+        await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context, documentIds: ["d1"] });
+
+        expect(reviewProject).toHaveBeenLastCalledWith(files, undefined, context, ["d1"]);
+        expect(reviewSnippet).toHaveBeenLastCalledWith("x = 1", "python", undefined, context, ["d1"]);
+    });
+
+    it("keeps which documents a pasted snippet was judged against", async () => {
+        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok", reference });
+
+        const result = await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context, documentIds: ["d1"] });
+
+        expect(result.reference).toEqual(reference);
     });
 });
