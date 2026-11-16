@@ -15,6 +15,13 @@ As a Verify user watching an analysis run, I want to see which stages have finis
 
 FE-05A's Scope Decision 1 explicitly deferred real stage-by-stage progress because the backend review pipeline (`backend/app/pipeline.py`) runs synchronously with no stage/progress events surfaced to callers, and left `AnalysisProgressLayout` extensible for a future progress card. FE-05B builds that future card as **presentational components driven entirely by a supplied progress model** (props in, nothing fetched) — it does not add a backend streaming/progress endpoint and does not replace `AnalysisProgressLayout`'s existing indeterminate state in `AnalysisPage`. Wiring these components to a real backend progress feed is out of scope and would be a separate, explicitly-scoped ticket.
 
+## Clarifications (resolved before implementation)
+
+1. **Standalone components only.** Build FE-05B as standalone reusable components with unit tests only. Do not mount them into the live `AnalysisPage` yet and do not wire them with mock/timed stage data — no timers, no simulated stage transitions. This keeps FE-05B aligned with FE-05A's decision that the current synchronous backend does not support real in-flight stage progress.
+2. **Percentage is caller-supplied, not derived.** `AnalysisProgressCard` takes `progressPercent: number` directly as a prop. The component does not compute a percentage from stage statuses using an invented weighting formula — a future backend progress contract may calculate progress differently, so the component stays presentation-focused.
+3. **"Stages underway" is a derived UI summary.** `AnalysisProgressCard` counts non-pending stages (`completed` + `running` + `queued`) from the supplied `stages` array to render "X of Y stages underway". This is allowed (unlike the percentage) because it is a simple summary of explicit, already-known stage states, not a fabricated progress estimate.
+4. **No hardcoded stage descriptions.** `description` is an optional field on `AnalysisStage`, supplied by the caller (or omitted) — components do not ship invented default copy for the six stages.
+
 ## Components
 
 ```text
@@ -43,6 +50,14 @@ type AnalysisStageStatus =
   | "running"
   | "queued"
   | "pending";
+
+type AnalysisStage = {
+  id: string;
+  name: string;
+  status: AnalysisStageStatus;
+  description?: string;
+  duration?: string;
+};
 ```
 
 ## Each Stage Row Shows
@@ -72,7 +87,7 @@ Shown above the stage list (inside `AnalysisProgressCard`, alongside `AnalysisPr
 - percentage, e.g. `64%`
 - horizontal progress bar
 
-`4 of 6 stages underway` counts stages whose status is not `pending` (i.e. `completed` + `running` + `queued`). Percentage is computed from the supplied stages, not hardcoded — each stage contributes full weight when `completed`, half weight when `running`, and no weight when `queued`/`pending`.
+`4 of 6 stages underway` counts stages whose status is not `pending` (i.e. `completed` + `running` + `queued`), derived from the supplied `stages` array (Clarification 3). The percentage itself is a `progressPercent: number` prop supplied directly by the caller, not derived from stage statuses (Clarification 2).
 
 ## Subtasks
 
