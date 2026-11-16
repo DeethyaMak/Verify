@@ -133,9 +133,12 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
 
 ## Implementation Progress
 
-- [ ] Subtask 1 — Test stage-state rendering
+- [x] Subtask 1 — Test stage-state rendering
   - Red: added `analysis-stage.test.tsx` covering `getStageStatusText` (completed-with-duration, completed-missing-duration fallback, running/queued/pending labels, duration ignored for non-completed statuses) and `StageStatusIcon` (hidden icon per status, animated running icon, no icon for pending, visually distinct icon per status). Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-stage.tsx`, which doesn't exist yet).
   - Commit: `FE-05B subtask 1 (red): Add failing tests for stage-state text/icon rendering primitives`
+  - Push: `feature/FE-05B`
+  - Green: implemented `analysis-stage.tsx` with the shared `AnalysisStageStatus`/`AnalysisStage` types, `STAGE_STATUS_LABEL`, `getStageStatusText` (duration-or-label fallback), and `StageStatusIcon` (aria-hidden `Check`/`Loader2`(spinning)/`Circle`/no-icon per status). All 10 new tests pass; full suite (685/685) and `tsc -b` pass with no regressions; lint shows only the same pre-existing `react-refresh/only-export-components` warning pattern already present in `severity-chip.tsx`.
+  - Commit: `FE-05B subtask 1 (green): Implement stage-state text/icon rendering primitives`
   - Push: `feature/FE-05B`
 - [ ] Subtask 2 — Build reusable `AnalysisStageRow`
 - [ ] Subtask 3 — Build stage list
