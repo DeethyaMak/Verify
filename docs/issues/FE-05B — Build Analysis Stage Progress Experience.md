@@ -162,3 +162,6 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Commit: `FE-05B subtask 4 (green): Implement AnalysisProgressBar`
   - Push: `feature/FE-05B`
 - [ ] Subtask 5 — Connect component to analysis status model
+  - Red: added `analysis-progress-card.test.tsx` covering label/percentage header text, "4 of 6 stages underway" derived from mixed stage statuses, "0 of N stages underway" for an all-pending model, the progress bar reflecting the exact caller-supplied `progressPercent` (not a derived value), all six stages rendering in order via the stage list, and distinct `data-status` values confirming completed/running/queued/pending remain visually distinguishable through the composed card. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-progress-card.tsx`, which doesn't exist yet).
+  - Commit: `FE-05B subtask 5 (red): Add failing tests for AnalysisProgressCard`
+  - Push: `feature/FE-05B`
