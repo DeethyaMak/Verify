@@ -106,27 +106,30 @@ export function VersionDetail({ projectId, version, onRestored }: VersionDetailP
                         const open = openPath === file.path;
                         return (
                             <li key={file.path} data-testid="version-file" className="flex flex-col gap-2 px-3 py-2">
-                                <div className="flex items-center gap-3">
-                                    <span className="min-w-0 flex-1 truncate font-mono text-sm text-foreground">{file.path}</span>
-                                    <span className="text-xs text-subtle">{STATUS_LABELS[file.status]}</span>
-                                    {changed && (
-                                        <span className="text-xs">
-                                            <span className="text-success">+{file.added}</span>{" "}
-                                            <span className="text-destructive">−{file.removed}</span>
-                                        </span>
-                                    )}
-                                    {file.size !== null && <span className="text-xs text-subtle">{formatFileSize(file.size)}</span>}
-                                    {changed && (
-                                        <button
-                                            type="button"
-                                            aria-expanded={open}
-                                            aria-label={`${open ? "Hide" : "Show"} changes to ${file.path}`}
-                                            onClick={() => setOpenPath(open ? null : file.path)}
-                                            className="text-sm text-subtle underline-offset-4 hover:text-foreground hover:underline"
-                                        >
-                                            {open ? "Hide changes" : "View changes"}
-                                        </button>
-                                    )}
+                                {/* The details drop under the file name when there is no room, so the name is never squeezed away. */}
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <span className="min-w-[8rem] flex-1 truncate font-mono text-sm text-foreground">{file.path}</span>
+                                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <span className="text-xs text-subtle">{STATUS_LABELS[file.status]}</span>
+                                        {changed && (
+                                            <span className="text-xs">
+                                                <span className="text-success">+{file.added}</span>{" "}
+                                                <span className="text-destructive">−{file.removed}</span>
+                                            </span>
+                                        )}
+                                        {file.size !== null && <span className="text-xs text-subtle">{formatFileSize(file.size)}</span>}
+                                        {changed && (
+                                            <button
+                                                type="button"
+                                                aria-expanded={open}
+                                                aria-label={`${open ? "Hide" : "Show"} changes to ${file.path}`}
+                                                onClick={() => setOpenPath(open ? null : file.path)}
+                                                className="text-sm text-subtle underline-offset-4 hover:text-foreground hover:underline"
+                                            >
+                                                {open ? "Hide changes" : "View changes"}
+                                            </button>
+                                        )}
+                                    </span>
                                 </div>
                                 {open && <FileDiff projectId={projectId} versionId={version.id} path={file.path} />}
                             </li>

@@ -112,11 +112,19 @@ def test_every_query_is_limited_to_the_caller(db):
 
 
 def test_a_stored_issue_that_no_longer_validates_is_skipped_not_fatal(db):
-    db.seed("issues", {"id": "bad", "file_review_id": "f2", "line": 1, "category": "retired-category", "severity": "error", "message": "x", "suggestion": None, "related_locations": []})
+    db.seed("issues", {"id": "bad", "file_review_id": "f2", "line": 1, "category": "logic", "severity": "retired-severity", "message": "x", "suggestion": None, "related_locations": []})
 
     saved = history.get_analysis(ME, A1)
 
     assert len(saved.result.files[0].issues) == 2
+
+
+def test_a_stored_issue_with_an_unknown_category_is_kept_not_hidden(db):
+    db.seed("issues", {"id": "old", "file_review_id": "f2", "line": 1, "category": "retired-category", "severity": "error", "message": "x", "suggestion": None, "related_locations": []})
+
+    saved = history.get_analysis(ME, A1)
+
+    assert sorted(i.category.value for i in saved.result.files[0].issues) == ["best_practice", "logic", "naming"]
 
 
 # ---------------------------------------------------------------- delete

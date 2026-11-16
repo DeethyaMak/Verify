@@ -14,7 +14,7 @@ export interface DocumentListProps {
 /** The user's documents, each with a way to read the text Verify extracted and to delete it. */
 export function DocumentList({ documents, onChanged }: DocumentListProps) {
     return (
-        <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface-raised">
+        <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface-raised">
             {documents.map((document) => (
                 <DocumentRow key={document.id} document={document} onChanged={onChanged} />
             ))}

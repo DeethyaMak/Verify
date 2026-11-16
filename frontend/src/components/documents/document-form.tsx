@@ -86,7 +86,7 @@ export function DocumentForm({ onAdded }: DocumentFormProps) {
         <form
             onSubmit={submit}
             data-testid="document-form"
-            className="flex flex-col gap-4 rounded-lg border border-line bg-surface-raised p-4"
+            className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-raised p-6"
         >
             <h2 className="text-base font-medium text-foreground">Add a document</h2>
             <div role="tablist" aria-label="How to add the document" className="flex gap-1">

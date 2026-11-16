@@ -10,6 +10,7 @@ from app.llm.schemas import (
     ProjectIssue,
     ProjectIssueDraft,
     ProjectReviewResult,
+    ReviewResult,
     ProjectStats,
 )
 
@@ -57,3 +58,47 @@ def test_the_project_result_round_trips_through_json():
     )
 
     assert ProjectReviewResult.model_validate_json(result.model_dump_json()) == result
+
+
+# ---------------------------------------------------------------- categories a model invents
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        ("documentation", "best_practice"),
+        ("type_hints", "best_practice"),
+        ("Type Hints", "best_practice"),
+        ("error-handling", "best_practice"),
+        ("formatting", "style"),
+        ("naming_convention", "naming"),
+        ("Structure", "complexity"),
+        ("SECURITY", "security"),
+        ("best_practice", "best_practice"),
+        ("", "best_practice"),
+    ],
+)
+def test_an_invented_category_becomes_the_nearest_known_one(given, expected):
+    issue = Issue(line=1, category=given, severity="info", message="m", suggestion=None)
+
+    assert issue.category.value == expected
+
+
+def test_one_invented_category_does_not_fail_the_whole_review():
+    result = ReviewResult.model_validate(
+        {
+            "summary": "s",
+            "issues": [
+                {"line": 1, "category": "documentation", "severity": "warning", "message": "Per Standards: needs a docstring"},
+                {"line": 2, "category": "security", "severity": "error", "message": "Hardcoded key"},
+                {"line": 3, "category": "type_hints", "severity": "info", "message": "Add hints"},
+            ],
+        }
+    )
+
+    assert [i.category.value for i in result.issues] == ["best_practice", "security", "best_practice"]
+
+
+def test_a_category_that_is_not_text_is_still_rejected():
+    with pytest.raises(ValidationError):
+        Issue(line=1, category=5, severity="info", message="m")

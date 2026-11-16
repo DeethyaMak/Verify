@@ -88,7 +88,7 @@ describe("App routing", () => {
         }
     );
 
-    it("given a signed-out visitor at /documentation, when rendered, then the page is shown with a prompt to sign in, not a redirect", () => {
+    it("given a signed-out visitor at /documentation, when rendered, then the Documentation page is shown without signing in", () => {
         render(
             <MemoryRouter initialEntries={["/documentation"]}>
                 <WithAuth value={signedOut()}>
@@ -98,7 +98,6 @@ describe("App routing", () => {
         );
 
         expect(screen.getByTestId("documentation-page")).toBeInTheDocument();
-        expect(screen.getByTestId("documentation-sign-in")).toBeInTheDocument();
         expect(screen.queryByTestId("login-page")).not.toBeInTheDocument();
     });
 

@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { DocumentationPage } from "@/components/documents/documentation-page";
 import { HistoryPage } from "@/components/history/history-page";
 import { SavedAnalysisPage } from "@/components/history/saved-analysis-page";
 import { ProjectDetailPage } from "@/components/projects/project-detail-page";
@@ -9,6 +8,7 @@ import { LoginPage } from "@/components/auth/login-page";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/AppShell";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
+import { DocumentationPage } from "@/components/documentation/documentation-page";
 import { ProfilePage } from "@/components/profile/profile-page";
 import { SettingsPage } from "@/components/settings/settings-page";
 
