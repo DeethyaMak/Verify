@@ -127,7 +127,13 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `live-signals-card.tsx` as inner-content-only (no section/heading wrapper, per Clarification 1), rendering a `<dl>` of only the metrics actually supplied (`filesIndexed`, `linesInspected`, `dataFlowPaths`, `rulesEvaluated`), each omitted entirely when undefined. All 4 new tests pass; full suite (716/716), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05C subtask 1 (green): Implement LiveSignalsCard metric rendering`
   - Push: `feature/FE-05C`
-- [ ] Subtask 2 — Test and build the optional monospace technical trace line
+- [x] Subtask 2 — Test and build the optional monospace technical trace line
+  - Red: extended `live-signals-card.test.tsx` with a `trace` prop case (monospace class, text rendered) and a no-trace case (no trace element). Confirmed failing for the expected reason (`TS2322` — `trace` prop doesn't exist on `LiveSignalsCardProps` yet).
+  - Commit: `FE-05C subtask 2 (red): Add failing tests for LiveSignalsCard trace line`
+  - Push: `feature/FE-05C`
+  - Green: added the optional `trace?: string` prop, rendered as a `font-mono text-xs text-subtle` line below the metrics (truncated, top-bordered), omitted entirely when not supplied. All 6 tests in the file pass; full suite (718/718), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 2 (green): Implement LiveSignalsCard monospace trace line`
+  - Push: `feature/FE-05C`
 - [ ] Subtask 3 — Test and build `AnalysisContextCard`
 - [ ] Subtask 4 — Test and build `CancelAnalysisButton`
 - [ ] Subtask 5 — Compose the standalone live analysis sidebar
