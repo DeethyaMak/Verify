@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NewAnalysisPage } from "@/components/new-analysis/new-analysis-page";
+import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
 function createFile(name: string, content = "x = 1") {
     return new File([content], name, { type: "text/plain", lastModified: 1 });
@@ -22,7 +23,7 @@ describe("NewAnalysisPage submission", () => {
         await user.upload(screen.getByLabelText("Choose source files"), file);
         await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
-        expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file] });
+        expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT });
     });
 
     it("submits several files together", async () => {
@@ -35,7 +36,7 @@ describe("NewAnalysisPage submission", () => {
         expect(screen.getByRole("status")).toHaveTextContent("2 files · estimated 1–2 min");
         await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
-        expect(onSubmit).toHaveBeenCalledWith({ source: "files", files });
+        expect(onSubmit).toHaveBeenCalledWith({ source: "files", files, context: EMPTY_PROJECT_CONTEXT });
     });
 
     it("accepts up to 10 files and rejects the 11th", async () => {
@@ -74,7 +75,12 @@ describe("NewAnalysisPage submission", () => {
         expect(screen.getByRole("status")).toHaveTextContent("1 line · estimated under 1 min");
         await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
-        expect(onSubmit).toHaveBeenCalledWith({ source: "snippet", code: "let a = 1;", language: "typescript" });
+        expect(onSubmit).toHaveBeenCalledWith({
+            source: "snippet",
+            code: "let a = 1;",
+            language: "typescript",
+            context: EMPTY_PROJECT_CONTEXT,
+        });
     });
 
     it("updates the snippet line count as code is entered", async () => {
@@ -103,7 +109,12 @@ describe("NewAnalysisPage submission", () => {
         render(
             <NewAnalysisPage
                 onSubmit={jest.fn()}
-                initialDraft={{ source: "snippet", code: "print('hi')", language: "python" }}
+                initialDraft={{
+                    source: "snippet",
+                    code: "print('hi')",
+                    language: "python",
+                    context: EMPTY_PROJECT_CONTEXT,
+                }}
             />
         );
 
@@ -114,7 +125,12 @@ describe("NewAnalysisPage submission", () => {
 
     it("restores a previous file draft", () => {
         const file = createFile("main.py");
-        render(<NewAnalysisPage onSubmit={jest.fn()} initialDraft={{ source: "files", files: [file] }} />);
+        render(
+            <NewAnalysisPage
+                onSubmit={jest.fn()}
+                initialDraft={{ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT }}
+            />
+        );
 
         expect(screen.getByText("main.py")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /analyze code/i })).toBeEnabled();

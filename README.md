@@ -12,8 +12,7 @@ FastAPI backend.
 3. Those facts plus the source go to an LLM via OpenRouter, with language-specific
    guidance, and come back as structured findings (line, category, severity, suggestion).
 
-Supported: Python, JavaScript, and TypeScript (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts`).
-Java is stubbed out (commented in the frontend, no backend parser yet, will implement soon).
+Supported: Python, JavaScript, TypeScript, Java, C++, and SQL (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts .java .cpp .cc .cxx .c++ .hpp .hh .hxx .h .sql`). SQL files are also checked without the model for things like `UPDATE`/`DELETE` with no `WHERE`, `= NULL`, `NOT IN (subquery)` and string-built SQL, and are linked to each other by the tables and functions they create and use. The list lives in `backend/app/analysis/registry.py`; `GET /languages` returns it.
 Up to **10 files per analysis (200 KB each, 1 MB total)**. Files are reviewed
 independently for now; cross-file (project-wide) analysis is planned, along with security standards (OWASP- yet to be implimented, CWE, CERT).
 
@@ -60,7 +59,14 @@ start the backend first. Run tests with `npm test`.
 
 ## Notes
 
-- The model in `.env` is a free OpenRouter model, so reviews can take 10–30 seconds.
+- The model in `.env` is a free OpenRouter model. It "thinks" for thousands of tokens before answering, which made a
+  review take about a minute. Set `LLM_REASONING_EFFORT=none` in `.env` to turn that off (about 7x faster in our benchmark,
+  with the same bugs found). A model answer that isn't valid JSON is retried once (`LLM_MAX_ATTEMPTS`, default 2).
+- What the model returns is filtered in code: findings pointing past the end of a file are dropped, near-duplicates are
+  merged, and each file keeps at most `MAX_ISSUES_PER_FILE` (6) findings, of which at most `MAX_INFO_PER_FILE` (2) are low-priority
+  "info" suggestions. Errors and warnings are never cut for that. See `backend/.env.example`.
+- Free models allow 20 requests/minute and 50/day (a 10-file project uses up to 11). Compare settings with
+  `python backend/scripts/benchmark_llm.py --help` (every run is a real request).
 - Quick API check without the UI:
   `curl -F "files=@a.py;filename=src/a.py" -F "files=@b.ts;filename=web/b.ts" http://127.0.0.1:8123/review/project`
   (one file: `/review/file`)

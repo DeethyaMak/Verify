@@ -16,6 +16,8 @@ yarn-error.log*
 build/
 dist/
 *.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Editors
 .vscode/
@@ -25,6 +27,4 @@ dist/
 # OS
 .DS_Store
 
-# Env files
-.env.local
-.env.*.local
+

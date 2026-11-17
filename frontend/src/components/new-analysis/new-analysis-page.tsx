@@ -8,9 +8,15 @@ import { type AnalysisInputMethod } from "@/components/new-analysis/input-method
 import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout";
 import type { AnalysisDraft } from "@/lib/analysis";
 import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
+import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
 
 /** Mirrors the backend's /review/project limits (MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_PROJECT_BYTES). */
 const PROJECT_FILE_LIMITS: UploadLimits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
+
+/** The draft's document ids, left out entirely when none are chosen so a normal analysis looks as it always did. */
+function withDocuments(ids: string[]): { documentIds?: string[] } {
+    return ids.length > 0 ? { documentIds: ids } : {};
+}
 
 export interface NewAnalysisPageProps {
     files?: File[];
@@ -59,6 +65,11 @@ export function NewAnalysisPage({
         initialDraft?.source === "snippet" ? initialDraft.language : defaultLanguage
     );
     const [isSnippetValid, setIsSnippetValid] = useState(false);
+    const [projectContext, setProjectContext] = useState<ProjectContext>(
+        initialDraft?.context ?? EMPTY_PROJECT_CONTEXT
+    );
+
+    const [documentIds, setDocumentIds] = useState<string[]>(initialDraft?.documentIds ?? []);
 
     const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
 
@@ -74,13 +85,16 @@ export function NewAnalysisPage({
 
         onSubmit?.(
             inputMethod === "upload"
-                ? { source: "files", files }
-                : { source: "snippet", code: snippet, language: snippetLanguage }
+                ? { source: "files", files, context: projectContext, ...withDocuments(documentIds) }
+                : { source: "snippet", code: snippet, language: snippetLanguage, context: projectContext, ...withDocuments(documentIds) }
         );
     };
 
     return (
-        <div data-testid="new-analysis-page" className="flex flex-col gap-6 px-6 py-8">
+        <div
+            data-testid="new-analysis-page"
+            className="flex flex-col gap-6 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8"
+        >
             <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
                 <FlowContext currentStep="input" />
                 <AnalysisPageHeader inputMethod={inputMethod} />
@@ -108,6 +122,10 @@ export function NewAnalysisPage({
                             fileCount={files.length}
                             isSubmitting={isSubmitting}
                             onAnalyze={handleAnalyze}
+                            projectContext={projectContext}
+                            onProjectContextChange={setProjectContext}
+                            documentIds={documentIds}
+                            onDocumentIdsChange={setDocumentIds}
                         />
                     }
                 />

@@ -51,4 +51,15 @@ describe("WorkflowStepper", () => {
         expect(screen.getByText("Analysis")).toBeInTheDocument();
         expect(screen.getByText("Results")).toBeInTheDocument();
     });
+
+    /**
+     * FE-04H (review fix): labels are now always visible (WorkflowStep no
+     * longer hides them below `sm`), so the stepper itself needs to be able
+     * to wrap onto multiple lines at narrow widths instead of overflowing.
+     */
+    it("given the stepper, when rendered, then it can wrap onto multiple lines at narrow widths", () => {
+        render(<WorkflowStepper currentStep="input" />);
+
+        expect(screen.getByTestId("workflow-stepper")).toHaveClass("flex-wrap");
+    });
 });

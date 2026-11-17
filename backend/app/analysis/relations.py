@@ -9,12 +9,12 @@ leaves imports of the missing files in `unresolved`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from posixpath import dirname, join, normpath, splitext
-from typing import Callable, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.analysis.ast_parser import AstSummary, ImportRef
+from app.analysis.registry import resolver_for
 
 EdgeKind = Literal["static", "reexport", "require", "dynamic"]
 
@@ -68,117 +68,6 @@ class ProjectGraph(BaseModel):
     unresolved: dict[str, list[str]]  # path -> relative imports that matched no uploaded file
 
 
-# A resolver maps one import to the uploaded files it refers to, each with the names taken from it.
-Resolver = Callable[[str, ImportRef, set[str]], list[tuple[str, list[str]]]]
-
-_JS_EXTENSIONS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
-# TypeScript's ESM style writes `./x.js` for a file that is actually `x.ts`.
-_ESM_SOURCE_EXTENSIONS = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".mjs": (".mts",), ".cjs": (".cts",)}
-
-
-def _resolve_js(importer: str, ref: ImportRef, known: set[str]) -> list[tuple[str, list[str]]]:
-    if not ref.is_relative:
-        return []  # bare specifiers (`react`) are packages, not uploaded files
-
-    base = normpath(join(dirname(importer), ref.module))
-    if base == ".":
-        base = ""
-    if base == ".." or base.startswith("../"):
-        return []  # points outside the upload
-
-    candidates = [base]
-    stem, extension = splitext(base)
-    candidates += [stem + swap for swap in _ESM_SOURCE_EXTENSIONS.get(extension, ())]
-    candidates += [base + extension for extension in _JS_EXTENSIONS]
-    candidates += [join(base, "index" + extension) for extension in _JS_EXTENSIONS]
-
-    target = next((candidate for candidate in candidates if candidate in known), None)
-    return [(target, list(ref.names))] if target else []
-
-
-def _join(*parts: str) -> str:
-    return "/".join(part for part in parts if part)
-
-
-def _python_module_file(stem: str, known: set[str]) -> str | None:
-    """`pkg/mod` -> `pkg/mod.py` or `pkg/mod/__init__.py`, whichever was uploaded."""
-    for candidate in (f"{stem}.py", _join(stem, "__init__.py")):
-        if candidate and candidate in known:
-            return candidate
-    return None
-
-
-def _python_candidate_stems(known: set[str]) -> set[str]:
-    """Every path a dotted module could correspond to: module files, packages, and plain folders."""
-    stems: set[str] = set()
-    for path in known:
-        if not path.endswith(".py"):
-            continue
-        stems.add(path[: -len("/__init__.py")] if path.endswith("/__init__.py") else path[: -len(".py")])
-        parent = dirname(path)
-        while parent:
-            stems.add(parent)
-            parent = dirname(parent)
-    return stems
-
-
-def _closeness(importer: str, stem: str) -> tuple[int, int, str]:
-    """Sort key: share the longest folder prefix with the importer, then prefer the shorter path."""
-    importer_dirs = dirname(importer).split("/") if dirname(importer) else []
-    shared = 0
-    for importer_part, stem_part in zip(importer_dirs, stem.split("/")):
-        if importer_part != stem_part:
-            break
-        shared += 1
-    return (-shared, len(stem), stem)
-
-
-def _python_targets(stem: str, ref: ImportRef, known: set[str]) -> list[tuple[str, list[str]]]:
-    """Files reached by importing module path `stem` (`from m import a, b` may reach submodules)."""
-    module_file = _python_module_file(stem, known)
-    if not ref.names:  # plain `import a.b`
-        return [(module_file, [])] if module_file else []
-
-    targets: dict[str, list[str]] = {}
-    for name in ref.names:
-        if name == "*":
-            destination = module_file
-        else:  # `from pkg import mod` may be a submodule, else a name defined in the package itself
-            destination = _python_module_file(_join(stem, name), known) or module_file
-        if destination:
-            targets.setdefault(destination, []).append(name)
-    return list(targets.items())
-
-
-def _resolve_python(importer: str, ref: ImportRef, known: set[str]) -> list[tuple[str, list[str]]]:
-    module_parts = ref.module.split(".") if ref.module else []
-
-    if ref.level > 0:
-        folders = dirname(importer).split("/") if dirname(importer) else []
-        climb = ref.level - 1
-        if climb > len(folders):
-            return []  # `from ...x` reaching above the upload root
-        return _python_targets(_join(*folders[: len(folders) - climb], *module_parts), ref, known)
-
-    # Absolute: uploads have arbitrary roots, so match the dotted name as a path suffix.
-    suffix = "/".join(module_parts)
-    if not suffix:
-        return []
-    candidates = [stem for stem in _python_candidate_stems(known) if stem == suffix or stem.endswith("/" + suffix)]
-    for stem in sorted(candidates, key=lambda candidate: _closeness(importer, candidate)):
-        targets = _python_targets(stem, ref, known)
-        if targets:
-            return targets
-    return []
-
-
-_RESOLVERS: dict[str, Resolver] = {
-    "python": _resolve_python,
-    "javascript": _resolve_js,
-    "typescript": _resolve_js,
-}
-
-
 def _specifier(ref: ImportRef) -> str:
     return "." * ref.level + ref.module if ref.level else ref.module
 
@@ -202,14 +91,15 @@ def build_graph(parsed_files: list[ParsedFile]) -> ProjectGraph:
         unique.setdefault(parsed.path, parsed)  # the first file wins if a path repeats
     ordered = sorted(unique.values(), key=lambda parsed: parsed.path)
     known = {parsed.path for parsed in ordered}
+    exports = {parsed.path: parsed.summary.exports for parsed in ordered}
 
     edges: dict[tuple[str, str, str], GraphEdge] = {}
     unresolved: dict[str, set[str]] = {}
 
     for parsed in ordered:
-        resolver = _RESOLVERS.get(parsed.language)
+        resolver = resolver_for(parsed.language)
         for ref in parsed.summary.imports:
-            targets = resolver(parsed.path, ref, known) if resolver else []
+            targets = resolver(parsed.path, ref, known, exports) if resolver else []
             if not targets:
                 if ref.is_relative:  # a missing sibling is worth reporting; a package (`react`) is not
                     unresolved.setdefault(parsed.path, set()).add(_specifier(ref))

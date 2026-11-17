@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
+    "outDir": "./node_modules/.tsbuild/node",
     "types": [
       "node"
     ]

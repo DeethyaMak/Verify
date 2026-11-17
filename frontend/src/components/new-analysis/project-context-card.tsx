@@ -1,21 +1,48 @@
+import { FrameworkSelector } from "@/components/new-analysis/framework-selector";
+import { PrimaryGoalField } from "@/components/new-analysis/primary-goal-field";
+import { ProjectNameField } from "@/components/new-analysis/project-name-field";
+import type { ProjectContext } from "@/lib/project-context";
+
+export interface ProjectContextCardProps {
+    value: ProjectContext;
+    onChange: (value: ProjectContext) => void;
+}
+
 /**
- * Layout placeholder for the project context sidebar card (FE-04A,
- * subtask 3). Preserves the approved card structure and spacing — no real
- * form fields or validation yet (see FE-04A Scope Clarifications).
+ * Sidebar card collecting optional project metadata (FE-04E) so Verify can
+ * prioritize relevant standards and risks. State lives on NewAnalysisPage
+ * (via AnalysisSidebar) — submitting this context to the backend is
+ * FE-04G's responsibility, not this component's.
  */
-export function ProjectContextCard() {
+export function ProjectContextCard({ value, onChange }: ProjectContextCardProps) {
     return (
         <section
             data-testid="project-context-card"
             className="rounded-2xl border border-line bg-surface-raised p-5"
         >
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-2">
                 <h2 className="text-[17px] font-medium text-foreground">Project context</h2>
-                <span className="text-xs font-semibold uppercase tracking-wide text-subtle">
+                <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-subtle">
                     Optional
                 </span>
             </div>
-            <div className="mt-4 h-40 rounded-lg border border-dashed border-line" />
+            <p className="mt-2 text-sm text-subtle">
+                A little context helps Verify prioritize relevant standards and risks.
+            </p>
+            <div className="mt-4 flex min-w-0 flex-col gap-4">
+                <ProjectNameField
+                    value={value.projectName}
+                    onChange={(projectName) => onChange({ ...value, projectName })}
+                />
+                <PrimaryGoalField
+                    value={value.primaryGoal}
+                    onChange={(primaryGoal) => onChange({ ...value, primaryGoal })}
+                />
+                <FrameworkSelector
+                    value={value.framework}
+                    onChange={(framework) => onChange({ ...value, framework })}
+                />
+            </div>
         </section>
     );
 }
