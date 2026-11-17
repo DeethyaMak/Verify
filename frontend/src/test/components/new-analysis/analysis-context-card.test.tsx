@@ -62,4 +62,17 @@ describe("AnalysisContextCard", () => {
 
         expect(screen.queryByText("Estimated remaining")).not.toBeInTheDocument();
     });
+
+    it("given isLive is false, when rendered, then the estimated-remaining value does not use the purple accent color", () => {
+        render(
+            <AnalysisContextCard
+                startedAt={startedAt}
+                estimatedRemaining="~38 sec"
+                isLive={false}
+            />
+        );
+
+        const estimatedValue = screen.getByText("~38 sec");
+        expect(estimatedValue.className).not.toMatch(/text-brand-soft/);
+    });
 });

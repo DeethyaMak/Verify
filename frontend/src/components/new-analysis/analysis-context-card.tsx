@@ -5,6 +5,8 @@ export interface AnalysisContextCardProps {
     startedAt: Date;
     /** Omitted entirely when unavailable rather than shown as a placeholder. */
     estimatedRemaining?: string;
+    /** Whether the analysis this estimate belongs to is still actively running. Defaults to true. When false (e.g. cancelled/failed), the value loses the in-progress purple accent since there's no live progress left to imply. */
+    isLive?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface AnalysisContextCardProps {
  * is running. Values are caller-supplied; this component does not carry
  * state from New Analysis itself (FE-05C subtask 3).
  */
-export function AnalysisContextCard({ project, framework, startedAt, estimatedRemaining }: AnalysisContextCardProps) {
+export function AnalysisContextCard({ project, framework, startedAt, estimatedRemaining, isLive = true }: AnalysisContextCardProps) {
     return (
         <dl data-testid="analysis-context-content" className="flex flex-col gap-2 text-sm">
             <div className="flex items-center justify-between gap-2">
@@ -33,7 +35,7 @@ export function AnalysisContextCard({ project, framework, startedAt, estimatedRe
             {estimatedRemaining ? (
                 <div className="flex items-center justify-between gap-2">
                     <dt className="text-subtle">Estimated remaining</dt>
-                    <dd className="font-medium text-brand-soft">{estimatedRemaining}</dd>
+                    <dd className={`font-medium ${isLive ? "text-brand-soft" : "text-foreground"}`}>{estimatedRemaining}</dd>
                 </div>
             ) : null}
         </dl>

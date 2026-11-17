@@ -116,4 +116,17 @@ describe("LiveAnalysisSidebar", () => {
         const cancelButton = screen.getByRole("button", { name: "Cancel analysis" });
         expect(cancelButton.closest(".bg-surface-raised")).toBeNull();
     });
+
+    it("given status is not running, when rendered, then the estimated-remaining value does not use the purple in-progress accent", () => {
+        render(
+            <LiveAnalysisSidebar
+                startedAt={startedAt}
+                estimatedRemaining="~38 sec"
+                onCancel={() => { }}
+                status="cancelled"
+            />
+        );
+
+        expect(screen.getByText("~38 sec").className).not.toMatch(/text-brand-soft/);
+    });
 });

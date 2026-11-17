@@ -85,6 +85,7 @@ export function LiveAnalysisSidebar({
                         framework={framework}
                         startedAt={startedAt}
                         estimatedRemaining={estimatedRemaining}
+                        isLive={status === "running"}
                     />
                 </div>
             </section>
