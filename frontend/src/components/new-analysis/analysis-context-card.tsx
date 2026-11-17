@@ -33,7 +33,7 @@ export function AnalysisContextCard({ project, framework, startedAt, estimatedRe
             {estimatedRemaining ? (
                 <div className="flex items-center justify-between gap-2">
                     <dt className="text-subtle">Estimated remaining</dt>
-                    <dd className="font-medium text-foreground">{estimatedRemaining}</dd>
+                    <dd className="font-medium text-brand-soft">{estimatedRemaining}</dd>
                 </div>
             ) : null}
         </dl>

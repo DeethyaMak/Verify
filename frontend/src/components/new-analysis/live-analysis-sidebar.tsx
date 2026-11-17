@@ -26,11 +26,14 @@ export interface LiveAnalysisSidebarProps {
  * Standalone composition of LiveSignalsCard, AnalysisContextCard, and
  * CancelAnalysisButton (FE-05C subtask 5), demonstrating the three pieces
  * stacked with consistent vertical spacing. Not wired into analysis-page.tsx
- * or AnalysisProgressLayout in this ticket (FE-05C Clarification 2) — this
- * component owns its own card chrome since it isn't nested inside
- * AnalysisProgressLayout's existing slots. The Live Signals card is omitted
- * entirely when no metrics or trace are supplied, matching
- * AnalysisProgressLayout's existing treatment of optional live signals.
+ * or AnalysisProgressLayout in this ticket (FE-05C Clarification 2) — the
+ * Live Signals and Analysis Context sections own their own card chrome since
+ * they aren't nested inside AnalysisProgressLayout's existing slots. The
+ * Cancel area is rendered unwrapped (subtask 8), matching the reference
+ * screenshot where the button and its note sit directly on the sidebar
+ * without a surrounding card. The Live Signals card is omitted entirely when
+ * no metrics or trace are supplied, matching AnalysisProgressLayout's
+ * existing treatment of optional live signals.
  *
  * The Live Signals heading carries a status badge (subtask 6): green "LIVE"
  * while the analysis is actively running (the default), and a non-green
@@ -86,9 +89,7 @@ export function LiveAnalysisSidebar({
                 </div>
             </section>
 
-            <section className="rounded-2xl border border-line bg-surface-raised p-5">
-                <CancelAnalysisButton onCancel={onCancel} isCancelling={isCancelling} />
-            </section>
+            <CancelAnalysisButton onCancel={onCancel} isCancelling={isCancelling} />
         </div>
     );
 }
