@@ -40,6 +40,60 @@ describe("LiveAnalysisSidebar", () => {
         expect(screen.getByRole("button", { name: "Cancel analysis" })).toBeInTheDocument();
     });
 
+    it("given metrics are supplied and no status is specified, when rendered, then a green LIVE badge appears next to the Live Signals heading", () => {
+        render(
+            <LiveAnalysisSidebar
+                metrics={{ linesInspected: 1842 }}
+                startedAt={startedAt}
+                onCancel={() => { }}
+            />
+        );
+
+        const badge = screen.getByTestId("live-signals-badge");
+        expect(badge).toHaveTextContent("LIVE");
+        expect(badge.className).toMatch(/text-success/);
+        const dot = badge.querySelector("[data-testid='live-signals-badge-dot']");
+        expect(dot).toBeInTheDocument();
+        expect(dot?.className).toMatch(/bg-success/);
+        // The badge is a sibling of the heading, not nested inside it, so the
+        // heading's accessible name stays exactly "Live Signals".
+        expect(screen.getByRole("heading", { level: 2, name: "Live Signals" })).toBeInTheDocument();
+    });
+
+    it("given status is cancelled, when rendered, then the badge reads CANCELLED and its dot is not green", () => {
+        render(
+            <LiveAnalysisSidebar
+                metrics={{ linesInspected: 1842 }}
+                startedAt={startedAt}
+                onCancel={() => { }}
+                status="cancelled"
+            />
+        );
+
+        const badge = screen.getByTestId("live-signals-badge");
+        expect(badge).toHaveTextContent("CANCELLED");
+        expect(badge.className).not.toMatch(/text-success/);
+        const dot = badge.querySelector("[data-testid='live-signals-badge-dot']");
+        expect(dot?.className).not.toMatch(/bg-success/);
+    });
+
+    it("given status is failed, when rendered, then the badge reads FAILED and its dot is not green", () => {
+        render(
+            <LiveAnalysisSidebar
+                metrics={{ linesInspected: 1842 }}
+                startedAt={startedAt}
+                onCancel={() => { }}
+                status="failed"
+            />
+        );
+
+        const badge = screen.getByTestId("live-signals-badge");
+        expect(badge).toHaveTextContent("FAILED");
+        expect(badge.className).not.toMatch(/text-success/);
+        const dot = badge.querySelector("[data-testid='live-signals-badge-dot']");
+        expect(dot?.className).not.toMatch(/bg-success/);
+    });
+
     it("given the sidebar, when rendered, then its sections stack vertically with consistent spacing", () => {
         const { container } = render(<LiveAnalysisSidebar startedAt={startedAt} onCancel={() => { }} />);
 
