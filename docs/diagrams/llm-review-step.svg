@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="632" height="548" viewBox="24 8 632 548" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img">
+<title>Inside the LLM review step</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="40" y="24" text-anchor="start" dominant-baseline="central" font-size="12" fill="#5F5E5A">Runs once per file, 3 files in parallel</text>
+<rect x="40" y="44" width="135" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="107.5" y="64" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Rules</text>
+<text x="107.5" y="82" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">OWASP · CWE · CERT</text>
+<text x="107.5" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Output format</text>
+<rect x="195" y="44" width="135" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="262.5" y="64" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Code + AST</text>
+<text x="262.5" y="82" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Numbered lines</text>
+<text x="262.5" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Static hits to skip</text>
+<rect x="350" y="44" width="135" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="417.5" y="64" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Related files</text>
+<text x="417.5" y="82" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">From import graph</text>
+<text x="417.5" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Up to 5 files</text>
+<rect x="505" y="44" width="135" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="572.5" y="64" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Your context</text>
+<text x="572.5" y="82" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Selected documents</text>
+<text x="572.5" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Project goal</text>
+<line x1="107.5" y1="108" x2="107.5" y2="128" stroke="#888780" stroke-width="1"/>
+<line x1="262.5" y1="108" x2="262.5" y2="128" stroke="#888780" stroke-width="1"/>
+<line x1="417.5" y1="108" x2="417.5" y2="128" stroke="#888780" stroke-width="1"/>
+<line x1="572.5" y1="108" x2="572.5" y2="128" stroke="#888780" stroke-width="1"/>
+<line x1="107.5" y1="128" x2="572.5" y2="128" stroke="#888780" stroke-width="1"/>
+<line x1="220" y1="128" x2="220" y2="154" stroke="#888780" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="40" y="156" width="360" height="64" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="1"/>
+<text x="220.0" y="176" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#4A1B0C">Model call</text>
+<text x="220.0" y="194" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">instructor in JSON mode</text>
+<text x="220.0" y="210" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">OpenRouter free model · 120 s limit</text>
+<rect x="440" y="156" width="200" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="540.0" y="176" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">On rate limit or error</text>
+<text x="540.0" y="194" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Plain-language message</text>
+<text x="540.0" y="210" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Static findings still shown</text>
+<line x1="402" y1="188" x2="438" y2="188" stroke="#888780" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<line x1="220" y1="220" x2="220" y2="252" stroke="#888780" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="40" y="254" width="360" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="220.0" y="274" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Repair and validate</text>
+<text x="220.0" y="292" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Strict parse, then lenient JSON repair</text>
+<text x="220.0" y="308" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Pydantic schema validation</text>
+<line x1="220" y1="318" x2="220" y2="350" stroke="#888780" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="40" y="352" width="360" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="220.0" y="372" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#26215C">Clean and merge</text>
+<text x="220.0" y="390" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Drop invented paths · clamp lines · dedupe</text>
+<text x="220.0" y="406" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Cap findings · static ones listed first</text>
+<line x1="220" y1="416" x2="220" y2="448" stroke="#888780" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="40" y="450" width="360" height="64" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1"/>
+<text x="220.0" y="470" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">Per-file review</text>
+<text x="220.0" y="488" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">Summary and issues with tags</text>
+<text x="220.0" y="504" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">such as OWASP A05 · CWE-89</text>
+<line x1="402" y1="482" x2="438" y2="482" stroke="#888780" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="440" y="450" width="200" height="64" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="1"/>
+<text x="540.0" y="470" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#4A1B0C">Project pass</text>
+<text x="540.0" y="488" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">One more call after all files</text>
+<text x="540.0" y="504" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">Cross-file issues, max 5</text>
+<rect x="40" y="532" width="12" height="12" rx="2" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="60" y="538" text-anchor="start" dominant-baseline="central" font-size="12" fill="#5F5E5A">Our code</text>
+<rect x="140" y="532" width="12" height="12" rx="2" fill="#FAECE7" stroke="#993C1D" stroke-width="1"/>
+<text x="160" y="538" text-anchor="start" dominant-baseline="central" font-size="12" fill="#5F5E5A">Model call</text>
+<line x1="250" y1="538" x2="274" y2="538" stroke="#888780" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="282" y="538" text-anchor="start" dominant-baseline="central" font-size="12" fill="#5F5E5A">Fallback path</text>
+</svg>

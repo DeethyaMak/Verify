@@ -21,6 +21,7 @@ from app.config import (
 from app.llm.cleanup import clean_issues, clean_project_issues, is_duplicate_project_issue
 from app.llm.client import get_client, llm_request_options, raw_output, refusal_reason
 from app.llm.project_context import ProjectContext
+from app.llm.tagging import tag_issues
 from app.llm.prompts import (
     PROJECT_CONTEXT_RULES,
     PROJECT_REFERENCE_RULES,
@@ -258,7 +259,9 @@ def _review_one(
     model_issues = clean_issues(result.issues, ast_summary.total_lines, MAX_ISSUES_PER_FILE * room, MAX_INFO_PER_FILE * room)
     # The model was told not to repeat the static findings; drop any it repeated anyway (same line and kind).
     reported = {(issue.line, issue.category) for issue in static_issues}
-    result.issues = [*static_issues, *(i for i in model_issues if (i.line, i.category) not in reported)]
+    issues = [*static_issues, *(i for i in model_issues if (i.line, i.category) not in reported)]
+    # The standard each finding falls under is decided here, from what it says, not left to the model.
+    result.issues = tag_issues(issues, language)
     return result
 
 
