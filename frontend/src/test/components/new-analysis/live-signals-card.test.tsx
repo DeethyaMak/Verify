@@ -1,0 +1,59 @@
+import { render, screen } from "@testing-library/react";
+import { LiveSignalsCard } from "@/components/new-analysis/live-signals-card";
+
+/**
+ * TDD tests for FE-05C subtask 1 (LiveSignalsCard). Written before
+ * implementation — expected to fail (red) until live-signals-card.tsx
+ * exists. Metrics are all optional, caller-supplied props (FE-05C
+ * Clarification 4) — no computation, no fabricated values. This subtask
+ * covers only the four labeled metrics; the optional monospace trace line
+ * is covered separately in subtask 2.
+ */
+describe("LiveSignalsCard", () => {
+    it("given all four metrics, when rendered, then it shows each labeled metric value", () => {
+        render(
+            <LiveSignalsCard
+                metrics={{
+                    filesIndexed: { completed: 3, total: 3 },
+                    linesInspected: 1842,
+                    dataFlowPaths: 47,
+                    rulesEvaluated: 186,
+                }}
+            />
+        );
+
+        const content = screen.getByTestId("live-signals-metrics");
+        expect(content).toHaveTextContent("Files indexed");
+        expect(content).toHaveTextContent("3 / 3");
+        expect(content).toHaveTextContent("Lines inspected");
+        expect(content).toHaveTextContent("1,842");
+        expect(content).toHaveTextContent("Data-flow paths");
+        expect(content).toHaveTextContent("47");
+        expect(content).toHaveTextContent("Rules evaluated");
+        expect(content).toHaveTextContent("186");
+    });
+
+    it("given no metrics prop, when rendered, then it does not throw and renders no metric rows", () => {
+        render(<LiveSignalsCard />);
+
+        expect(screen.getByTestId("live-signals-metrics")).toBeInTheDocument();
+        expect(screen.queryByText("Files indexed")).not.toBeInTheDocument();
+    });
+
+    it("given only some metrics supplied, when rendered, then only the supplied metrics render", () => {
+        render(<LiveSignalsCard metrics={{ linesInspected: 1842 }} />);
+
+        const content = screen.getByTestId("live-signals-metrics");
+        expect(content).toHaveTextContent("Lines inspected");
+        expect(content).toHaveTextContent("1,842");
+        expect(screen.queryByText("Files indexed")).not.toBeInTheDocument();
+        expect(screen.queryByText("Data-flow paths")).not.toBeInTheDocument();
+        expect(screen.queryByText("Rules evaluated")).not.toBeInTheDocument();
+    });
+
+    it("given filesIndexed with completed less than total, when rendered, then it shows the fraction as-is", () => {
+        render(<LiveSignalsCard metrics={{ filesIndexed: { completed: 1, total: 3 } }} />);
+
+        expect(screen.getByTestId("live-signals-metrics")).toHaveTextContent("1 / 3");
+    });
+});
