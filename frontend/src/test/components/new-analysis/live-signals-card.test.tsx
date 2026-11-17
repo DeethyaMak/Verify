@@ -62,6 +62,15 @@ describe("LiveSignalsCard", () => {
         expect(trace.className).toMatch(/font-mono/);
     });
 
+    it("given a trace string, when rendered, then a decorative icon appears to the left of the trace text", () => {
+        render(<LiveSignalsCard trace="Tracing req.body.email → db.query()" />);
+
+        const trace = screen.getByTestId("live-signals-trace");
+        const icon = trace.querySelector("svg[aria-hidden='true']");
+        expect(icon).toBeInTheDocument();
+        expect(trace).toHaveTextContent("Tracing req.body.email → db.query()");
+    });
+
     it("given no trace prop, when rendered, then it does not render a trace line", () => {
         render(<LiveSignalsCard />);
 
