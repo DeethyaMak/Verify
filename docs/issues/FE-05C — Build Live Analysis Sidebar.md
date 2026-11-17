@@ -95,6 +95,8 @@ interface CancelAnalysisButtonProps {
 3. Test and build `AnalysisContextCard` (including optional estimated-remaining omission).
 4. Test and build `CancelAnalysisButton` (accessible name, destructive intent, parent-controlled `isCancelling` disabled state).
 5. Compose the three components together in a standalone sidebar composition (unit/visual test only, no `analysis-page.tsx` wiring) with correct vertical spacing/alignment.
+6. Add a status-aware badge next to the Live Signals heading (green "LIVE" while running, non-green "CANCELLED"/"FAILED" once the analysis stops being live), matching the reference screenshot's green dot + "LIVE" label.
+7. Add a decorative icon to the left of the optional trace line, matching the reference screenshot's purple node icon.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 
@@ -154,4 +156,18 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Push: `feature/FE-05C`
   - Green: implemented `live-analysis-sidebar.tsx`, composing `LiveSignalsCard`, `AnalysisContextCard`, and `CancelAnalysisButton` inside a `flex flex-col gap-4` container, each wrapped in its own card chrome (since this standalone composition isn't nested inside `AnalysisProgressLayout`'s existing slots) and omitting the Live Signals section entirely when no metrics/trace are supplied. Not wired into `analysis-page.tsx` or `AnalysisProgressLayout` (Clarification 2) — standalone and unit-tested only. All 4 new tests pass; full suite (731/731), `tsc -b`, and ESLint (no warnings) pass with no regressions. This completes all five subtasks and satisfies every acceptance criterion as a standalone, unit-tested component set.
   - Commit: `FE-05C subtask 5 (green): Implement LiveAnalysisSidebar standalone composition`
+  - Push: `feature/FE-05C`
+- [x] Subtask 6 — Add a status-aware Live Signals badge
+  - Red: extended `live-analysis-sidebar.test.tsx` with cases for a green "LIVE" badge (default/`status="running"`) with a `bg-success`-styled dot, and non-green "CANCELLED"/"FAILED" badges (via a new `status` prop) whose dots are not green, asserting the badge heading stays a sibling of (not nested inside) the `h2` so its accessible name remains exactly "Live Signals". Confirmed failing for the expected reason (`TS2322` — `status` prop doesn't exist on `LiveAnalysisSidebarProps` yet).
+  - Commit: `FE-05C subtask 6 (red): Add failing tests for status-aware Live Signals badge`
+  - Push: `feature/FE-05C`
+  - Green: added a `status?: "running" | "cancelled" | "failed"` prop (defaulting to `"running"`) to `LiveAnalysisSidebar`, rendering a badge beside the Live Signals heading using the existing `success`/`subtle`/`destructive` design tokens (the same pattern as `PrivacyBadge`): green "LIVE" dot+label while running, gray "CANCELLED", or red "FAILED" otherwise — so the dot's color never implies progress that isn't happening. All 7 tests in the file pass; full suite (734/734), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 6 (green): Add status-aware Live Signals badge (green/cancelled/failed)`
+  - Push: `feature/FE-05C`
+- [x] Subtask 7 — Add an icon to the left of the trace line
+  - Red: extended `live-signals-card.test.tsx` with a case asserting a decorative (`aria-hidden`) `svg` icon exists inside the `live-signals-trace` element alongside the trace text. Confirmed failing for the expected reason (icon not present in the DOM yet).
+  - Commit: `FE-05C subtask 7 (red): Add failing test for trace line icon`
+  - Push: `feature/FE-05C`
+  - Green: added lucide-react's `Share2` icon (closest match to the reference screenshot's small connected-node glyph) to the left of the trace text, colored `text-brand` to match the screenshot's purple tint, sized `size-3.5` and `aria-hidden`. All 7 tests in the file pass; full suite (735/735), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 7 (green): Add purple Share2 icon to left of trace line`
   - Push: `feature/FE-05C`
