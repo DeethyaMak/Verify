@@ -134,6 +134,12 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: added the optional `trace?: string` prop, rendered as a `font-mono text-xs text-subtle` line below the metrics (truncated, top-bordered), omitted entirely when not supplied. All 6 tests in the file pass; full suite (718/718), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05C subtask 2 (green): Implement LiveSignalsCard monospace trace line`
   - Push: `feature/FE-05C`
-- [ ] Subtask 3 — Test and build `AnalysisContextCard`
+- [x] Subtask 3 — Test and build `AnalysisContextCard`
+  - Red: added `analysis-context-card.test.tsx` covering all-four-rows rendering (project, framework, formatted `startedAt`, estimated remaining), a "Not specified" fallback for missing project/framework, and omission of the Estimated remaining row when unavailable. Confirmed failing for the expected reason (`TS2307` module-not-found for `analysis-context-card.tsx`, which doesn't exist yet).
+  - Commit: `FE-05C subtask 3 (red): Add failing tests for AnalysisContextCard`
+  - Push: `feature/FE-05C`
+  - Green: implemented `analysis-context-card.tsx` as inner-content-only (Clarification 1), rendering Project/Framework (with existing AnalysisPage's "Not specified" fallback convention) and a formatted `Started` time always, plus an optional `estimatedRemaining` row omitted entirely when not supplied. Distinct from the New Analysis page's editable `ProjectContextCard` — this is a read-only summary. All 3 new tests pass; full suite (721/721), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 3 (green): Implement AnalysisContextCard`
+  - Push: `feature/FE-05C`
 - [ ] Subtask 4 — Test and build `CancelAnalysisButton`
 - [ ] Subtask 5 — Compose the standalone live analysis sidebar
