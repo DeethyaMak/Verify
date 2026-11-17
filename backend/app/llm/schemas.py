@@ -1,7 +1,9 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
 
 from app.analysis.relations import ProjectGraph, RelatedRef
 
@@ -22,6 +24,29 @@ class Category(str, Enum):
     best_practice = "best_practice"
 
 
+# Words a model uses for a category when the user's own documents name one the schema lacks (a standards document
+# with a "Documentation" section invites category "documentation"). Mapped to the nearest category we keep.
+_CATEGORY_ALIASES = {
+    "naming_convention": "naming", "names": "naming", "name": "naming",
+    "formatting": "style", "format": "style", "whitespace": "style", "readability": "style", "layout": "style",
+    "complexity": "complexity", "structure": "complexity", "maintainability": "complexity",
+    "vulnerability": "security", "secrets": "security",
+}
+
+
+def normalize_category(value: object) -> object:
+    """A category the schema knows, whatever the model called it. Unknown words become `best_practice`, the
+    catch-all, so one invented label does not fail the whole file's review."""
+    if isinstance(value, Category):
+        return value
+    if not isinstance(value, str):
+        return value
+    key = re.sub(r"[\s\-/]+", "_", value.strip().lower())
+    if key in Category.__members__:
+        return key
+    return _CATEGORY_ALIASES.get(key, "best_practice")
+
+
 class IssueLocation(BaseModel):
     file: str = Field(description="Path of another file, copied exactly from the related files provided")
     line: int | None = Field(default=None, description="1-indexed line in that file, if known")
@@ -40,6 +65,11 @@ class Issue(BaseModel):
             "show the problem; never invent a path."
         ),
     )
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def _known_category(cls, value: object) -> object:
+        return normalize_category(value)
 
 
 class ReviewResult(BaseModel):
@@ -104,8 +134,24 @@ class ProjectFindings(BaseModel):
     issues: list[ProjectIssue] = Field(default_factory=list)
 
 
+class ReferenceDocUsed(BaseModel):
+    id: str
+    name: str
+    kind: str
+    chars_used: int
+    chars_total: int
+
+
+class ReferenceUsed(BaseModel):
+    """Which of the user's documents a review was judged against, and whether any had to be trimmed."""
+
+    documents: list[ReferenceDocUsed]
+    truncated: bool = False
+
+
 class ProjectReviewResult(BaseModel):
     files: list[FileReview]
+    reference: ReferenceUsed | None = None  # set when the review was judged against the user's documents
     graph: ProjectGraph | None = None  # import relations between the uploaded files
     project: ProjectFindings | None = None  # findings that span several files, plus totals
     analysis_id: str | None = None  # id of the saved analysis, when saving is configured and succeeded

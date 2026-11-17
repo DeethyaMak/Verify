@@ -1,16 +1,18 @@
 import json
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.analysis.registry import detect_language
 from app.auth import enforce_guest_limit, optional_user
 from app.config import MAX_PROJECT_BYTES, MAX_PROJECT_FILES
+from app.config import MAX_DOCUMENTS_PER_REVIEW
+from app.db import documents as documents_db
 from app.db import usage as usage_db
 from app.db.repository import save_project_analysis, save_single_review
 from app.db.rows import SNIPPET_PATH
 from app.llm.project_context import ProjectContext
-from app.llm.schemas import ProjectReviewResult, ReviewResult
+from app.llm.schemas import ProjectReviewResult, ReferenceUsed, ReviewResult
 from app.pipeline import review_code, review_project
 from app.routes.uploads import read_uploads
 
@@ -23,6 +25,33 @@ class ReviewRequest(BaseModel):
     source: str
     language: str
     context: ProjectContext | None = None
+    document_ids: list[str] = Field(default_factory=list, max_length=MAX_DOCUMENTS_PER_REVIEW * 2)
+
+
+class ReviewResponse(ReviewResult):
+    """A single review, plus the documents it was judged against. Kept apart from ReviewResult, which is also
+    the shape the model is asked to fill in."""
+
+    reference: ReferenceUsed | None = None
+
+
+def with_documents(user_id: str | None, document_ids: list[str], context: ProjectContext | None) -> ProjectContext | None:
+    """The context to review with: the caller's chosen documents added to it. Documents belong to an account, so
+    choosing any needs a signed-in caller. No documents chosen leaves the context as it was."""
+    if not document_ids:
+        return context
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Sign in to judge code against your own documents.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    reference = documents_db.load_reference(user_id, document_ids)
+    return (context or ProjectContext()).with_reference(reference)
+
+
+def _used(context: ProjectContext | None) -> ReferenceUsed | None:
+    return context.reference.used() if context is not None and context.reference else None
 
 
 def _parse_context(raw: str | None) -> ProjectContext | None:
@@ -38,15 +67,16 @@ def _parse_context(raw: str | None) -> ProjectContext | None:
         ) from None
 
 
-@router.post("/review", response_model=ReviewResult)
+@router.post("/review", response_model=ReviewResponse)
 def review(
     request: ReviewRequest,
     http_request: Request,
     user_id: str | None = Depends(optional_user),
     device_id: str | None = Depends(enforce_guest_limit),
-) -> ReviewResult:
+) -> ReviewResponse:
+    context = with_documents(user_id, request.document_ids, request.context)
     try:
-        result = review_code(request.source, request.language, request.context)
+        result = review_code(request.source, request.language, context)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -56,24 +86,25 @@ def review(
         source=request.source,
         result=result,
         source_kind="snippet",
-        context=request.context,
+        context=context,
         user_id=user_id,
     )
     if device_id:
         usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
-    return result
+    return ReviewResponse(**result.model_dump(), reference=_used(context))
 
 
-@router.post("/review/file", response_model=ReviewResult)
+@router.post("/review/file", response_model=ReviewResponse)
 def review_file(
     http_request: Request,
     file: UploadFile = File(...),
     language: str | None = Form(default=None),
     context: str | None = Form(default=None),
+    document_ids: list[str] = Form(default=[]),
     user_id: str | None = Depends(optional_user),
     device_id: str | None = Depends(enforce_guest_limit),
-) -> ReviewResult:
-    project_context = _parse_context(context)
+) -> ReviewResponse:
+    project_context = with_documents(user_id, document_ids, _parse_context(context))
     raw = file.file.read(MAX_FILE_BYTES + 1)
     if len(raw) > MAX_FILE_BYTES:
         raise HTTPException(
@@ -103,7 +134,7 @@ def review_file(
     )
     if device_id:
         usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
-    return result
+    return ReviewResponse(**result.model_dump(), reference=_used(project_context))
 
 
 @router.post("/review/project", response_model=ProjectReviewResult)
@@ -111,6 +142,7 @@ def review_project_files(
     http_request: Request,
     files: list[UploadFile] = File(...),
     context: str | None = Form(default=None),
+    document_ids: list[str] = Form(default=[]),
     user_id: str | None = Depends(optional_user),
     device_id: str | None = Depends(enforce_guest_limit),
 ) -> ProjectReviewResult:
@@ -120,7 +152,7 @@ def review_project_files(
     the response; only request-wide limits fail the whole call. A signed-in caller's review is saved to
     their history; an anonymous one is reviewed but not saved.
     """
-    project_context = _parse_context(context)
+    project_context = with_documents(user_id, document_ids, _parse_context(context))
     if len(files) > MAX_PROJECT_FILES:
         raise HTTPException(status_code=400, detail=f"Too many files; limit is {MAX_PROJECT_FILES}.")
 

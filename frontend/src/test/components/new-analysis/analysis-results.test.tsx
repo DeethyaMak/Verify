@@ -2,6 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import { AnalysisResults } from "@/components/new-analysis/analysis-results";
 import type { FileReview } from "@/lib/api";
 
+jest.mock("@/components/fixes/fix-action", () => ({
+    FixAction: ({ path, issue }: { path: string; issue: { line: number } }) => (
+        <button type="button">{`fix ${path}:${issue.line}`}</button>
+    ),
+}));
+
 function review(overrides: Partial<FileReview> & { path: string }): FileReview {
     return { language: "python", status: "ok", error: null, summary: "Needs work.", issues: [], ...overrides };
 }
@@ -100,5 +106,32 @@ describe("AnalysisResults", () => {
         const sections = screen.getAllByTestId("file-review");
         expect(sections.slice(0, 4).some((el) => el.hasAttribute("open"))).toBe(false);
         expect(sections[4]).toHaveAttribute("open");
+    });
+
+    describe("fixes", () => {
+        const result = {
+            files: [
+                review({ path: "a.py", issues: [MIXED_ISSUES[1]] }),
+                review({ path: "b.py", status: "error", error: "The review failed." }),
+            ],
+        };
+
+        it("offers a fix on each issue when the analysis belongs to a project", () => {
+            render(<AnalysisResults result={{ files: [review({ path: "a.py", issues: [...MIXED_ISSUES] })] }} fixContext={{ projectId: "pr-1", analysisId: "an-1" }} />);
+
+            expect(screen.getAllByRole("button", { name: /^fix a\.py:/ }).map((b) => b.textContent)).toEqual([
+                "fix a.py:3", // errors first, then by line
+                "fix a.py:1",
+                "fix a.py:9",
+            ]);
+        });
+
+        it("offers none for a fresh, unsaved result or for a file that failed to review", () => {
+            const { rerender } = render(<AnalysisResults result={result} />);
+            expect(screen.queryByRole("button", { name: /^fix / })).not.toBeInTheDocument();
+
+            rerender(<AnalysisResults result={result} fixContext={{ projectId: "pr-1", analysisId: "an-1" }} />);
+            expect(screen.getAllByRole("button", { name: /^fix / })).toHaveLength(1); // a.py's issue only
+        });
     });
 });

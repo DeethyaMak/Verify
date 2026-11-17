@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { DocumentPicker } from "@/components/documents/document-picker";
 import { AnalysisList } from "@/components/history/analysis-list";
 import { ErrorNotice, LoadingNotice, PageFrame } from "@/components/history/page-frame";
 import { ResultSections } from "@/components/history/result-sections";
 import { ProjectForm } from "@/components/projects/project-form";
+import { VersionsSection } from "@/components/projects/versions-section";
 import { ACCEPTED_FILE_EXTENSIONS, formatFileSize } from "@/components/code-file-upload/file-validation";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +37,14 @@ export function ProjectDetailPage() {
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [unsaved, setUnsaved] = useState<ProjectReviewResult | null>(null);
+    // The user's documents this analysis is judged against; none means a normal analysis.
+    const [documentIds, setDocumentIds] = useState<string[]>([]);
+    // Bumped when the project's files change, so the Versions section fetches its tree again.
+    const [filesChanged, setFilesChanged] = useState(0);
+    const reloadAfterFileChange = () => {
+        project.reload();
+        setFilesChanged((count) => count + 1);
+    };
 
     const run = async (kind: "upload" | "analyze", action: () => Promise<void>) => {
         setBusy(kind);
@@ -55,12 +65,12 @@ export function ProjectDetailPage() {
             if (saved.rejected.length > 0) {
                 setNotice(`Skipped: ${saved.rejected.map((file) => `${file.path} (${file.error})`).join("; ")}`);
             }
-            project.reload();
+            reloadAfterFileChange();
         });
 
     const analyze = () =>
         run("analyze", async () => {
-            const result = await analyzeProject(projectId);
+            const result = await analyzeProject(projectId, undefined, documentIds);
             if (result.analysis_id) {
                 navigate(`/history/${result.analysis_id}`);
                 return;
@@ -74,7 +84,7 @@ export function ProjectDetailPage() {
     const removeFile = (path: string) =>
         run("upload", async () => {
             await deleteProjectFile(projectId, path);
-            project.reload();
+            reloadAfterFileChange();
         });
 
     const removeProject = async () => {
@@ -175,6 +185,15 @@ export function ProjectDetailPage() {
                             </div>
                         </div>
 
+                        <details className="rounded-lg border border-line bg-surface-raised px-4 py-3 text-sm" data-testid="project-documents">
+                            <summary className="cursor-pointer text-foreground">
+                                Judge against your documents{documentIds.length > 0 ? ` (${documentIds.length} chosen)` : " (optional)"}
+                            </summary>
+                            <div className="mt-3">
+                                <DocumentPicker selected={documentIds} onChange={setDocumentIds} />
+                            </div>
+                        </details>
+
                         {error && <ErrorNotice message={error} />}
                         {notice && (
                             <p role="status" className="text-sm text-subtle">
@@ -206,6 +225,8 @@ export function ProjectDetailPage() {
                     </section>
 
                     {unsaved && <ResultSections result={unsaved} />}
+
+                    <VersionsSection projectId={projectId} refreshKey={filesChanged} onRestored={reloadAfterFileChange} />
 
                     <section aria-labelledby="project-history-heading" className="flex flex-col gap-3">
                         <h2 id="project-history-heading" className="text-lg font-medium text-foreground">

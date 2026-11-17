@@ -21,10 +21,13 @@ function filesOf(draft: AnalysisDraft): File[] {
  * "Save to project" for the Results stage: stores the analyzed files in a project so they can be
  * re-analyzed later. Shown only to signed-in users.
  */
-export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
+export function SaveToProject({ draft, onSaved }: { draft: AnalysisDraft; onSaved?: (projectId: string) => void }) {
     const { status } = useAuth();
     const [open, setOpen] = useState(false);
     const [projects, setProjects] = useState<Project[] | null>(null);
+    // True while the user's projects are being fetched. The form opens only once they are in, so it never appears
+    // as "new project" and then jumps to an existing one.
+    const [loadingList, setLoadingList] = useState(false);
     const [choice, setChoice] = useState(NEW_PROJECT);
     const [newName, setNewName] = useState(draft.context?.projectName ?? "");
     const [busy, setBusy] = useState(false);
@@ -36,14 +39,18 @@ export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
     }
 
     const show = async () => {
-        setOpen(true);
+        setLoadingList(true);
         setError(null);
         try {
             const existing = await listProjects();
             setProjects(existing);
-            if (existing.length > 0) setChoice(existing[0].id);
+            setChoice(existing.length > 0 ? existing[0].id : NEW_PROJECT);
         } catch (caught) {
+            // Saving into a new project still works without the list, so open the form and say what went wrong.
             setError(caught instanceof Error ? caught.message : "Could not load your projects.");
+        } finally {
+            setLoadingList(false);
+            setOpen(true);
         }
     };
 
@@ -66,6 +73,7 @@ export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
             const result = await saveProjectFiles(target.id, filesOf(draft));
             setSaved({ id: target.id, name: target.name, rejected: result.rejected.length });
             setOpen(false);
+            onSaved?.(target.id);
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Could not save to the project.");
         } finally {
@@ -87,8 +95,8 @@ export function SaveToProject({ draft }: { draft: AnalysisDraft }) {
 
     if (!open) {
         return (
-            <Button variant="outline" onClick={() => void show()}>
-                Save to project
+            <Button variant="outline" onClick={() => void show()} disabled={loadingList} aria-busy={loadingList}>
+                {loadingList ? "Loading…" : "Save to project"}
             </Button>
         );
     }

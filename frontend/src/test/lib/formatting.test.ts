@@ -69,6 +69,35 @@ describe("formatCode", () => {
         });
     });
 
+    describe("cpp", () => {
+        it("given includes and a one-line function, when formatted, then the includes stay on their own lines", () => {
+            expect(formatCode('#include <vector>\n#include "a.h"\nint main(){return 0;}', "cpp")).toBe(
+                '#include <vector>\n#include "a.h"\nint main() {\n  return 0;\n}\n'
+            );
+        });
+
+        it("given a #define between functions and an indented #include, when formatted, then each stays on its own line", () => {
+            expect(formatCode("int a(){return 1;}\n  #define N 4\nint b(){return N;}", "cpp")).toBe(
+                "int a() {\n  return 1;\n}\n#define N 4\nint b() {\n  return N;\n}\n"
+            );
+        });
+
+        it("given a JavaScript private field at the start of a line, when formatted as JavaScript, then it is not treated as a preprocessor line", () => {
+            expect(formatCode("class A{\n#x=1;\nget(){return this.#x;}}", "javascript")).toContain("  #x=1;");  // formatted like any other statement, not copied through
+        });
+
+        it("given a dangling assignment, when formatted, then it throws instead of producing broken code", () => {
+            expect(() => formatCode("int x = ;", "cpp")).toThrow();
+        });
+    });
+
+    describe("sql", () => {
+        it("given SQL, when formatted, then it is returned unchanged, because no safe SQL formatter exists yet", () => {
+            const code = "select * from users where id = 1;";
+            expect(formatCode(code, "sql")).toBe(code);
+        });
+    });
+
     describe("python", () => {
         it("given a simple function, when formatted, then the body is indented under the def line", () => {
             const code = "def greet():\nreturn 'hi'";

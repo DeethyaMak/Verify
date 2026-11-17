@@ -13,15 +13,15 @@ function createFile(name: string, size = 1): File {
 }
 
 describe("file upload validation", () => {
-    it("accepts Python, JavaScript, and TypeScript source file extensions", () => {
-        for (const extension of [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]) {
+    it("accepts Python, JavaScript, TypeScript, Java, C++, and SQL source file extensions", () => {
+        for (const extension of [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".java", ".cpp", ".cc", ".cxx", ".c++", ".hpp", ".hh", ".hxx", ".h", ".sql"]) {
             expect(ACCEPTED_FILE_EXTENSIONS).toContain(extension);
             expect(addFilesWithinLimits([], [createFile(`source${extension}`)]).files).toHaveLength(1);
         }
     });
 
-    it("rejects Java files while Java support is disabled", () => {
-        const result = addFilesWithinLimits([], [createFile("Main.java")]);
+    it("rejects languages the backend cannot review, such as Rust", () => {
+        const result = addFilesWithinLimits([], [createFile("main.rs")]);
 
         expect(result.files).toHaveLength(0);
         expect(result.errors).toHaveLength(1);
@@ -33,7 +33,7 @@ describe("file upload validation", () => {
 
         expect(result.files).toEqual([existing]);
         expect(result.errors).toContain(
-            "Unsupported file type. Choose Python, JavaScript, or TypeScript source files."
+            "Unsupported file type. Choose Python, JavaScript, TypeScript, Java, C++, or SQL source files."
         );
     });
 

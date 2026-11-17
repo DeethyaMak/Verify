@@ -11,7 +11,16 @@ export const ACCEPTED_FILE_EXTENSIONS = [
     ".tsx",
     ".mts",
     ".cts",
-    // ".java", // Disabled until the backend has a Java parser.
+    ".java",
+    ".cpp",
+    ".cc",
+    ".cxx",
+    ".c++",
+    ".hpp",
+    ".hh",
+    ".hxx",
+    ".h",
+    ".sql",
 ] as const;
 
 export interface FileSelectionResult {
@@ -71,8 +80,7 @@ export function addFilesWithinLimits(
         }
 
         if (!hasAcceptedExtension(file.name)) {
-            // Add ", or Java" back to this message with Java support.
-            errors.add("Unsupported file type. Choose Python, JavaScript, or TypeScript source files.");
+            errors.add("Unsupported file type. Choose Python, JavaScript, TypeScript, Java, C++, or SQL source files.");
             continue;
         }
 

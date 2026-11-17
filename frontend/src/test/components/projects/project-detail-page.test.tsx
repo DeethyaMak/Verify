@@ -4,7 +4,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ProjectDetailPage } from "@/components/projects/project-detail-page";
 import * as api from "@/lib/api";
+import { doc } from "@/test/fixtures/documents";
 import { analysis, projectDetail } from "@/test/fixtures/saved";
+import { signedIn, WithAuth } from "@/test/helpers/auth";
+import { branchedTree, versionDetail } from "@/test/fixtures/versions";
 
 jest.mock("@/lib/api");
 jest.mock("@/components/history/result-sections", () => ({
@@ -28,6 +31,8 @@ beforeEach(() => {
     jest.resetAllMocks();
     mocked.getProject.mockResolvedValue(projectDetail());
     mocked.listAnalyses.mockResolvedValue({ items: [analysis({ id: "an-1", project_id: "pr-1" })], total: 1 });
+    mocked.listVersions.mockResolvedValue(branchedTree());
+    mocked.getVersion.mockResolvedValue(versionDetail());
 });
 
 describe("ProjectDetailPage", () => {
@@ -58,6 +63,43 @@ describe("ProjectDetailPage", () => {
         await waitFor(() => expect(mocked.getProject).toHaveBeenCalledTimes(2));
     });
 
+    it("shows the project's versions", async () => {
+        renderPage();
+
+        expect(await screen.findByRole("heading", { name: "Versions" })).toBeInTheDocument();
+        expect(await screen.findAllByTestId("version-row")).toHaveLength(3);
+        expect(mocked.listVersions).toHaveBeenCalledWith("pr-1", expect.anything());
+    });
+
+    it("fetches the versions again after files are added or removed, because each creates one", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        mocked.saveProjectFiles.mockResolvedValue({ files: [], rejected: [] });
+        mocked.deleteProjectFile.mockResolvedValue(undefined);
+        renderPage();
+        await screen.findAllByTestId("version-row");
+        expect(mocked.listVersions).toHaveBeenCalledTimes(1);
+
+        await user.upload(screen.getByLabelText("Add files to the project"), [new File(["x"], "c.py")]);
+        await waitFor(() => expect(mocked.listVersions).toHaveBeenCalledTimes(2));
+
+        await user.click(screen.getByRole("button", { name: "Remove src/a.py" }));
+        await waitFor(() => expect(mocked.listVersions).toHaveBeenCalledTimes(3));
+    });
+
+    it("reloads the files and the versions after a version is restored", async () => {
+        const user = userEvent.setup();
+        mocked.checkoutVersion.mockResolvedValue(projectDetail());
+        renderPage();
+        await user.click(await screen.findByRole("button", { name: /Updated a\.py/ }));
+        await user.click(await screen.findByRole("button", { name: "Restore this version" }));
+
+        await user.click(screen.getByRole("button", { name: "Restore" }));
+
+        await waitFor(() => expect(mocked.checkoutVersion).toHaveBeenCalledWith("pr-1", "v2"));
+        await waitFor(() => expect(mocked.getProject).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(mocked.listVersions).toHaveBeenCalledTimes(2));
+    });
+
     it("removes a file", async () => {
         const user = userEvent.setup();
         mocked.deleteProjectFile.mockResolvedValue(undefined);
@@ -78,7 +120,7 @@ describe("ProjectDetailPage", () => {
 
         await user.click(screen.getByRole("button", { name: "Analyze project" }));
 
-        expect(mocked.analyzeProject).toHaveBeenCalledWith("pr-1");
+        expect(mocked.analyzeProject).toHaveBeenCalledWith("pr-1", undefined, []);
         expect(await screen.findByTestId("saved")).toBeInTheDocument();
     });
 
@@ -161,5 +203,47 @@ describe("ProjectDetailPage", () => {
         await user.click(within(row).getByRole("button", { name: "Confirm delete" }));
 
         expect(mocked.deleteAnalysis).toHaveBeenCalledWith("an-1");
+    });
+
+    describe("judging against documents", () => {
+        function renderSignedIn() {
+            return render(
+                <MemoryRouter initialEntries={["/projects/pr-1"]}>
+                    <WithAuth value={signedIn()}>
+                        <Routes>
+                            <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
+                            <Route path="/history/:analysisId" element={<div data-testid="saved" />} />
+                        </Routes>
+                    </WithAuth>
+                </MemoryRouter>
+            );
+        }
+
+        it("analyzes with the documents the user chose", async () => {
+            const user = userEvent.setup();
+            mocked.listDocuments.mockResolvedValue([doc({ id: "d1", name: "Standards" }), doc({ id: "d2", name: "Rubric" })]);
+            mocked.analyzeProject.mockResolvedValue({ files: [], analysis_id: "an-7" });
+            renderSignedIn();
+            await screen.findByRole("heading", { name: "Auth Service" });
+
+            await user.click(screen.getByText(/Judge against your documents/));
+            await user.click(await screen.findByLabelText(/Rubric/));
+            expect(screen.getByText(/1 chosen/)).toBeInTheDocument();
+            await user.click(screen.getByRole("button", { name: "Analyze project" }));
+
+            expect(mocked.analyzeProject).toHaveBeenCalledWith("pr-1", undefined, ["d2"]);
+        });
+
+        it("analyzes as normal when none are chosen", async () => {
+            const user = userEvent.setup();
+            mocked.listDocuments.mockResolvedValue([doc({ id: "d1", name: "Standards" })]);
+            mocked.analyzeProject.mockResolvedValue({ files: [], analysis_id: "an-7" });
+            renderSignedIn();
+            await screen.findByRole("heading", { name: "Auth Service" });
+
+            await user.click(screen.getByRole("button", { name: "Analyze project" }));
+
+            expect(mocked.analyzeProject).toHaveBeenCalledWith("pr-1", undefined, []);
+        });
     });
 });

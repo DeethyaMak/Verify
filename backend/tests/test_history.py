@@ -112,11 +112,19 @@ def test_every_query_is_limited_to_the_caller(db):
 
 
 def test_a_stored_issue_that_no_longer_validates_is_skipped_not_fatal(db):
-    db.seed("issues", {"id": "bad", "file_review_id": "f2", "line": 1, "category": "retired-category", "severity": "error", "message": "x", "suggestion": None, "related_locations": []})
+    db.seed("issues", {"id": "bad", "file_review_id": "f2", "line": 1, "category": "logic", "severity": "retired-severity", "message": "x", "suggestion": None, "related_locations": []})
 
     saved = history.get_analysis(ME, A1)
 
     assert len(saved.result.files[0].issues) == 2
+
+
+def test_a_stored_issue_with_an_unknown_category_is_kept_not_hidden(db):
+    db.seed("issues", {"id": "old", "file_review_id": "f2", "line": 1, "category": "retired-category", "severity": "error", "message": "x", "suggestion": None, "related_locations": []})
+
+    saved = history.get_analysis(ME, A1)
+
+    assert sorted(i.category.value for i in saved.result.files[0].issues) == ["best_practice", "logic", "naming"]
 
 
 # ---------------------------------------------------------------- delete
@@ -178,3 +186,25 @@ def test_an_unconfigured_database_is_a_503(client, monkeypatch):
 
 def test_page_size_is_bounded(client):
     assert client.get("/analyses?limit=500", headers=GOOD).status_code == 422
+
+
+def test_a_saved_analysis_says_which_documents_it_was_judged_against(db):
+    for row in db.tables["analyses"]:
+        if row["id"] == A1:
+            row["reference_docs"] = {
+                "documents": [{"id": "d1", "name": "Team standards", "kind": "standards", "chars_used": 10, "chars_total": 30}],
+                "truncated": True,
+            }
+
+    judged, plain = history.get_analysis(ME, A1).result.reference, history.get_analysis(ME, A2).result.reference
+
+    assert judged.truncated and judged.documents[0].name == "Team standards"
+    assert plain is None
+
+
+def test_stored_document_info_that_no_longer_validates_is_ignored(db):
+    for row in db.tables["analyses"]:
+        if row["id"] == A1:
+            row["reference_docs"] = {"documents": "garbage"}
+
+    assert history.get_analysis(ME, A1).result.reference is None

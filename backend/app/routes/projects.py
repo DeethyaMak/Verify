@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, Response, UploadFile
+from pydantic import BaseModel, Field
 
-from app.config import MAX_PROJECT_BYTES
+from app.config import MAX_DOCUMENTS_PER_REVIEW, MAX_PROJECT_BYTES
 from app.auth import current_user
 from app.db import projects
 from app.db.errors import Invalid
@@ -17,10 +18,14 @@ from app.db.repository import save_project_analysis
 from app.llm.project_context import ProjectContext
 from app.llm.schemas import ProjectReviewResult
 from app.pipeline import review_project
-from app.routes.review import MAX_FILE_BYTES
+from app.routes.review import MAX_FILE_BYTES, with_documents
 from app.routes.uploads import read_uploads
 
 router = APIRouter()
+
+
+class AnalyzeRequest(BaseModel):
+    document_ids: list[str] = Field(default_factory=list, max_length=MAX_DOCUMENTS_PER_REVIEW * 2)
 
 
 @router.post("/projects", response_model=ProjectOut, status_code=201)
@@ -82,15 +87,19 @@ def delete_file(project_id: str, path: str, user_id: str = Depends(current_user)
 
 
 @router.post("/projects/{project_id}/analyze", response_model=ProjectReviewResult)
-def analyze_project(project_id: str, user_id: str = Depends(current_user)) -> ProjectReviewResult:
-    """Review the project's saved files, using its goal and framework as context. The analysis is saved
-    to the project's history."""
+def analyze_project(
+    project_id: str, body: AnalyzeRequest | None = None, user_id: str = Depends(current_user)
+) -> ProjectReviewResult:
+    """Review the project's saved files, using its goal and framework as context, and the caller's chosen
+    documents if any. The analysis is saved to the project's history."""
     project = projects.get_project(user_id, project_id)
     files = projects.load_for_review(user_id, project.id)
     if not files:
         raise Invalid("Add at least one file to the project before analyzing it.")
 
     context = ProjectContext(project_name=project.name, primary_goal=project.primary_goal, framework=project.framework)
-    result = review_project(files, context)
-    result.analysis_id = save_project_analysis(files, result, context, user_id, project_id=project.id)
+    result = review_project(files, with_documents(user_id, body.document_ids if body else [], context))
+    result.analysis_id = save_project_analysis(
+        files, result, context, user_id, project_id=project.id, version_id=project.head_version_id
+    )
     return result

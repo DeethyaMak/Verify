@@ -102,3 +102,12 @@ def _env_int(name: str, default: int, minimum: int = 1) -> int:
 MAX_ISSUES_PER_FILE = _env_int("MAX_ISSUES_PER_FILE", 6)
 MAX_INFO_PER_FILE = _env_int("MAX_INFO_PER_FILE", 2, minimum=0)  # low-priority suggestions kept per file
 MAX_PROJECT_ISSUES = _env_int("MAX_PROJECT_ISSUES", 5)
+
+# The user's own documents (coding standards, rubrics) that a review can be judged against.
+MAX_DOCUMENTS = _env_int("MAX_DOCUMENTS", 25)  # stored per user
+MAX_DOCUMENT_BYTES = _env_int("MAX_DOCUMENT_BYTES", 5 * 1024 * 1024)  # an uploaded file
+MAX_DOCUMENT_CHARS = _env_int("MAX_DOCUMENT_CHARS", 100_000)  # the text kept from it
+MAX_DOCUMENTS_PER_REVIEW = _env_int("MAX_DOCUMENTS_PER_REVIEW", 5)
+# Selected documents share this many characters in every model call (about a quarter as many tokens), so a long
+# rulebook is trimmed rather than making each call slow or too big. The result says when something was trimmed.
+REFERENCE_CHAR_BUDGET = _env_int("REFERENCE_CHAR_BUDGET", 16_000, minimum=1000)

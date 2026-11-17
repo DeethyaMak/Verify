@@ -12,8 +12,7 @@ FastAPI backend.
 3. Those facts plus the source go to an LLM via OpenRouter, with language-specific
    guidance, and come back as structured findings (line, category, severity, suggestion).
 
-Supported: Python, JavaScript, and TypeScript (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts`).
-Java is stubbed out (commented in the frontend, no backend parser yet, will implement soon).
+Supported: Python, JavaScript, TypeScript, Java, C++, and SQL (`.py .js .jsx .mjs .cjs .ts .tsx .mts .cts .java .cpp .cc .cxx .c++ .hpp .hh .hxx .h .sql`). SQL files are also checked without the model for things like `UPDATE`/`DELETE` with no `WHERE`, `= NULL`, `NOT IN (subquery)` and string-built SQL, and are linked to each other by the tables and functions they create and use. The list lives in `backend/app/analysis/registry.py`; `GET /languages` returns it.
 Up to **10 files per analysis (200 KB each, 1 MB total)**. Files are reviewed
 independently for now; cross-file (project-wide) analysis is planned, along with security standards (OWASP- yet to be implimented, CWE, CERT).
 

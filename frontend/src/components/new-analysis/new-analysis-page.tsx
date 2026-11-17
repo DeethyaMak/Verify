@@ -13,6 +13,11 @@ import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-contex
 /** Mirrors the backend's /review/project limits (MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_PROJECT_BYTES). */
 const PROJECT_FILE_LIMITS: UploadLimits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
 
+/** The draft's document ids, left out entirely when none are chosen so a normal analysis looks as it always did. */
+function withDocuments(ids: string[]): { documentIds?: string[] } {
+    return ids.length > 0 ? { documentIds: ids } : {};
+}
+
 export interface NewAnalysisPageProps {
     files?: File[];
     onFilesChange?: (files: File[]) => void;
@@ -61,6 +66,8 @@ export function NewAnalysisPage({
         initialDraft?.context ?? EMPTY_PROJECT_CONTEXT
     );
 
+    const [documentIds, setDocumentIds] = useState<string[]>(initialDraft?.documentIds ?? []);
+
     const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
 
     const handleFilesChange = (nextFiles: File[]) => {
@@ -75,8 +82,8 @@ export function NewAnalysisPage({
 
         onSubmit?.(
             inputMethod === "upload"
-                ? { source: "files", files, context: projectContext }
-                : { source: "snippet", code: snippet, language: snippetLanguage, context: projectContext }
+                ? { source: "files", files, context: projectContext, ...withDocuments(documentIds) }
+                : { source: "snippet", code: snippet, language: snippetLanguage, context: projectContext, ...withDocuments(documentIds) }
         );
     };
 
@@ -110,6 +117,8 @@ export function NewAnalysisPage({
                             onAnalyze={handleAnalyze}
                             projectContext={projectContext}
                             onProjectContextChange={setProjectContext}
+                            documentIds={documentIds}
+                            onDocumentIdsChange={setDocumentIds}
                         />
                     }
                 />

@@ -23,6 +23,12 @@ class Invalid(StoreError):
     status_code = 400
 
 
+class FixRejected(StoreError):
+    """A fix that cannot be applied automatically (its code is gone, ambiguous, or would break the file)."""
+
+    status_code = 422
+
+
 class TooLarge(StoreError):
     status_code = 413
 
