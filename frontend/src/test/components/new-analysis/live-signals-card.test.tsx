@@ -2,12 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { LiveSignalsCard } from "@/components/new-analysis/live-signals-card";
 
 /**
- * TDD tests for FE-05C subtask 1 (LiveSignalsCard). Written before
- * implementation — expected to fail (red) until live-signals-card.tsx
- * exists. Metrics are all optional, caller-supplied props (FE-05C
- * Clarification 4) — no computation, no fabricated values. This subtask
- * covers only the four labeled metrics; the optional monospace trace line
- * is covered separately in subtask 2.
+ * TDD tests for FE-05C subtasks 1-2 (LiveSignalsCard). Metrics and the
+ * optional trace line are all optional, caller-supplied props (FE-05C
+ * Clarification 4) — no computation, no fabricated values.
  */
 describe("LiveSignalsCard", () => {
     it("given all four metrics, when rendered, then it shows each labeled metric value", () => {
@@ -55,5 +52,19 @@ describe("LiveSignalsCard", () => {
         render(<LiveSignalsCard metrics={{ filesIndexed: { completed: 1, total: 3 } }} />);
 
         expect(screen.getByTestId("live-signals-metrics")).toHaveTextContent("1 / 3");
+    });
+
+    it("given a trace string, when rendered, then it renders with monospace styling", () => {
+        render(<LiveSignalsCard trace="Tracing req.body.email → db.query()" />);
+
+        const trace = screen.getByTestId("live-signals-trace");
+        expect(trace).toHaveTextContent("Tracing req.body.email → db.query()");
+        expect(trace.className).toMatch(/font-mono/);
+    });
+
+    it("given no trace prop, when rendered, then it does not render a trace line", () => {
+        render(<LiveSignalsCard />);
+
+        expect(screen.queryByTestId("live-signals-trace")).not.toBeInTheDocument();
     });
 });
