@@ -1,3 +1,5 @@
+import { Share2 } from "lucide-react";
+
 export interface LiveSignalsMetrics {
     filesIndexed?: { completed: number; total: number };
     linesInspected?: number;
@@ -52,9 +54,10 @@ export function LiveSignalsCard({ metrics, trace }: LiveSignalsCardProps) {
             {trace ? (
                 <p
                     data-testid="live-signals-trace"
-                    className="truncate border-t border-line pt-3 font-mono text-xs text-subtle"
+                    className="flex items-center gap-2 border-t border-line pt-3 font-mono text-xs text-subtle"
                 >
-                    {trace}
+                    <Share2 aria-hidden="true" className="size-3.5 shrink-0 text-brand" />
+                    <span className="truncate">{trace}</span>
                 </p>
             ) : null}
         </div>
