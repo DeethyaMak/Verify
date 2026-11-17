@@ -97,6 +97,7 @@ interface CancelAnalysisButtonProps {
 5. Compose the three components together in a standalone sidebar composition (unit/visual test only, no `analysis-page.tsx` wiring) with correct vertical spacing/alignment.
 6. Add a status-aware badge next to the Live Signals heading (green "LIVE" while running, non-green "CANCELLED"/"FAILED" once the analysis stops being live), matching the reference screenshot's green dot + "LIVE" label.
 7. Add a decorative icon to the left of the optional trace line, matching the reference screenshot's purple node icon.
+8. Remove the card chrome around the Cancel area (button + note render unwrapped, as in the reference screenshot) and color the Analysis Context's estimated-remaining value with the purple accent used elsewhere for in-progress state.
 
 ## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
 
@@ -170,4 +171,11 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Push: `feature/FE-05C`
   - Green: added lucide-react's `Share2` icon (closest match to the reference screenshot's small connected-node glyph) to the left of the trace text, colored `text-brand` to match the screenshot's purple tint, sized `size-3.5` and `aria-hidden`. All 7 tests in the file pass; full suite (735/735), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05C subtask 7 (green): Add purple Share2 icon to left of trace line`
+  - Push: `feature/FE-05C`
+- [x] Subtask 8 — Match Cancel area chrome and estimated-remaining color to reference screenshot
+  - Red: added a `live-analysis-sidebar.test.tsx` case asserting only one `.bg-surface-raised` card exists (Analysis Context) and the Cancel button has no `.bg-surface-raised` ancestor, plus an `analysis-context-card.test.tsx` case asserting the estimated-remaining value carries `text-brand-soft` while other rows don't. Confirmed failing for the expected reasons (an extra card section existed around Cancel; the estimated-remaining value used `text-foreground`).
+  - Commit: `FE-05C subtask 8 (red): Add failing tests for cancel area chrome and purple estimated-remaining color`
+  - Push: `feature/FE-05C`
+  - Green: removed the `<section className="rounded-2xl border border-line bg-surface-raised p-5">` wrapper around `CancelAnalysisButton` in `LiveAnalysisSidebar` so the button and its note render directly on the sidebar with no surrounding card, matching the reference screenshot; changed `AnalysisContextCard`'s estimated-remaining value from `text-foreground` to `text-brand-soft` (the same purple used for in-progress/running state elsewhere, e.g. `analysis-stage-row.tsx`). All 12 tests across both files pass; full suite (737/737), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 8 (green): Remove Cancel area card chrome, color estimated remaining purple`
   - Push: `feature/FE-05C`
