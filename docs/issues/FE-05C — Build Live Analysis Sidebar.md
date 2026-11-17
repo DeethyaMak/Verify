@@ -5,7 +5,7 @@
 - Priority: Medium
 - GitHub: #80
 - Estimate: 2 points
-- Status: Not started
+- Status: Done
 
 ## User Story
 
@@ -79,14 +79,14 @@ interface CancelAnalysisButtonProps {
 
 ## Acceptance Criteria
 
-- [ ] Live metrics render from data, not hardcoded display markup.
-- [ ] Missing metrics degrade gracefully.
-- [ ] Technical trace text uses technical/monospace styling.
-- [ ] Project context uses values carried from New Analysis when available.
-- [ ] Estimated time can be omitted when unavailable.
-- [ ] Cancel button has accessible name and clear destructive intent.
-- [ ] Cancel action is disabled while `isCancelling` is `true` (parent-controlled).
-- [ ] Sidebar cards maintain correct vertical spacing/alignment.
+- [x] Live metrics render from data, not hardcoded display markup.
+- [x] Missing metrics degrade gracefully.
+- [x] Technical trace text uses technical/monospace styling.
+- [x] Project context uses values carried from New Analysis when available.
+- [x] Estimated time can be omitted when unavailable.
+- [x] Cancel button has accessible name and clear destructive intent.
+- [x] Cancel action is disabled while `isCancelling` is `true` (parent-controlled).
+- [x] Sidebar cards maintain correct vertical spacing/alignment.
 
 ## Subtasks
 
@@ -148,4 +148,10 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `cancel-analysis-button.tsx` as inner-content-only (Clarification 1): an outlined `Button` with destructive-intent border/text styling and an `X` icon, disabled while the parent-controlled `isCancelling` prop (Clarification 3) is `true` (swapping the label to "Cancelling…"), plus the "You can safely leave this page." note below it. All 6 new tests pass; full suite (727/727), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05C subtask 4 (green): Implement CancelAnalysisButton`
   - Push: `feature/FE-05C`
-- [ ] Subtask 5 — Compose the standalone live analysis sidebar
+- [x] Subtask 5 — Compose the standalone live analysis sidebar
+  - Red: added `live-analysis-sidebar.test.tsx` covering full-props rendering of all three sections in order, omission of the Live Signals section when no metrics/trace are supplied, vertical-spacing classes (`flex-col`/`gap-4`) on the container, and the composed Cancel button correctly reflecting `isCancelling`. Confirmed failing for the expected reason (`TS2307` module-not-found for `live-analysis-sidebar.tsx`, which doesn't exist yet).
+  - Commit: `FE-05C subtask 5 (red): Add failing tests for LiveAnalysisSidebar composition`
+  - Push: `feature/FE-05C`
+  - Green: implemented `live-analysis-sidebar.tsx`, composing `LiveSignalsCard`, `AnalysisContextCard`, and `CancelAnalysisButton` inside a `flex flex-col gap-4` container, each wrapped in its own card chrome (since this standalone composition isn't nested inside `AnalysisProgressLayout`'s existing slots) and omitting the Live Signals section entirely when no metrics/trace are supplied. Not wired into `analysis-page.tsx` or `AnalysisProgressLayout` (Clarification 2) — standalone and unit-tested only. All 4 new tests pass; full suite (731/731), `tsc -b`, and ESLint (no warnings) pass with no regressions. This completes all five subtasks and satisfies every acceptance criterion as a standalone, unit-tested component set.
+  - Commit: `FE-05C subtask 5 (green): Implement LiveAnalysisSidebar standalone composition`
+  - Push: `feature/FE-05C`
