@@ -1,0 +1,133 @@
+# FE-05C — Build Live Analysis Sidebar
+
+## Issue metadata
+- Type: Story
+- Priority: Medium
+- GitHub: #80
+- Estimate: 2 points
+- Status: Not started
+
+## User Story
+
+As a Verify user watching an analysis run, I want a sidebar that shows live signals about what the engine is doing, the context of the project being analyzed, and a clear way to cancel, so that I have confidence in what's happening and control over the run without leaving the page.
+
+## Reference Screenshot
+
+![Verify — Analyzing](Verify%20%E2%80%94%20Analyzing.png)
+
+The right-hand sidebar in this screenshot is the target for this ticket: a "Live signals" card (with a "LIVE" badge and a monospace trace line), an "Analysis context" card (Project/Framework/Started/Estimated remaining), and an outlined "Cancel analysis" button with the "You can safely leave this page." note below it.
+
+## Clarifications (resolved before implementation)
+
+1. **Inner-content only — no duplicate card chrome.** `AnalysisProgressLayout` (FE-05A) already owns the outer `<section>`/card chrome and `<h2>` headings for Live Signals, Analysis Context, and Cancel, and takes raw `ReactNode` content via its `liveSignals`/`analysisContext` slots. `LiveSignalsCard` and `AnalysisContextCard` must not duplicate those wrappers — they render only the content that would fill those existing slots.
+2. **Standalone only — no page wiring in this ticket.** As with FE-05B, FE-05C builds standalone, unit-tested components only. `analysis-page.tsx` is not modified in this ticket; wiring these components into the live Analysis page (replacing the current inline project/framework/started `dl` and outline Cancel button) is a future, separately-scoped ticket.
+3. **`CancelAnalysisButton` is a controlled component.** It accepts `isCancelling?: boolean` as a prop from its parent rather than managing its own async/cancelling state internally — this keeps it a pure presentation component and avoids inventing a backend cancellation flow (none exists today) that would need refactoring later. While `isCancelling` is `true`, the button is disabled and may render a "Cancelling…" label.
+4. **Purely presentational, caller-supplied data.** None of the Live Signals metrics (files indexed, lines inspected, data-flow paths, rules evaluated, trace text) or the Analysis Context's estimated-remaining value exist in the backend/pipeline today. All are optional props on their respective components — FE-05C does not compute, fetch, simulate, or invent any of these values, and components degrade cleanly when some or all are missing.
+
+## Components
+
+```text
+LiveSignalsCard.tsx
+AnalysisContextCard.tsx
+CancelAnalysisButton.tsx
+```
+
+## Live Signals
+
+`LiveSignalsCard` displays metrics such as:
+
+```text
+Files indexed       3 / 3
+Lines inspected     1,842
+Data-flow paths     47
+Rules evaluated     186
+```
+
+Optional activity line:
+
+```text
+Tracing req.body.email → db.query()
+```
+
+Use monospace styling for technical traces.
+
+## Analysis Context
+
+`AnalysisContextCard` displays:
+
+```text
+Project               Authentication Service
+Framework             Node.js / NestJS
+Started               10:42:18
+Estimated remaining   ~38 sec
+```
+
+## Cancel Area
+
+`CancelAnalysisButton`:
+
+- outlined Cancel analysis button
+- explanatory note: "You can safely leave this page."
+
+```ts
+interface CancelAnalysisButtonProps {
+  onCancel: () => void;
+  /** Owned by the parent (Clarification 3) — disables the button and may swap the label to "Cancelling…" while true. */
+  isCancelling?: boolean;
+}
+```
+
+## Acceptance Criteria
+
+- [ ] Live metrics render from data, not hardcoded display markup.
+- [ ] Missing metrics degrade gracefully.
+- [ ] Technical trace text uses technical/monospace styling.
+- [ ] Project context uses values carried from New Analysis when available.
+- [ ] Estimated time can be omitted when unavailable.
+- [ ] Cancel button has accessible name and clear destructive intent.
+- [ ] Cancel action is disabled while `isCancelling` is `true` (parent-controlled).
+- [ ] Sidebar cards maintain correct vertical spacing/alignment.
+
+## Subtasks
+
+1. Test and build `LiveSignalsCard` metric rendering (including graceful handling of missing metrics).
+2. Test and build the optional monospace technical trace line within `LiveSignalsCard`.
+3. Test and build `AnalysisContextCard` (including optional estimated-remaining omission).
+4. Test and build `CancelAnalysisButton` (accessible name, destructive intent, parent-controlled `isCancelling` disabled state).
+5. Compose the three components together in a standalone sidebar composition (unit/visual test only, no `analysis-page.tsx` wiring) with correct vertical spacing/alignment.
+
+## Mandatory Copilot workflow: TDD + Git Checkpoint Protocol
+
+Apply this protocol to every subtask, one subtask at a time, in order.
+
+### Required sequence per subtask
+1. Add/update the failing test first.
+2. Run the focused test and confirm the expected failure (red).
+3. Stop. Stage only the files modified for this red step (never `git add .`).
+4. Commit: `FE-05C subtask N (red): <summary>`.
+5. Push the current feature branch.
+6. Update this issue with the red checkpoint.
+7. Stop again before implementing.
+8. Implement the minimum production change to pass the test (green).
+9. Re-run the focused tests, then the full frontend suite, type-check, and lint.
+10. Stop. Stage only the files modified for this green step.
+11. Commit: `FE-05C subtask N (green): <summary>`.
+12. Push the current feature branch.
+13. Update this issue with the green checkpoint.
+14. Stop again before beginning the next subtask.
+
+Repeat the red → stop → commit/push, green → stop → commit/push cycle for any subsequent refinement or review fix within a subtask. Never batch unrelated subtasks into one commit, and never use `git add .`.
+
+## Implementation Progress
+
+- [x] Subtask 1 — Test and build `LiveSignalsCard` metric rendering
+  - Red: added `live-signals-card.test.tsx` covering all-four-metrics rendering, graceful no-metrics rendering (no rows, no throw), partial-metrics rendering (only supplied metrics shown), and the `filesIndexed` fraction display. Confirmed failing for the expected reason (`TS2307` module-not-found for `live-signals-card.tsx`, which doesn't exist yet).
+  - Commit: `FE-05C subtask 1 (red): Add failing tests for LiveSignalsCard metric rendering`
+  - Push: `feature/FE-05C`
+  - Green: implemented `live-signals-card.tsx` as inner-content-only (no section/heading wrapper, per Clarification 1), rendering a `<dl>` of only the metrics actually supplied (`filesIndexed`, `linesInspected`, `dataFlowPaths`, `rulesEvaluated`), each omitted entirely when undefined. All 4 new tests pass; full suite (716/716), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 1 (green): Implement LiveSignalsCard metric rendering`
+  - Push: `feature/FE-05C`
+- [ ] Subtask 2 — Test and build the optional monospace technical trace line
+- [ ] Subtask 3 — Test and build `AnalysisContextCard`
+- [ ] Subtask 4 — Test and build `CancelAnalysisButton`
+- [ ] Subtask 5 — Compose the standalone live analysis sidebar
