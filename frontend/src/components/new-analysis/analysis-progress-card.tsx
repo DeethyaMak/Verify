@@ -23,7 +23,7 @@ export function AnalysisProgressCard({ label, progressPercent, stages }: Analysi
     const underwayCount = stages.filter((stage) => stage.status !== "pending").length;
 
     return (
-        <div data-testid="analysis-progress-card">
+        <div data-testid="analysis-progress-card" className="rounded-2xl border border-line bg-surface-raised p-5">
             <div className="flex items-baseline justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium text-foreground">{label}</p>
@@ -31,12 +31,12 @@ export function AnalysisProgressCard({ label, progressPercent, stages }: Analysi
                         {underwayCount} of {stages.length} stages underway
                     </p>
                 </div>
-                <p className="text-sm font-semibold tabular-nums text-foreground">{progressPercent}%</p>
+                <p className="text-lg font-semibold tabular-nums text-brand">{progressPercent}%</p>
             </div>
             <div className="mt-3">
                 <AnalysisProgressBar progressPercent={progressPercent} />
             </div>
-            <div className="mt-4">
+            <div className="mt-4 border-t border-line pt-4">
                 <AnalysisStageList stages={stages} />
             </div>
         </div>

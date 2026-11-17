@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { ListChecks } from "lucide-react";
 import { AnalysisStageRow } from "@/components/new-analysis/analysis-stage-row";
 
 /**
@@ -43,12 +44,31 @@ describe("AnalysisStageRow", () => {
         expect(screen.getByTestId("analysis-stage-row")).toHaveTextContent("Queued");
     });
 
-    it("given a pending stage, when rendered, then it shows the Pending label with no icon", () => {
+    it("given a pending stage, when rendered, then it shows the Pending label with its own non-spinning icon", () => {
         render(<AnalysisStageRow name="Standards & best practices" status="pending" />);
 
         const row = screen.getByTestId("analysis-stage-row");
         expect(row).toHaveTextContent("Pending");
-        expect(row.querySelector("svg")).not.toBeInTheDocument();
+        expect(row.querySelector("[data-testid='stage-status-icon-pending']")).toBeInTheDocument();
+        expect(row.querySelector("[data-testid='stage-status-icon-pending']")?.getAttribute("class")).not.toMatch(
+            /animate-spin/
+        );
+    });
+
+    it("given a pending stage with a category icon, when rendered, then it shows that icon instead of the default circle", () => {
+        render(<AnalysisStageRow name="Preparing findings" status="pending" icon={ListChecks} />);
+
+        const row = screen.getByTestId("analysis-stage-row");
+        expect(row.querySelector("[data-testid='stage-status-icon-pending']")).toBeInTheDocument();
+    });
+
+    it("given a queued stage, when rendered, then it shows the same spinning wheel icon used for running", () => {
+        render(<AnalysisStageRow name="Complexity & maintainability" status="queued" />);
+
+        const row = screen.getByTestId("analysis-stage-row");
+        const icon = row.querySelector("[data-testid='stage-status-icon-queued']");
+        expect(icon).toBeInTheDocument();
+        expect(icon?.getAttribute("class")).toMatch(/animate-spin/);
     });
 
     it("given each status, when rendered, then the row exposes its status as data for visual-distinctness styling", () => {

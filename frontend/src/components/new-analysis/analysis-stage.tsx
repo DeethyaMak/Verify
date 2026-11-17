@@ -1,4 +1,4 @@
-import { Check, Circle, Loader2 } from "lucide-react";
+import { Check, Circle, Loader2, type LucideIcon } from "lucide-react";
 
 /**
  * Shared stage-state primitives for the Analysis Stage Progress Experience
@@ -16,6 +16,12 @@ export interface AnalysisStage {
     status: AnalysisStageStatus;
     description?: string;
     duration?: string;
+    /**
+     * Category-specific icon shown while this stage is `pending`, before it
+     * has its own progress (spinner) or outcome (checkmark) icon. Falls
+     * back to a generic circle when omitted.
+     */
+    icon?: LucideIcon;
 }
 
 export const STAGE_STATUS_LABEL: Record<AnalysisStageStatus, string> = {
@@ -43,22 +49,26 @@ export function getStageStatusText(stage: Pick<AnalysisStage, "status" | "durati
 
 export interface StageStatusIconProps {
     status: AnalysisStageStatus;
+    /** Category-specific icon to use while `status` is `pending`. */
+    pendingIcon?: LucideIcon;
 }
 
 /**
  * Renders the leading state icon for a stage row. Every icon is
  * `aria-hidden` because status is always paired with visible text
  * (`getStageStatusText`/`STAGE_STATUS_LABEL`) so state is never
- * communicated by icon/color alone. `pending` intentionally renders no
- * icon, matching the design (blank leading column).
+ * communicated by icon/color alone. A stage's icon progresses from its own
+ * static `pending` icon (category-specific via `pendingIcon`, falling back
+ * to a generic circle), to the shared spinning wheel for `queued`/
+ * `running`, to the green `completed` checkmark as it finishes.
  */
-export function StageStatusIcon({ status }: StageStatusIconProps) {
+export function StageStatusIcon({ status, pendingIcon }: StageStatusIconProps) {
     switch (status) {
         case "completed":
             return (
                 <Check
                     data-testid="stage-status-icon-completed"
-                    className="size-4 text-brand"
+                    className="size-4 text-success"
                     aria-hidden="true"
                 />
             );
@@ -72,14 +82,22 @@ export function StageStatusIcon({ status }: StageStatusIconProps) {
             );
         case "queued":
             return (
-                <Circle
+                <Loader2
                     data-testid="stage-status-icon-queued"
-                    className="size-4 text-muted-foreground"
+                    className="size-4 animate-spin text-brand-soft"
                     aria-hidden="true"
                 />
             );
         case "pending":
-        default:
-            return null;
+        default: {
+            const PendingIcon = pendingIcon ?? Circle;
+            return (
+                <PendingIcon
+                    data-testid="stage-status-icon-pending"
+                    className="size-4 text-subtle"
+                    aria-hidden="true"
+                />
+            );
+        }
     }
 }

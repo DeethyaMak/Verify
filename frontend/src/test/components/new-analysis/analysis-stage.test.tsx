@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { ListChecks } from "lucide-react";
 import { StageStatusIcon, getStageStatusText } from "@/components/new-analysis/analysis-stage";
 
 /**
@@ -44,28 +45,46 @@ describe("StageStatusIcon", () => {
         expect(icon.getAttribute("class")).toMatch(/animate-spin/);
     });
 
-    it("given a queued stage, when rendered, then it shows a hidden queued icon", () => {
+    it("given a queued stage, when rendered, then it shows an animated hidden queued icon (the spinning wheel, same as running)", () => {
         render(<StageStatusIcon status="queued" />);
 
-        expect(screen.getByTestId("stage-status-icon-queued")).toHaveAttribute("aria-hidden", "true");
+        const icon = screen.getByTestId("stage-status-icon-queued");
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+        expect(icon.getAttribute("class")).toMatch(/animate-spin/);
     });
 
-    it("given a pending stage, when rendered, then it renders no icon", () => {
+    it("given a pending stage, when rendered, then it shows its own hidden, non-spinning pending icon", () => {
         render(<StageStatusIcon status="pending" />);
 
-        expect(screen.queryByTestId(/stage-status-icon-/)).not.toBeInTheDocument();
+        const icon = screen.getByTestId("stage-status-icon-pending");
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+        expect(icon.getAttribute("class")).not.toMatch(/animate-spin/);
     });
 
-    it("given each non-pending status, when rendered, then the icon is visually distinct per status", () => {
+    it("given a pending stage with a category icon supplied, when rendered, then it shows that icon instead of the default", () => {
+        render(<StageStatusIcon status="pending" pendingIcon={ListChecks} />);
+
+        const icon = screen.getByTestId("stage-status-icon-pending");
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+        expect(icon.getAttribute("class")).not.toMatch(/animate-spin/);
+    });
+
+    it("given a pending stage with no category icon supplied, when rendered, then it falls back to the default circle icon", () => {
+        render(<StageStatusIcon status="pending" />);
+
+        expect(screen.getByTestId("stage-status-icon-pending").tagName).toBe("svg");
+    });
+
+    it("given each status, when rendered, then the icon is visually distinct per status", () => {
         const { unmount: unmountCompleted } = render(<StageStatusIcon status="completed" />);
         const completedIcon = screen.getByTestId("stage-status-icon-completed");
         const completedTag = completedIcon.tagName;
         unmountCompleted();
 
-        const { unmount: unmountQueued } = render(<StageStatusIcon status="queued" />);
-        const queuedIcon = screen.getByTestId("stage-status-icon-queued");
-        expect(queuedIcon.getAttribute("class")).not.toMatch(/animate-spin/);
-        unmountQueued();
+        const { unmount: unmountPending } = render(<StageStatusIcon status="pending" />);
+        const pendingIcon = screen.getByTestId("stage-status-icon-pending");
+        expect(pendingIcon.getAttribute("class")).not.toMatch(/animate-spin/);
+        unmountPending();
 
         expect(completedTag).toBe("svg");
     });

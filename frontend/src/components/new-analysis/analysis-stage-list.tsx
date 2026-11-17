@@ -12,7 +12,7 @@ export interface AnalysisStageListProps {
  */
 export function AnalysisStageList({ stages }: AnalysisStageListProps) {
     return (
-        <ol data-testid="analysis-stage-list" className="divide-y divide-line">
+        <ol data-testid="analysis-stage-list" className="flex flex-col gap-2">
             {stages.map((stage) => (
                 <AnalysisStageRow
                     key={stage.id}
@@ -20,6 +20,7 @@ export function AnalysisStageList({ stages }: AnalysisStageListProps) {
                     description={stage.description}
                     status={stage.status}
                     duration={stage.duration}
+                    icon={stage.icon}
                 />
             ))}
         </ol>
