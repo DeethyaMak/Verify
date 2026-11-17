@@ -106,4 +106,14 @@ describe("LiveAnalysisSidebar", () => {
 
         expect(screen.getByRole("button", { name: "Cancelling…" })).toBeDisabled();
     });
+
+    it("given the sidebar, when rendered, then the Cancel area has no surrounding card chrome", () => {
+        const { container } = render(<LiveAnalysisSidebar startedAt={startedAt} onCancel={() => { }} />);
+
+        // Live Signals (omitted here) + Analysis Context are the only two card
+        // sections; the Cancel button and its note are not wrapped in a third.
+        expect(container.querySelectorAll(".bg-surface-raised")).toHaveLength(1);
+        const cancelButton = screen.getByRole("button", { name: "Cancel analysis" });
+        expect(cancelButton.closest(".bg-surface-raised")).toBeNull();
+    });
 });

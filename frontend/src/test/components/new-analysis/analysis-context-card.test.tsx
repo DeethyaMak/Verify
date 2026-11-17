@@ -32,6 +32,21 @@ describe("AnalysisContextCard", () => {
         expect(content).toHaveTextContent("~38 sec");
     });
 
+    it("given estimatedRemaining, when rendered, then its value uses the purple accent color, unlike the other rows", () => {
+        render(
+            <AnalysisContextCard
+                project="Authentication Service"
+                framework="Node.js / NestJS"
+                startedAt={startedAt}
+                estimatedRemaining="~38 sec"
+            />
+        );
+
+        const estimatedValue = screen.getByText("~38 sec");
+        expect(estimatedValue.className).toMatch(/text-brand-soft/);
+        expect(screen.getByText("Authentication Service").className).not.toMatch(/text-brand-soft/);
+    });
+
     it("given no project or framework, when rendered, then it shows a Not specified fallback for both", () => {
         render(<AnalysisContextCard startedAt={startedAt} />);
 
