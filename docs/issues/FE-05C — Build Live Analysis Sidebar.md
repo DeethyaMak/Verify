@@ -141,5 +141,11 @@ Repeat the red → stop → commit/push, green → stop → commit/push cycle fo
   - Green: implemented `analysis-context-card.tsx` as inner-content-only (Clarification 1), rendering Project/Framework (with existing AnalysisPage's "Not specified" fallback convention) and a formatted `Started` time always, plus an optional `estimatedRemaining` row omitted entirely when not supplied. Distinct from the New Analysis page's editable `ProjectContextCard` — this is a read-only summary. All 3 new tests pass; full suite (721/721), `tsc -b`, and ESLint (no warnings) pass with no regressions.
   - Commit: `FE-05C subtask 3 (green): Implement AnalysisContextCard`
   - Push: `feature/FE-05C`
-- [ ] Subtask 4 — Test and build `CancelAnalysisButton`
+- [x] Subtask 4 — Test and build `CancelAnalysisButton`
+  - Red: added `cancel-analysis-button.test.tsx` covering the enabled/accessible-name case, `onCancel` firing on click, the `isCancelling`-disabled/"Cancelling…" case, `onCancel` not firing while disabled, destructive-intent styling, and the explanatory note. Confirmed failing for the expected reason (`TS2307` module-not-found for `cancel-analysis-button.tsx`, which doesn't exist yet).
+  - Commit: `FE-05C subtask 4 (red): Add failing tests for CancelAnalysisButton`
+  - Push: `feature/FE-05C`
+  - Green: implemented `cancel-analysis-button.tsx` as inner-content-only (Clarification 1): an outlined `Button` with destructive-intent border/text styling and an `X` icon, disabled while the parent-controlled `isCancelling` prop (Clarification 3) is `true` (swapping the label to "Cancelling…"), plus the "You can safely leave this page." note below it. All 6 new tests pass; full suite (727/727), `tsc -b`, and ESLint (no warnings) pass with no regressions.
+  - Commit: `FE-05C subtask 4 (green): Implement CancelAnalysisButton`
+  - Push: `feature/FE-05C`
 - [ ] Subtask 5 — Compose the standalone live analysis sidebar
