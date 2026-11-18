@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { CancelButtonCore } from "@/components/new-analysis/cancel-button-core";
 
 export interface AnalysisProgressLayoutProps {
     progress: ReactNode;
@@ -66,9 +66,7 @@ export function AnalysisProgressLayout({
                     className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-5"
                 >
                     {secondaryAction}
-                    <Button variant="outline" className="w-full" onClick={onCancel}>
-                        {cancelLabel}
-                    </Button>
+                    <CancelButtonCore label={cancelLabel} onClick={onCancel} />
                 </section>
             </div>
         </div>
