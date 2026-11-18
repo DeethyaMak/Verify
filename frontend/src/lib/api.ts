@@ -298,6 +298,33 @@ export function reviewProject(
     return post<ProjectReviewResult>("/review/project", { body, signal });
 }
 
+export interface ReviewEstimateInput {
+    fileCount: number;
+    totalBytes: number;
+    languages: string[];
+    documentIds?: string[];
+}
+
+export interface ReviewEstimate {
+    seconds: number;
+    label: string;
+}
+
+/**
+ * A quick, heuristic estimate of how long an audit will take (FE-04F), from input shape alone --
+ * never the file/snippet contents. Safe to call on every input change; callers debounce and
+ * ignore stale responses themselves (see useReviewEstimate).
+ */
+export function getReviewEstimate(input: ReviewEstimateInput, signal?: AbortSignal): Promise<ReviewEstimate> {
+    const { headers, body } = jsonBody({
+        file_count: input.fileCount,
+        total_bytes: input.totalBytes,
+        languages: input.languages,
+        document_ids: input.documentIds ?? [],
+    });
+    return post<ReviewEstimate>("/review/estimate", { headers, body, signal });
+}
+
 // ---------------------------------------------------------------- history
 
 export function listAnalyses(

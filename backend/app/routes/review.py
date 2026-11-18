@@ -3,6 +3,7 @@ import json
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.analysis.estimate import estimate_label, estimate_seconds
 from app.analysis.registry import detect_language
 from app.auth import enforce_guest_limit, optional_user
 from app.config import MAX_PROJECT_BYTES, MAX_PROJECT_FILES
@@ -19,6 +20,7 @@ from app.routes.uploads import read_uploads
 router = APIRouter()
 
 MAX_FILE_BYTES = 200 * 1024
+MAX_ESTIMATE_LANGUAGES = 20
 
 
 class ReviewRequest(BaseModel):
@@ -26,6 +28,20 @@ class ReviewRequest(BaseModel):
     language: str
     context: ProjectContext | None = None
     document_ids: list[str] = Field(default_factory=list, max_length=MAX_DOCUMENTS_PER_REVIEW * 2)
+
+
+class EstimateRequest(BaseModel):
+    """Request shape only -- never the file/snippet contents -- for the heuristic duration estimate."""
+
+    file_count: int = Field(default=0, ge=0, le=MAX_PROJECT_FILES)
+    total_bytes: int = Field(default=0, ge=0, le=MAX_PROJECT_BYTES)
+    languages: list[str] = Field(default_factory=list, max_length=MAX_ESTIMATE_LANGUAGES)
+    document_ids: list[str] = Field(default_factory=list, max_length=MAX_DOCUMENTS_PER_REVIEW * 2)
+
+
+class EstimateResponse(BaseModel):
+    seconds: int
+    label: str
 
 
 class ReviewResponse(ReviewResult):
@@ -65,6 +81,20 @@ def _parse_context(raw: str | None) -> ProjectContext | None:
             status_code=400,
             detail='Invalid project context; send JSON like {"projectName": "...", "primaryGoal": "...", "framework": "..."}.',
         ) from None
+
+
+@router.post("/review/estimate", response_model=EstimateResponse)
+def review_estimate(request: EstimateRequest) -> EstimateResponse:
+    """A quick, heuristic estimate of how long an audit will take, from request shape alone
+    (size/count/language/reference-document workload) -- no parsing, static analysis, or model
+    calls. Safe to call on every input change (FE-04F); never saved or counted as a review."""
+    seconds = estimate_seconds(
+        file_count=request.file_count,
+        total_bytes=request.total_bytes,
+        language_count=len({language for language in request.languages if language}),
+        document_count=len(request.document_ids),
+    )
+    return EstimateResponse(seconds=seconds, label=estimate_label(seconds))
 
 
 @router.post("/review", response_model=ReviewResponse)
