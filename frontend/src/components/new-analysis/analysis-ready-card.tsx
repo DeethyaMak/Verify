@@ -1,12 +1,15 @@
-import { ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AnalysisInputMethod } from "@/components/new-analysis/input-method-tabs";
+import { cn } from "@/lib/utils";
 
 export interface AnalysisReadyCardProps {
     inputMethod?: AnalysisInputMethod;
     isReady?: boolean;
-    lineCount?: number;
     fileCount?: number;
+    /** Backend-computed duration label (e.g. "under 1 min"); null while loading, unavailable, or not ready. */
+    estimateLabel?: string | null;
+    isEstimating?: boolean;
     isSubmitting?: boolean;
     onAnalyze?: () => void;
 }
@@ -14,35 +17,44 @@ export interface AnalysisReadyCardProps {
 interface AnalysisReadyStatusProps {
     inputMethod: AnalysisInputMethod;
     isReady: boolean;
-    lineCount: number;
     fileCount: number;
+    estimateLabel: string | null;
+    isEstimating: boolean;
 }
 
 export function AnalysisReadyStatus({
     inputMethod,
     isReady,
-    lineCount,
     fileCount,
+    estimateLabel,
+    isEstimating,
 }: AnalysisReadyStatusProps) {
     const label = isReady
         ? inputMethod === "snippet" ? "Snippet ready" : "Ready to analyze"
-        : inputMethod === "snippet" ? "Paste code to begin" : "Add files to begin";
-    const detail = isReady
-        ? inputMethod === "snippet"
-            ? `${lineCount} ${lineCount === 1 ? "line" : "lines"} · estimated under 1 min`
-            : `${fileCount} ${fileCount === 1 ? "file" : "files"} · estimated 1–2 min`
-        : null;
+        : "Awaiting input";
+    const fileLabel = `${fileCount} ${fileCount === 1 ? "file" : "files"}`;
+    // No fallback to a static estimate: while loading we say so, and on failure/unavailability
+    // we just omit the estimate segment rather than show a stale/made-up number.
+    const estimateSegment = isReady ? (isEstimating ? "Estimating…" : estimateLabel) : null;
+    const detail = estimateSegment ? `${fileLabel} · ${estimateSegment}` : fileLabel;
 
     return (
         <div role="status" aria-live="polite" className="flex min-w-0 items-center gap-3">
-            {isReady && (
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
+            <span
+                className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                    isReady ? "bg-success/10 text-success" : "bg-muted text-subtle"
+                )}
+            >
+                {isReady ? (
                     <CheckCircle2 aria-hidden="true" className="size-5" />
-                </span>
-            )}
+                ) : (
+                    <Circle aria-hidden="true" className="size-5" />
+                )}
+            </span>
             <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{label}</p>
-                {detail && <p className="mt-0.5 text-xs text-subtle">{detail}</p>}
+                <p className="mt-0.5 text-xs text-subtle">{detail}</p>
             </div>
         </div>
     );
@@ -84,8 +96,9 @@ export function PrivacyNotice() {
 export function AnalysisReadyCard({
     inputMethod = "upload",
     isReady = false,
-    lineCount = 0,
     fileCount = 0,
+    estimateLabel = null,
+    isEstimating = false,
     isSubmitting = false,
     onAnalyze,
 }: AnalysisReadyCardProps) {
@@ -97,8 +110,9 @@ export function AnalysisReadyCard({
             <AnalysisReadyStatus
                 inputMethod={inputMethod}
                 isReady={isReady}
-                lineCount={lineCount}
                 fileCount={fileCount}
+                estimateLabel={estimateLabel}
+                isEstimating={isEstimating}
             />
             <AnalyzeCodeButton
                 isReady={isReady}

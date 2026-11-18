@@ -14,6 +14,7 @@ import {
     deleteProjectFile,
     getAnalysis,
     getProjectFile,
+    getReviewEstimate,
     getVersion,
     getVersionDiff,
     listAnalyses,
@@ -51,6 +52,23 @@ describe("api client", () => {
                 body: JSON.stringify({ source: "x = 1", language: "python" }),
             })
         );
+    });
+
+    it("posts the request shape (no content) to /api/review/estimate and returns the heuristic estimate", async () => {
+        const fetchMock = mockFetch({ ok: true, json: async () => ({ seconds: 90, label: "1–2 min" }) });
+
+        await expect(
+            getReviewEstimate({ fileCount: 2, totalBytes: 512, languages: ["python", "python"], documentIds: ["d1"] })
+        ).resolves.toEqual({ seconds: 90, label: "1–2 min" });
+
+        const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe("/api/review/estimate");
+        expect(JSON.parse(init.body as string)).toEqual({
+            file_count: 2,
+            total_bytes: 512,
+            languages: ["python", "python"],
+            document_ids: ["d1"],
+        });
     });
 
     it("posts every file as multipart form data to /api/review/project under its relative path", async () => {
