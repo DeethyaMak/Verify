@@ -154,7 +154,7 @@ describe("AnalysisFlow", () => {
         render(<AnalysisFlow />);
 
         await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
-        const analyzeButton = screen.getByRole("button", { name: "Analyze code" });
+        const analyzeButton = screen.getByRole("button", { name: /analyze code/i });
 
         // Fire both clicks synchronously, in the same tick, before React can
         // re-render away from the Input stage: this is the race the
@@ -266,7 +266,7 @@ describe("AnalysisFlow", () => {
         await user.click(screen.getByRole("button", { name: "New analysis" }));
         await user.type(screen.getByLabelText("Project name"), "Temp");
         await user.upload(screen.getByLabelText("Choose source files"), createFile("main.py"));
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
         await screen.findByTestId("results-page");
         await user.click(screen.getByRole("button", { name: "New analysis" }));
 
