@@ -36,7 +36,7 @@ describe("NewAnalysisPage documents", () => {
         await screen.findByLabelText(/Standards/);
 
         await user.upload(screen.getByLabelText("Choose source files"), file);
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT });
     });
@@ -48,7 +48,7 @@ describe("NewAnalysisPage documents", () => {
 
         await user.click(await screen.findByLabelText(/Rubric/));
         await user.upload(screen.getByLabelText("Choose source files"), file);
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT, documentIds: ["d2"] });
     });
@@ -61,7 +61,7 @@ describe("NewAnalysisPage documents", () => {
         await user.click(await screen.findByLabelText(/Standards/));
         await user.click(screen.getByRole("tab", { name: /paste code/i }));
         await user.type(screen.getByTestId("monaco-editor-mock"), "x = 1");
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ source: "snippet", code: "x = 1", documentIds: ["d1"] }));
     });
@@ -82,7 +82,7 @@ describe("NewAnalysisPage documents", () => {
 
         expect(screen.getByTestId("document-picker-sign-in")).toBeInTheDocument();
         await user.upload(screen.getByLabelText("Choose source files"), file);
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT });
         expect(mocked.listDocuments).not.toHaveBeenCalled();

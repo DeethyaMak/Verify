@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FileUploadValidation, UploadLimits } from "@/components/code-file-upload/file-validation";
+import { getFileTypeLabel, type FileUploadValidation, type UploadLimits } from "@/components/code-file-upload/file-validation";
 import { AnalysisInputWorkspace } from "@/components/new-analysis/analysis-input-workspace";
 import { AnalysisPageHeader } from "@/components/new-analysis/analysis-page-header";
 import { AnalysisSidebar } from "@/components/new-analysis/analysis-sidebar";
@@ -9,6 +9,7 @@ import { NewAnalysisLayout } from "@/components/new-analysis/new-analysis-layout
 import type { AnalysisDraft } from "@/lib/analysis";
 import { defaultLanguage, type SupportedLanguage } from "@/lib/languages";
 import { EMPTY_PROJECT_CONTEXT, type ProjectContext } from "@/lib/project-context";
+import { useReviewEstimate } from "@/lib/use-review-estimate";
 
 /** Mirrors the backend's /review/project limits (MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_PROJECT_BYTES). */
 const PROJECT_FILE_LIMITS: UploadLimits = { maxFiles: 10, maxFileBytes: 200 * 1024, maxBytes: 1024 * 1024 };
@@ -24,6 +25,8 @@ export interface NewAnalysisPageProps {
     onFileValidationChange?: (validation: FileUploadValidation) => void;
     /** Called with the current input when the user starts an analysis. */
     onSubmit?: (draft: AnalysisDraft) => void;
+    /** Disables repeat submission while the owning flow is handling a request. */
+    isSubmitting?: boolean;
     /** Seeds the inputs, e.g. when returning from a later stage to edit or retry. */
     initialDraft?: AnalysisDraft;
 }
@@ -48,6 +51,7 @@ export function NewAnalysisPage({
     onFilesChange,
     onFileValidationChange,
     onSubmit,
+    isSubmitting = false,
     initialDraft,
 }: NewAnalysisPageProps = {}) {
     const [inputMethod, setInputMethod] = useState<AnalysisInputMethod>(
@@ -70,13 +74,30 @@ export function NewAnalysisPage({
 
     const isReady = inputMethod === "upload" ? files.length > 0 : isSnippetValid;
 
+    // Unified file count used by the readiness card regardless of input method (FE-04F Revisit):
+    // a validated snippet counts as a single "file" for the estimate/detail line.
+    const fileCount = inputMethod === "upload" ? files.length : isSnippetValid ? 1 : 0;
+    // Actual UTF-8 byte size (not snippet.length, which counts UTF-16 code units and undercounts
+    // multi-byte characters) so the estimate's size input matches what the backend would receive.
+    const totalBytes = inputMethod === "upload"
+        ? files.reduce((sum, file) => sum + file.size, 0)
+        : new TextEncoder().encode(snippet).length;
+    const languages =
+        inputMethod === "upload"
+            ? Array.from(new Set(files.map((file) => getFileTypeLabel(file.name).toLowerCase())))
+            : [snippetLanguage];
+    const { label: estimateLabel, loading: isEstimating } = useReviewEstimate(
+        { fileCount, totalBytes, languages, documentIds },
+        isReady
+    );
+
     const handleFilesChange = (nextFiles: File[]) => {
         setInternalFiles(nextFiles);
         onFilesChange?.(nextFiles);
     };
 
     const handleAnalyze = () => {
-        if (!isReady) {
+        if (!isReady || isSubmitting) {
             return;
         }
 
@@ -113,7 +134,12 @@ export function NewAnalysisPage({
                     }
                     sidebar={
                         <AnalysisSidebar
+                            inputMethod={inputMethod}
                             isReady={isReady}
+                            fileCount={fileCount}
+                            estimateLabel={estimateLabel}
+                            isEstimating={isEstimating}
+                            isSubmitting={isSubmitting}
                             onAnalyze={handleAnalyze}
                             projectContext={projectContext}
                             onProjectContextChange={setProjectContext}

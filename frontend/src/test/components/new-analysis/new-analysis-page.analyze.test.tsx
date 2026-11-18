@@ -11,7 +11,7 @@ describe("NewAnalysisPage submission", () => {
     it("keeps the CTA disabled until a file is selected", () => {
         render(<NewAnalysisPage onSubmit={jest.fn()} />);
 
-        expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /analyze code/i })).toBeDisabled();
     });
 
     it("submits a file draft with the selected file", async () => {
@@ -21,7 +21,7 @@ describe("NewAnalysisPage submission", () => {
         render(<NewAnalysisPage onSubmit={onSubmit} />);
 
         await user.upload(screen.getByLabelText("Choose source files"), file);
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({ source: "files", files: [file], context: EMPTY_PROJECT_CONTEXT });
     });
@@ -33,7 +33,8 @@ describe("NewAnalysisPage submission", () => {
         render(<NewAnalysisPage onSubmit={onSubmit} />);
 
         await user.upload(screen.getByLabelText("Choose source files"), files);
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        expect(screen.getByRole("status")).toHaveTextContent("2 files");
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({ source: "files", files, context: EMPTY_PROJECT_CONTEXT });
     });
@@ -60,7 +61,7 @@ describe("NewAnalysisPage submission", () => {
         );
 
         expect(screen.getByText("big.py is larger than the 200 KB per-file limit.")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Analyze code" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /analyze code/i })).toBeDisabled();
     });
 
     it("submits pasted code with the selected language", async () => {
@@ -70,7 +71,9 @@ describe("NewAnalysisPage submission", () => {
 
         await user.click(screen.getByRole("tab", { name: /paste code/i }));
         await user.type(screen.getByTestId("monaco-editor-mock"), "let a = 1;");
-        await user.click(screen.getByRole("button", { name: "Analyze code" }));
+        expect(screen.getByRole("status")).toHaveTextContent("Snippet ready");
+        expect(screen.getByRole("status")).toHaveTextContent("1 file");
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
 
         expect(onSubmit).toHaveBeenCalledWith({
             source: "snippet",
@@ -78,6 +81,28 @@ describe("NewAnalysisPage submission", () => {
             language: "typescript",
             context: EMPTY_PROJECT_CONTEXT,
         });
+    });
+
+    it("keeps the unified file count at 1 for a valid snippet, regardless of how many lines it has", async () => {
+        const user = userEvent.setup();
+        render(<NewAnalysisPage />);
+
+        await user.click(screen.getByRole("tab", { name: /paste code/i }));
+        await user.type(screen.getByTestId("monaco-editor-mock"), "first line{enter}second line");
+
+        expect(screen.getByRole("status")).toHaveTextContent("1 file");
+    });
+
+    it("disables repeat submission while the owning flow is submitting", async () => {
+        const user = userEvent.setup({ applyAccept: false });
+        const onSubmit = jest.fn();
+        render(<NewAnalysisPage isSubmitting onSubmit={onSubmit} files={[createFile("main.py")]} />);
+
+        const button = screen.getByRole("button", { name: "Starting analysis…" });
+        expect(button).toBeDisabled();
+
+        await user.click(button);
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it("restores a previous snippet draft", () => {
@@ -95,7 +120,7 @@ describe("NewAnalysisPage submission", () => {
 
         expect(screen.getByRole("combobox", { name: /language/i })).toHaveValue("python");
         expect(screen.getByTestId("monaco-editor-mock")).toHaveValue("print('hi')");
-        expect(screen.getByRole("button", { name: "Analyze code" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: /analyze code/i })).toBeEnabled();
     });
 
     it("restores a previous file draft", () => {
@@ -108,6 +133,6 @@ describe("NewAnalysisPage submission", () => {
         );
 
         expect(screen.getByText("main.py")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Analyze code" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: /analyze code/i })).toBeEnabled();
     });
 });
