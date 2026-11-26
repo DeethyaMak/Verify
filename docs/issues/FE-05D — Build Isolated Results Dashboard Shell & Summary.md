@@ -171,22 +171,22 @@ Full Results-page responsive refinement can remain in the later responsive ticke
 
 ### Acceptance Criteria
 
-- [ ] Existing live Results page (`ResultsPage`) continues to render real analysis data — nothing existing is removed.
-- [ ] No backend API/schema changes are made in FE-05D.
-- [ ] Input and Analysis display as completed workflow steps.
-- [ ] Results displays as the current workflow step.
-- [ ] Completion status is visible and accessible.
-- [ ] Project title/metadata continue to come from the real `AnalysisDraft`/`AnalysisResult`.
-- [ ] Missing project name falls back gracefully.
-- [ ] Three severity cards render from real `issues_by_severity`/issue counts.
-- [ ] Sum of severity card counts matches the displayed finding total.
-- [ ] Severity cards do not rely solely on color.
-- [ ] Export Report invokes a supplied callback but does not fake a report download.
-- [ ] New Analysis still invokes the existing callback.
-- [ ] Header actions are keyboard accessible.
-- [ ] Layout remains usable at narrow widths.
-- [ ] No analysis API, history API, or backend job-contract changes are introduced.
-- [ ] Verification status and Categories panels render as clearly-labeled static placeholders without breaking the real findings panels.
+- [x] Existing live Results page (`ResultsPage`) continues to render real analysis data — nothing existing is removed.
+- [x] No backend API/schema changes are made in FE-05D.
+- [x] Input and Analysis display as completed workflow steps.
+- [x] Results displays as the current workflow step.
+- [x] Completion status is visible and accessible.
+- [x] Project title/metadata continue to come from the real `AnalysisDraft`/`AnalysisResult`.
+- [x] Missing project name falls back gracefully.
+- [x] Three severity cards render from real `issues_by_severity`/issue counts.
+- [x] Sum of severity card counts matches the displayed finding total.
+- [x] Severity cards do not rely solely on color.
+- [x] Export Report invokes a supplied callback but does not fake a report download.
+- [x] New Analysis still invokes the existing callback.
+- [x] Header actions are keyboard accessible.
+- [x] Layout remains usable at narrow widths.
+- [x] No analysis API, history API, or backend job-contract changes are introduced.
+- [x] Verification status and Categories panels render as clearly-labeled static placeholders without breaking the real findings panels.
 
 ### Out of Scope
 
