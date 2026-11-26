@@ -21,7 +21,7 @@ describe("ResultsPage", () => {
     it("shows what was analyzed and the results", () => {
         render(<ResultsPage draft={DRAFT} result={RESULT} onEditInput={jest.fn()} onNewAnalysis={jest.fn()} />);
 
-        expect(screen.getByText(/Findings for main\.py/)).toBeInTheDocument();
+        expect(screen.getByTestId("stage-subtitle")).toHaveTextContent(/0 findings across 1 file/);
         expect(screen.getByText("All good.")).toBeInTheDocument();
     });
 

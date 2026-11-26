@@ -71,6 +71,30 @@ describe("AnalysisFlow", () => {
         expect(screen.getByText("Looks fine overall.")).toBeInTheDocument();
     });
 
+    /**
+     * FE-05D: the Results header shows a real completed-at time and duration
+     * instead of a fabricated one, computed from AnalysisFlow's own
+     * startedAt (already tracked for the Analysis stage) and the moment the
+     * request actually resolves.
+     */
+    it("passes the real start and completion times to the Results page", async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date("2026-01-01T10:00:00"));
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+        let resolve!: (value: typeof RESULT) => void;
+        jest.mocked(runAnalysis).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+        render(<AnalysisFlow />);
+
+        await submitFile(user);
+
+        jest.setSystemTime(new Date("2026-01-01T10:01:30"));
+        await act(async () => resolve(RESULT));
+
+        expect(await screen.findByTestId("results-page")).toBeInTheDocument();
+        expect(screen.getByText(/1m 30s/)).toBeInTheDocument();
+    });
+
     it("keeps the draft on failure and lets the user retry", async () => {
         const user = userEvent.setup({ applyAccept: false });
         jest.mocked(runAnalysis).mockRejectedValueOnce(new Error("Server unreachable."));

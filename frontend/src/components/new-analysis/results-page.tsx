@@ -1,7 +1,9 @@
+import { Download, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { AnalysisCompleteBadge } from "@/components/new-analysis/analysis-complete-badge";
 import { ReferenceNotice } from "@/components/documents/reference-notice";
 import { FixAll } from "@/components/fixes/fix-all";
 import type { FixContext } from "@/components/fixes/fix-action";
@@ -10,8 +12,19 @@ import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-la
 import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
+import { SeveritySummary } from "@/components/new-analysis/severity-summary";
+import { CategoriesPanel } from "@/components/new-analysis/categories-panel";
+import { VerificationStatusPanel } from "@/components/new-analysis/verification-status-panel";
 import { Button } from "@/components/ui/button";
-import { describeDraft, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
+import {
+    analyzedFileCount,
+    describeDraft,
+    formatCompletedAt,
+    formatDuration,
+    totalFindingsCount,
+    type AnalysisDraft,
+    type AnalysisResult,
+} from "@/lib/analysis";
 import { issuesToFix } from "@/lib/fix-issues";
 import { getDefaultFileName } from "@/lib/languages";
 
@@ -22,10 +35,32 @@ export interface ResultsPageProps {
     onEditInput: () => void;
     /** Return to an empty Input stage. */
     onNewAnalysis: () => void;
+    /** Client-recorded time the analysis began, when known (owned by AnalysisFlow). Used for the real duration shown in the header. */
+    startedAt?: Date;
+    /** Client-recorded time the analysis finished, when known (owned by AnalysisFlow). Omitted (not fabricated) until a real result has arrived. */
+    completedAt?: Date;
+    /**
+     * Export report action (FE-05D). Presentation-only in this ticket: it
+     * does not generate or download a real report. Defaults to a no-op so
+     * the button still renders when a caller hasn't wired a real handler.
+     */
+    onExport?: () => void;
+}
+
+function plural(count: number, word: string) {
+    return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 /** Results stage of the Input → Analysis → Results flow. */
-export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: ResultsPageProps) {
+export function ResultsPage({
+    draft,
+    result,
+    onEditInput,
+    onNewAnalysis,
+    startedAt,
+    completedAt,
+    onExport = () => undefined,
+}: ResultsPageProps) {
     const { status, configured } = useAuth();
     const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
 
@@ -37,12 +72,41 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: Resul
         return { projectId: savedProjectId, pathOf };
     }, [savedProjectId, draft]);
 
+    const projectName = draft.context.projectName.trim();
+    const title = projectName || "Analysis Results";
+
+    const metadataParts = [
+        `${plural(totalFindingsCount(result), "finding")} across ${plural(analyzedFileCount(result), "file")}`,
+        describeDraft(draft),
+    ];
+    if (completedAt) {
+        metadataParts.push(`completed ${formatCompletedAt(completedAt)}`);
+        if (startedAt) {
+            metadataParts.push(formatDuration(completedAt.getTime() - startedAt.getTime()));
+        }
+    }
+    const subtitle = `${metadataParts.join(" · ")}.`;
+
     return (
         <AnalysisStageLayout
             currentStep="results"
-            title="Analysis results"
-            subtitle={`Findings for ${describeDraft(draft)}.`}
+            title={title}
+            subtitle={subtitle}
+            badge={<AnalysisCompleteBadge />}
+            actions={
+                <>
+                    <Button variant="outline" onClick={onExport}>
+                        <Download aria-hidden="true" />
+                        Export report
+                    </Button>
+                    <Button onClick={onNewAnalysis}>
+                        <Plus aria-hidden="true" />
+                        New analysis
+                    </Button>
+                </>
+            }
         >
+            <SeveritySummary result={result} />
             {status === "signed-in" ? (
                 <section
                     aria-labelledby="fix-these-heading"
@@ -69,13 +133,20 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: Resul
                     to fix these issues in your code and keep every version.
                 </p>
             ) : null}
-            <ReferenceNotice reference={result.reference} />
-            {fixContext && <FixAll context={fixContext} issues={issuesToFix(result, fixContext.pathOf)} />}
-            <ProjectFindingsPanel project={result.project} />
-            <RelationsPanel graph={result.graph} />
-            <AnalysisResults result={result} fixContext={fixContext} />
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+                <div className="flex flex-col gap-6 lg:col-span-2">
+                    <ReferenceNotice reference={result.reference} />
+                    {fixContext && <FixAll context={fixContext} issues={issuesToFix(result, fixContext.pathOf)} />}
+                    <ProjectFindingsPanel project={result.project} />
+                    <RelationsPanel graph={result.graph} />
+                    <AnalysisResults result={result} fixContext={fixContext} />
+                </div>
+                <div className="flex flex-col gap-6">
+                    <VerificationStatusPanel />
+                    <CategoriesPanel />
+                </div>
+            </div>
             <div className="flex flex-wrap items-end gap-3">
-                <Button onClick={onNewAnalysis}>New analysis</Button>
                 <Button variant="outline" onClick={onEditInput}>
                     Edit input
                 </Button>
