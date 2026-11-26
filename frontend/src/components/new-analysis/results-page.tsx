@@ -1,3 +1,4 @@
+import { Download, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -35,6 +36,12 @@ export interface ResultsPageProps {
     startedAt?: Date;
     /** Client-recorded time the analysis finished, when known (owned by AnalysisFlow). Omitted (not fabricated) until a real result has arrived. */
     completedAt?: Date;
+    /**
+     * Export report action (FE-05D). Presentation-only in this ticket: it
+     * does not generate or download a real report. Defaults to a no-op so
+     * the button still renders when a caller hasn't wired a real handler.
+     */
+    onExport?: () => void;
 }
 
 function plural(count: number, word: string) {
@@ -42,7 +49,15 @@ function plural(count: number, word: string) {
 }
 
 /** Results stage of the Input → Analysis → Results flow. */
-export function ResultsPage({ draft, result, onEditInput, onNewAnalysis, startedAt, completedAt }: ResultsPageProps) {
+export function ResultsPage({
+    draft,
+    result,
+    onEditInput,
+    onNewAnalysis,
+    startedAt,
+    completedAt,
+    onExport = () => undefined,
+}: ResultsPageProps) {
     const { status, configured } = useAuth();
     const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
 
@@ -70,7 +85,24 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis, started
     const subtitle = `${metadataParts.join(" · ")}.`;
 
     return (
-        <AnalysisStageLayout currentStep="results" title={title} subtitle={subtitle} badge={<AnalysisCompleteBadge />}>
+        <AnalysisStageLayout
+            currentStep="results"
+            title={title}
+            subtitle={subtitle}
+            badge={<AnalysisCompleteBadge />}
+            actions={
+                <>
+                    <Button variant="outline" onClick={onExport}>
+                        <Download aria-hidden="true" />
+                        Export report
+                    </Button>
+                    <Button onClick={onNewAnalysis}>
+                        <Plus aria-hidden="true" />
+                        New analysis
+                    </Button>
+                </>
+            }
+        >
             {status === "signed-in" ? (
                 <section
                     aria-labelledby="fix-these-heading"
@@ -103,7 +135,6 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis, started
             <RelationsPanel graph={result.graph} />
             <AnalysisResults result={result} fixContext={fixContext} />
             <div className="flex flex-wrap items-end gap-3">
-                <Button onClick={onNewAnalysis}>New analysis</Button>
                 <Button variant="outline" onClick={onEditInput}>
                     Edit input
                 </Button>
