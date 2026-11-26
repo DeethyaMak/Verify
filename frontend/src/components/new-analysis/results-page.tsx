@@ -13,6 +13,8 @@ import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
 import { SeveritySummary } from "@/components/new-analysis/severity-summary";
+import { CategoriesPanel } from "@/components/new-analysis/categories-panel";
+import { VerificationStatusPanel } from "@/components/new-analysis/verification-status-panel";
 import { Button } from "@/components/ui/button";
 import {
     analyzedFileCount,
@@ -131,11 +133,19 @@ export function ResultsPage({
                     to fix these issues in your code and keep every version.
                 </p>
             ) : null}
-            <ReferenceNotice reference={result.reference} />
-            {fixContext && <FixAll context={fixContext} issues={issuesToFix(result, fixContext.pathOf)} />}
-            <ProjectFindingsPanel project={result.project} />
-            <RelationsPanel graph={result.graph} />
-            <AnalysisResults result={result} fixContext={fixContext} />
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+                <div className="flex flex-col gap-6 lg:col-span-2">
+                    <ReferenceNotice reference={result.reference} />
+                    {fixContext && <FixAll context={fixContext} issues={issuesToFix(result, fixContext.pathOf)} />}
+                    <ProjectFindingsPanel project={result.project} />
+                    <RelationsPanel graph={result.graph} />
+                    <AnalysisResults result={result} fixContext={fixContext} />
+                </div>
+                <div className="flex flex-col gap-6">
+                    <VerificationStatusPanel />
+                    <CategoriesPanel />
+                </div>
+            </div>
             <div className="flex flex-wrap items-end gap-3">
                 <Button variant="outline" onClick={onEditInput}>
                     Edit input
