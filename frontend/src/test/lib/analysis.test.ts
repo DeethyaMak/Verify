@@ -1,4 +1,4 @@
-import { describeDraft, runAnalysis, SNIPPET_LABEL } from "@/lib/analysis";
+import { describeDraft, runAnalysis, severityCounts, SNIPPET_LABEL } from "@/lib/analysis";
 import { reviewProject, reviewSnippet } from "@/lib/api";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
 
@@ -78,6 +78,79 @@ describe("describeDraft", () => {
                 context: EMPTY_PROJECT_CONTEXT,
             })
         ).toBe("2 files");
+    });
+});
+
+/**
+ * FE-05D Subtask 4: severity counts for the Results Severity Summary, from
+ * the real project-wide stats when a project pass ran, otherwise counted
+ * from per-file issues. Never fabricates a severity that isn't present.
+ */
+describe("severityCounts", () => {
+    it("uses the real project-wide breakdown when available", () => {
+        expect(
+            severityCounts({
+                files: [],
+                project: {
+                    summary: null,
+                    stats: {
+                        total_files: 3,
+                        failed_files: 0,
+                        total_issues: 24,
+                        issues_by_severity: { error: 4, warning: 10, info: 10 },
+                        issues_by_category: {},
+                    },
+                    issues: [],
+                },
+            })
+        ).toEqual({ error: 4, warning: 10, info: 10 });
+    });
+
+    it("defaults a missing severity in the project breakdown to 0", () => {
+        expect(
+            severityCounts({
+                files: [],
+                project: {
+                    summary: null,
+                    stats: {
+                        total_files: 1,
+                        failed_files: 0,
+                        total_issues: 2,
+                        issues_by_severity: { error: 2 },
+                        issues_by_category: {},
+                    },
+                    issues: [],
+                },
+            })
+        ).toEqual({ error: 2, warning: 0, info: 0 });
+    });
+
+    it("falls back to counting per-file issues when there is no project-level findings data", () => {
+        expect(
+            severityCounts({
+                files: [
+                    {
+                        path: "a.py",
+                        language: "python",
+                        status: "ok",
+                        error: null,
+                        summary: "",
+                        issues: [
+                            { line: 1, category: "naming", severity: "error", message: "m", suggestion: null },
+                            { line: 2, category: "naming", severity: "warning", message: "m", suggestion: null },
+                        ],
+                    },
+                    {
+                        path: "b.py",
+                        language: "python",
+                        status: "ok",
+                        error: null,
+                        summary: "",
+                        issues: [{ line: 1, category: "naming", severity: "warning", message: "m", suggestion: null }],
+                    },
+                ],
+            })
+        ).toEqual({ error: 1, warning: 2, info: 0 });
     });
 });
 
