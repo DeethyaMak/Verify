@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { AnalysisCompleteBadge } from "@/components/new-analysis/analysis-complete-badge";
 import { ReferenceNotice } from "@/components/documents/reference-notice";
 import { FixAll } from "@/components/fixes/fix-all";
 import type { FixContext } from "@/components/fixes/fix-action";
@@ -11,7 +12,15 @@ import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
 import { Button } from "@/components/ui/button";
-import { describeDraft, type AnalysisDraft, type AnalysisResult } from "@/lib/analysis";
+import {
+    analyzedFileCount,
+    describeDraft,
+    formatCompletedAt,
+    formatDuration,
+    totalFindingsCount,
+    type AnalysisDraft,
+    type AnalysisResult,
+} from "@/lib/analysis";
 import { issuesToFix } from "@/lib/fix-issues";
 import { getDefaultFileName } from "@/lib/languages";
 
@@ -22,10 +31,18 @@ export interface ResultsPageProps {
     onEditInput: () => void;
     /** Return to an empty Input stage. */
     onNewAnalysis: () => void;
+    /** Client-recorded time the analysis began, when known (owned by AnalysisFlow). Used for the real duration shown in the header. */
+    startedAt?: Date;
+    /** Client-recorded time the analysis finished, when known (owned by AnalysisFlow). Omitted (not fabricated) until a real result has arrived. */
+    completedAt?: Date;
+}
+
+function plural(count: number, word: string) {
+    return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 /** Results stage of the Input → Analysis → Results flow. */
-export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: ResultsPageProps) {
+export function ResultsPage({ draft, result, onEditInput, onNewAnalysis, startedAt, completedAt }: ResultsPageProps) {
     const { status, configured } = useAuth();
     const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
 
@@ -37,12 +54,23 @@ export function ResultsPage({ draft, result, onEditInput, onNewAnalysis }: Resul
         return { projectId: savedProjectId, pathOf };
     }, [savedProjectId, draft]);
 
+    const projectName = draft.context.projectName.trim();
+    const title = projectName || "Analysis Results";
+
+    const metadataParts = [
+        `${plural(totalFindingsCount(result), "finding")} across ${plural(analyzedFileCount(result), "file")}`,
+        describeDraft(draft),
+    ];
+    if (completedAt) {
+        metadataParts.push(`completed ${formatCompletedAt(completedAt)}`);
+        if (startedAt) {
+            metadataParts.push(formatDuration(completedAt.getTime() - startedAt.getTime()));
+        }
+    }
+    const subtitle = `${metadataParts.join(" · ")}.`;
+
     return (
-        <AnalysisStageLayout
-            currentStep="results"
-            title="Analysis results"
-            subtitle={`Findings for ${describeDraft(draft)}.`}
-        >
+        <AnalysisStageLayout currentStep="results" title={title} subtitle={subtitle} badge={<AnalysisCompleteBadge />}>
             {status === "signed-in" ? (
                 <section
                     aria-labelledby="fix-these-heading"

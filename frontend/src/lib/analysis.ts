@@ -55,3 +55,42 @@ export function describeDraft(draft: AnalysisDraft): string {
         ? `${first.name} · ${formatFileSize(first.size)}`
         : `${draft.files.length} files`;
 }
+
+/**
+ * Total findings for a result (FE-05D Results header). Uses the real
+ * project-wide total when a project-level pass ran (it already combines
+ * per-file and cross-file issues), otherwise counts per-file issues.
+ */
+export function totalFindingsCount(result: AnalysisResult): number {
+    if (result.project) {
+        return result.project.stats.total_issues;
+    }
+    return result.files.reduce((total, file) => total + file.issues.length, 0);
+}
+
+/** Number of files covered by a result, preferring the real project-wide stat when available. */
+export function analyzedFileCount(result: AnalysisResult): number {
+    return result.project?.stats.total_files ?? result.files.length;
+}
+
+/** "Nov 25 at 10:44 AM" for a real completion timestamp. Deterministic from `date` alone (no reliance on "today"). */
+export function formatCompletedAt(date: Date): string {
+    const day = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return `${day} at ${time}`;
+}
+
+/** "1m 52s", "45s", or "2h 3m" for a real duration in milliseconds. */
+export function formatDuration(durationMs: number): string {
+    const totalSeconds = Math.max(0, Math.round(durationMs / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) {
+        return `${hours}h ${minutes}m`;
+    }
+    if (minutes > 0) {
+        return `${minutes}m ${seconds}s`;
+    }
+    return `${seconds}s`;
+}

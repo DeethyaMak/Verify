@@ -37,7 +37,9 @@ export function AnalysisStageLayout({
                         <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
                             {title}
                         </h1>
-                        <p className="font-sans text-sm font-normal text-subtle">{subtitle}</p>
+                        <p data-testid="stage-subtitle" className="font-sans text-sm font-normal text-subtle">
+                            {subtitle}
+                        </p>
                     </div>
                     {badge}
                 </header>
