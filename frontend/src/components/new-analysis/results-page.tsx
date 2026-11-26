@@ -12,6 +12,7 @@ import { AnalysisStageLayout } from "@/components/new-analysis/analysis-stage-la
 import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
+import { SeveritySummary } from "@/components/new-analysis/severity-summary";
 import { Button } from "@/components/ui/button";
 import {
     analyzedFileCount,
@@ -103,6 +104,7 @@ export function ResultsPage({
                 </>
             }
         >
+            <SeveritySummary result={result} />
             {status === "signed-in" ? (
                 <section
                     aria-labelledby="fix-these-heading"

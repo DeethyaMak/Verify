@@ -1,5 +1,5 @@
 import { formatFileSize } from "@/components/code-file-upload/file-validation";
-import { reviewProject, reviewSnippet, type ProjectReviewResult } from "@/lib/api";
+import { reviewProject, reviewSnippet, type IssueSeverity, type ProjectReviewResult } from "@/lib/api";
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
 import type { ProjectContext } from "@/lib/project-context";
 
@@ -71,6 +71,28 @@ export function totalFindingsCount(result: AnalysisResult): number {
 /** Number of files covered by a result, preferring the real project-wide stat when available. */
 export function analyzedFileCount(result: AnalysisResult): number {
     return result.project?.stats.total_files ?? result.files.length;
+}
+
+/**
+ * Per-severity finding counts for a result (FE-05D Severity Summary). Uses
+ * the real project-wide breakdown when a project-level pass ran, otherwise
+ * counts per-file issues by severity. Always has an entry for all three
+ * real severities, defaulting to 0 rather than omitting one.
+ */
+export function severityCounts(result: AnalysisResult): Record<IssueSeverity, number> {
+    const counts: Record<IssueSeverity, number> = { error: 0, warning: 0, info: 0 };
+    if (result.project) {
+        for (const severity of Object.keys(counts) as IssueSeverity[]) {
+            counts[severity] = result.project.stats.issues_by_severity[severity] ?? 0;
+        }
+        return counts;
+    }
+    for (const file of result.files) {
+        for (const issue of file.issues) {
+            counts[issue.severity] += 1;
+        }
+    }
+    return counts;
 }
 
 /** "Nov 25 at 10:44 AM" for a real completion timestamp. Deterministic from `date` alone (no reliance on "today"). */
