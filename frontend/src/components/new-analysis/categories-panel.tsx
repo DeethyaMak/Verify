@@ -48,7 +48,7 @@ export function CategoriesPanel() {
                             </span>
                             <span>{category.count}</span>
                         </div>
-                        <div className="h-1 rounded-full bg-line">
+                        <div className="h-1 rounded-full bg-line" aria-hidden="true">
                             <div
                                 className={cn("h-1 rounded-full", category.barClassName)}
                                 style={{ width: `${category.share}%` }}

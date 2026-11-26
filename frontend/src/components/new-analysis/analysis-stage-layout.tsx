@@ -37,17 +37,17 @@ export function AnalysisStageLayout({
                 <FlowContext currentStep={currentStep} />
                 <header className="flex flex-wrap items-start justify-between gap-6">
                     <div className="flex flex-col gap-2">
-                        <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
-                            {title}
-                        </h1>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h1 className="font-sans text-[30px] font-normal leading-tight text-foreground">
+                                {title}
+                            </h1>
+                            {badge}
+                        </div>
                         <p data-testid="stage-subtitle" className="font-sans text-sm font-normal text-subtle">
                             {subtitle}
                         </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-3">
-                        {badge}
-                        {actions}
-                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>
                 </header>
                 {children}
             </div>
