@@ -23,6 +23,8 @@ export function AnalysisFlow() {
     const [error, setError] = useState<string | null>(null);
     /** When the current analysis attempt began; reset on every `start()` call (including retries), since AnalysisPage stays mounted across a retry. */
     const [startedAt, setStartedAt] = useState<Date | null>(null);
+    /** When the current analysis attempt actually finished (FE-05D Results header); null while none has finished yet. */
+    const [completedAt, setCompletedAt] = useState<Date | null>(null);
     /** Set when `error` is the guest analysis cap (a 403 from the backend, FE-NAV-03). */
     const [capReached, setCapReached] = useState(false);
     const controllerRef = useRef<AbortController | null>(null);
@@ -51,6 +53,7 @@ export function AnalysisFlow() {
         setError(null);
         setCapReached(false);
         setStartedAt(new Date());
+        setCompletedAt(null);
         setStage("analysis");
 
         try {
@@ -59,6 +62,7 @@ export function AnalysisFlow() {
                 return;
             }
             setResult(nextResult);
+            setCompletedAt(new Date());
             setStage("results");
         } catch (caught) {
             if (controller.signal.aborted) {
@@ -101,7 +105,16 @@ export function AnalysisFlow() {
     }
 
     if (stage === "results" && draft && result) {
-        return <ResultsPage draft={draft} result={result} onEditInput={backToInput} onNewAnalysis={newAnalysis} />;
+        return (
+            <ResultsPage
+                draft={draft}
+                result={result}
+                onEditInput={backToInput}
+                onNewAnalysis={newAnalysis}
+                startedAt={startedAt ?? undefined}
+                completedAt={completedAt ?? undefined}
+            />
+        );
     }
 
     return <NewAnalysisPage onSubmit={start} initialDraft={draft} />;
