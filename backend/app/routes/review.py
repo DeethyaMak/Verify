@@ -49,6 +49,7 @@ class ReviewResponse(ReviewResult):
     the shape the model is asked to fill in."""
 
     reference: ReferenceUsed | None = None
+    analysis_id: str | None = None  # set when the review was saved to the caller's history
 
 
 def with_documents(user_id: str | None, document_ids: list[str], context: ProjectContext | None) -> ProjectContext | None:
@@ -110,7 +111,7 @@ def review(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    save_single_review(
+    analysis_id = save_single_review(
         path=SNIPPET_PATH,
         language=request.language,
         source=request.source,
@@ -121,7 +122,7 @@ def review(
     )
     if device_id:
         usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
-    return ReviewResponse(**result.model_dump(), reference=_used(context))
+    return ReviewResponse(**result.model_dump(), reference=_used(context), analysis_id=analysis_id)
 
 
 @router.post("/review/file", response_model=ReviewResponse)
@@ -153,7 +154,7 @@ def review_file(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    save_single_review(
+    analysis_id = save_single_review(
         path=file.filename or "file",
         language=resolved_language,
         source=source,
@@ -164,7 +165,7 @@ def review_file(
     )
     if device_id:
         usage_db.record_usage(device_id, count=getattr(http_request.state, "guest_usage_count", None))
-    return ReviewResponse(**result.model_dump(), reference=_used(project_context))
+    return ReviewResponse(**result.model_dump(), reference=_used(project_context), analysis_id=analysis_id)
 
 
 @router.post("/review/project", response_model=ProjectReviewResult)

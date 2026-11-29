@@ -39,6 +39,16 @@ describe("runAnalysis", () => {
     });
 });
 
+describe("runAnalysis analysis id", () => {
+    it("keeps the id a pasted snippet was saved under, so its report can be exported", async () => {
+        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok", analysis_id: "an-7" });
+
+        const result = await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context: EMPTY_PROJECT_CONTEXT });
+
+        expect(result.analysis_id).toBe("an-7");
+    });
+});
+
 describe("runAnalysis project context", () => {
     const context = { projectName: "Auth Service", primaryGoal: "Security", framework: "FastAPI" };
 

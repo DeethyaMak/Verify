@@ -33,6 +33,8 @@ export interface ReviewResult {
     summary: string;
     /** Set when the review was judged against the user's own documents. */
     reference?: ReferenceUsed | null;
+    /** Set when the backend saved the review to the signed-in user's history. */
+    analysis_id?: string | null;
 }
 
 /** Which of the user's documents a review was judged against (names and sizes, never their text). */
@@ -198,13 +200,13 @@ export class ApiError extends Error {
     }
 }
 
-async function parseResponse<T>(response: Response): Promise<T> {
+async function parseResponse<T>(response: Response, failure = "Analysis failed"): Promise<T> {
     if (response.ok) {
         // 204 No Content (deletes) has no body.
         return (response.status === 204 ? undefined : await response.json()) as T;
     }
 
-    let detail = `Analysis failed (HTTP ${response.status}).`;
+    let detail = `${failure} (HTTP ${response.status}).`;
     const raw = await response.text().catch(() => "");
     if (!raw && response.status >= 500) {
         // The dev proxy answers with an empty 5xx when the backend isn't running.
@@ -222,7 +224,8 @@ async function parseResponse<T>(response: Response): Promise<T> {
     throw new ApiError(detail, response.status);
 }
 
-async function request<T>(method: string, path: string, init: RequestInit = {}): Promise<T> {
+/** A request carrying the caller's identity. Resolves with any response; rejects only when none arrived. */
+async function send(method: string, path: string, init: RequestInit = {}): Promise<Response> {
     // A signed-in user's token lets the backend save the analysis to their history.
     const token = await getAccessToken();
     const headers = new Headers(init.headers);
@@ -232,16 +235,18 @@ async function request<T>(method: string, path: string, init: RequestInit = {}):
     // Lets the backend cap free analyses per anonymous device; ignored once signed in.
     headers.set("X-Device-Id", getDeviceId());
 
-    let response: Response;
     try {
-        response = await fetch(`${API_BASE}${path}`, { ...init, method, headers });
+        return await fetch(`${API_BASE}${path}`, { ...init, method, headers });
     } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") {
             throw caught;
         }
         throw new Error(UNREACHABLE_MESSAGE);
     }
-    return parseResponse<T>(response);
+}
+
+async function request<T>(method: string, path: string, init: RequestInit = {}): Promise<T> {
+    return parseResponse<T>(await send(method, path, init));
 }
 
 function post<T>(path: string, init: RequestInit): Promise<T> {
@@ -640,4 +645,40 @@ export interface ApplyFixInput {
 /** Applies the edits together and saves the result as one new "fix" version of the project. */
 export function applyFix(projectId: string, input: ApplyFixInput): Promise<VersionNode> {
     return request<VersionNode>("POST", `/projects/${encodeURIComponent(projectId)}/fixes/apply`, jsonBody(input));
+}
+
+// ---------------------------------------------------------------- report export
+
+export interface ReportFile {
+    blob: Blob;
+    filename: string;
+}
+
+/**
+ * A saved analysis as a Markdown report. Fetched here rather than through a plain link so the sign-in token
+ * goes with it, and so an error response is reported instead of being downloaded as if it were the report.
+ */
+export async function fetchAnalysisReport(analysisId: string, signal?: AbortSignal): Promise<ReportFile> {
+    const path = `/analyses/${encodeURIComponent(analysisId)}/export?format=md`;
+    const response = await send("GET", path, { signal });
+    if (!response.ok) {
+        return parseResponse<never>(response, "The export failed");
+    }
+    // A success that isn't the report (a misconfigured host answering with a web page) must not be saved as one.
+    if (!response.headers.get("Content-Type")?.startsWith("text/markdown")) {
+        throw new Error("The server didn't return a report. Please try again.");
+    }
+
+    let blob: Blob;
+    try {
+        blob = await response.blob();
+    } catch (caught) {
+        if (caught instanceof DOMException && caught.name === "AbortError") {
+            throw caught;
+        }
+        throw new Error("The download was interrupted. Please try again.");
+    }
+
+    const named = /filename="(verify-report-[0-9a-f-]+\.md)"/.exec(response.headers.get("Content-Disposition") ?? "");
+    return { blob, filename: named?.[1] ?? `verify-report-${analysisId.replace(/[^0-9a-f-]/gi, "")}.md` };
 }

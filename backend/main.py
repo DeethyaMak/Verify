@@ -18,6 +18,7 @@ app.add_middleware(
     allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],  # the name of an exported report
 )
 app.include_router(review_router)
 app.include_router(history_router)
@@ -30,7 +31,8 @@ app.include_router(documents_router)
 
 @app.exception_handler(StoreError)
 def store_error(_: Request, exc: StoreError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    content = {"detail": exc.detail, **({"code": exc.code} if exc.code else {})}
+    return JSONResponse(status_code=exc.status_code, content=content)
 
 
 @app.get("/health")

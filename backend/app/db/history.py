@@ -8,7 +8,7 @@ from typing import Any
 
 from app.analysis.relations import ProjectGraph, RelatedRef
 from app.db import store
-from app.db.errors import NotFound
+from app.db.errors import NotFound, NotReady, ReportIncomplete
 from app.db.models import AnalysisSummary, SavedAnalysis
 from app.llm.schemas import (
     FileReview,
@@ -63,6 +63,40 @@ def list_analyses(
 
 
 def get_analysis(user_id: str, analysis_id: str) -> SavedAnalysis:
+    return _assemble(*_stored_rows(user_id, analysis_id))
+
+
+def load_complete_analysis(user_id: str, analysis_id: str) -> tuple[SavedAnalysis, str | None]:
+    """The analysis and the model that produced it, only when every stored part of it is there and readable.
+    Opening an analysis tolerates a missing or unreadable row; a report must not leave one out unnoticed."""
+    analysis, file_rows, issue_rows, project_issue_rows = _stored_rows(user_id, analysis_id)
+
+    stored = len(issue_rows) + len(project_issue_rows)
+    expected = (analysis.get("stats") or {}).get("total_issues")
+    # The analysis row is written before its files and findings, so too few of either means it is not all saved.
+    if len(file_rows) < analysis["file_count"] or (expected is not None and stored < expected):
+        raise NotReady("This analysis isn't fully saved yet. Try again in a moment.")
+
+    saved = _assemble(analysis, file_rows, issue_rows, project_issue_rows)
+    result = saved.result
+    readable = sum(len(file.issues) for file in result.files) + len(result.project.issues if result.project else [])
+    if readable < stored or (analysis.get("reference_docs") and result.reference is None):
+        raise ReportIncomplete("Some of this analysis couldn't be read, so no report was made.")
+    return saved, analysis.get("model")
+
+
+def _assemble(
+    analysis: dict[str, Any],
+    file_rows: list[dict[str, Any]],
+    issue_rows: list[dict[str, Any]],
+    project_issue_rows: list[dict[str, Any]],
+) -> SavedAnalysis:
+    result = build_result(analysis, file_rows, issue_rows, project_issue_rows)
+    return SavedAnalysis(**summary_from_row(analysis).model_dump(), result=result)
+
+
+def _stored_rows(user_id: str, analysis_id: str) -> tuple[dict, list[dict], list[dict], list[dict]]:
+    """The caller's analysis row with its file, finding and project-finding rows."""
     db = store.client()
     analysis_id = store.valid_id(analysis_id)
     found = (
@@ -90,9 +124,7 @@ def get_analysis(user_id: str, analysis_id: str) -> SavedAnalysis:
             .data
         )
     project_issue_rows = db.table("project_issues").select("*").eq("analysis_id", analysis_id).execute().data
-
-    result = build_result(analysis, file_rows, issue_rows, project_issue_rows)
-    return SavedAnalysis(**summary_from_row(analysis).model_dump(), result=result)
+    return analysis, file_rows, issue_rows, project_issue_rows
 
 
 def delete_analysis(user_id: str, analysis_id: str) -> None:

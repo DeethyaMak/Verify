@@ -298,7 +298,8 @@ def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
     single = client.post("/review/file", files={"file": ("calc.py", b"y = 2\n", "text/plain")})
 
     assert snippet.status_code == single.status_code == 200
-    assert snippet.json() == {"issues": [], "summary": "ok", "reference": None}  # no documents were used
+    # no documents were used, and the stubbed save returned no id
+    assert snippet.json() == {"issues": [], "summary": "ok", "reference": None, "analysis_id": None}
     assert [(s["path"], s["source_kind"], s["language"], s["source"]) for s in saved] == [
         ("Pasted snippet", "snippet", "python", "x = 1\n"),
         ("calc.py", "files", "python", "y = 2\n"),

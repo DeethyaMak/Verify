@@ -13,6 +13,7 @@ import { SaveToProject } from "@/components/new-analysis/save-to-project";
 import { ProjectFindingsPanel } from "@/components/new-analysis/project-findings";
 import { RelationsPanel } from "@/components/new-analysis/relations-panel";
 import { SeveritySummary } from "@/components/new-analysis/severity-summary";
+import { ExportReportStatus } from "@/components/reports/export-report-status";
 import { CategoriesPanel } from "@/components/new-analysis/categories-panel";
 import { VerificationStatusPanel } from "@/components/new-analysis/verification-status-panel";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/analysis";
 import { issuesToFix } from "@/lib/fix-issues";
 import { getDefaultFileName } from "@/lib/languages";
+import { useReportExport } from "@/lib/use-report-export";
 
 export interface ResultsPageProps {
     draft: AnalysisDraft;
@@ -40,9 +42,9 @@ export interface ResultsPageProps {
     /** Client-recorded time the analysis finished, when known (owned by AnalysisFlow). Omitted (not fabricated) until a real result has arrived. */
     completedAt?: Date;
     /**
-     * Export report action (FE-05D). Presentation-only in this ticket: it
-     * does not generate or download a real report. Defaults to a no-op so
-     * the button still renders when a caller hasn't wired a real handler.
+     * Replaces the Export report action. Without it, the button downloads the
+     * saved analysis (`result.analysis_id`) as a Markdown report, and is
+     * disabled when the analysis wasn't saved.
      */
     onExport?: () => void;
 }
@@ -59,9 +61,17 @@ export function ResultsPage({
     onNewAnalysis,
     startedAt,
     completedAt,
-    onExport = () => undefined,
+    onExport,
 }: ResultsPageProps) {
     const { status, configured } = useAuth();
+    const reportExport = useReportExport(result.analysis_id);
+    const exporting = reportExport.state.status === "exporting";
+    const exportUnavailable =
+        onExport || result.analysis_id
+            ? null
+            : configured && status === "signed-out"
+              ? "To export a report, sign in before you run an analysis."
+              : "This analysis wasn't saved to your history, so it can't be exported.";
     const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
 
     // Fixes edit a project's saved files, so they become available once these files are saved to a project.
@@ -95,9 +105,14 @@ export function ResultsPage({
             badge={<AnalysisCompleteBadge />}
             actions={
                 <>
-                    <Button variant="outline" onClick={onExport}>
+                    <Button
+                        variant="outline"
+                        onClick={onExport ?? (() => void reportExport.run())}
+                        disabled={exporting || exportUnavailable !== null}
+                        aria-describedby={exportUnavailable ? "export-unavailable" : undefined}
+                    >
                         <Download aria-hidden="true" />
-                        Export report
+                        {exporting ? "Exporting…" : "Export report"}
                     </Button>
                     <Button onClick={onNewAnalysis}>
                         <Plus aria-hidden="true" />
@@ -106,6 +121,12 @@ export function ResultsPage({
                 </>
             }
         >
+            {exportUnavailable && (
+                <p id="export-unavailable" className="text-sm text-subtle">
+                    {exportUnavailable}
+                </p>
+            )}
+            <ExportReportStatus state={reportExport.state} onRetry={() => void reportExport.run()} />
             <SeveritySummary result={result} />
             {status === "signed-in" ? (
                 <section

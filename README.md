@@ -59,6 +59,9 @@ start the backend first. Run tests with `npm test`.
 
 ## Notes
 
+- **Export report:** the first supported format is **Markdown** (`GET /analyses/{id}/export?format=md`). Only the signed-in
+  owner of a saved analysis can export it, so sign in before running one. An analysis that isn't fully saved returns 409
+  (`analysis_not_ready`). One with unreadable stored data returns 500 (`report_incomplete`) rather than a partial report.
 - The model in `.env` is a free OpenRouter model. It "thinks" for thousands of tokens before answering, which made a
   review take about a minute. Set `LLM_REASONING_EFFORT=none` in `.env` to turn that off (about 7x faster in our benchmark,
   with the same bugs found). A model answer that isn't valid JSON is retried once (`LLM_MAX_ATTEMPTS`, default 2).

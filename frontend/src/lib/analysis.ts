@@ -29,6 +29,7 @@ export async function runAnalysis(draft: AnalysisDraft, signal?: AbortSignal): P
     const result = await reviewSnippet(draft.code, draft.language, signal, draft.context, draft.documentIds);
     return {
         ...(result.reference ? { reference: result.reference } : {}),
+        ...(result.analysis_id ? { analysis_id: result.analysis_id } : {}),
         files: [
             {
                 path: SNIPPET_LABEL,

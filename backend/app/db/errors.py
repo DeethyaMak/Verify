@@ -3,6 +3,7 @@
 
 class StoreError(Exception):
     status_code = 500
+    code: str | None = None  # a stable identifier a client can act on without reading the message
 
     def __init__(self, detail: str):
         super().__init__(detail)
@@ -35,3 +36,22 @@ class TooLarge(StoreError):
 
 class Unavailable(StoreError):
     status_code = 503
+
+
+class NotReady(StoreError):
+    """The analysis exists but not all of it is stored: it is still being saved, or saving was cut short."""
+
+    status_code = 409
+    code = "analysis_not_ready"
+
+
+class ReportIncomplete(StoreError):
+    """Everything is stored but some of it cannot be read, so a report would silently leave things out."""
+
+    status_code = 500
+    code = "report_incomplete"
+
+
+class ExportFailed(StoreError):
+    status_code = 500
+    code = "export_failed"
