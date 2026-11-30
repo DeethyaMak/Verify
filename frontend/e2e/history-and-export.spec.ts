@@ -58,13 +58,13 @@ test.describe("history and report export", () => {
         await analyze(page);
         await expect(page.getByTestId("analysis-results")).toBeVisible();
 
-        await page.route("**/api/analyses/*/export*", (route) =>
+        await page.route("**/analyses/*/export*", (route) =>
             route.fulfill({ status: 500, json: { detail: "Could not export the report.", code: "export_failed" } }),
         );
         await page.getByRole("button", { name: "Export report" }).click();
         await expect(page.getByRole("alert")).toContainText("Could not export the report.");
 
-        await page.unroute("**/api/analyses/*/export*");
+        await page.unroute("**/analyses/*/export*");
         const [download] = await Promise.all([
             page.waitForEvent("download"),
             page.getByRole("button", { name: "Try again" }).click(),

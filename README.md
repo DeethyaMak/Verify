@@ -25,9 +25,11 @@ independently for now; cross-file (project-wide) analysis is planned, along with
 
 Requires Python 3.10+ and Node 20+.
 
-### 1. Environment file (shared)
+### 1. Environment file
 
-The team shares one `backend/.env` (it holds the OpenRouter API key). Do not copy the api key in plain text and share it anywhere public  **never paste the key anywhere public such as in AI.** If you are using AI and need help with the .env make sure the api key is edited as sk-*************** when you paste the file, such that the key is not visible.
+Copy `backend/.env.example` to `backend/.env` and fill it in. Git ignores `backend/.env`, so ask a teammate for the
+values through a private channel. **Never commit it or paste the key anywhere public, such as into AI tools.** If you
+need AI help with the file, mask the key first (`sk-***************`).
 
 ### 2. Backend (port 8123) Always start the backend first before running the frontend 
 #### you need to run the backend and frontend in separate terminals 
@@ -56,6 +58,23 @@ initialize as client = get_supabase()
 
 Open http://localhost:5173. The dev server proxies `/api` to the backend, so
 start the backend first. Run tests with `npm test`.
+
+## Deployment settings
+
+These are the settings a hosted copy needs. Before sharing one publicly, check that every Supabase table has row-level
+security, and limit guest reviews on the server (the current guest limit can be bypassed).
+
+| Where | Setting | Value |
+| --- | --- | --- |
+| Backend | start command | `uvicorn main:app --host 0.0.0.0 --port $PORT` (from `backend/`; health check `/health`) |
+| Backend | `OPENROUTER_API_KEY`, `MODEL_NAME` | see `backend/.env.example` |
+| Backend | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the service role key stays on the server |
+| Backend | `CORS_ORIGINS` | the frontend's exact address, no trailing slash |
+| Frontend (set before building) | `VITE_API_BASE` | the backend's address |
+| Frontend (set before building) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | the public key only |
+
+Build the frontend with `npm ci && npm run build` (from `frontend/`), publish `dist/`, and serve `index.html` for
+unknown paths so that refreshing a page works.
 
 ## Testing
 

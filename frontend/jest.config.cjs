@@ -5,6 +5,7 @@ module.exports = {
     rootDir: ".",
     setupFilesAfterEnv: ["<rootDir>/src/test/setupTests.ts"],
     moduleNameMapper: {
+        "^@/lib/api-base-env$": "<rootDir>/src/test/mocks/api-base-env.ts",
         "^@/(.*)$": "<rootDir>/src/$1",
         "\\.(css|less|scss)$": "identity-obj-proxy",
         "^@monaco-editor/react$": "<rootDir>/src/test/mocks/monaco-editor-react.tsx",
