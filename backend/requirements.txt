@@ -16,3 +16,4 @@ httpx
 supabase>=2.32,<3
 pypdf
 python-docx
+pytest-cov

@@ -57,6 +57,28 @@ initialize as client = get_supabase()
 Open http://localhost:5173. The dev server proxies `/api` to the backend, so
 start the backend first. Run tests with `npm test`.
 
+## Testing
+
+| What | Command |
+| --- | --- |
+| Backend tests (pytest) | `cd backend && ./venv/bin/python -m pytest` |
+| Backend coverage | `cd backend && ./venv/bin/python -m pytest --cov --cov-report=term-missing --cov-report=html` |
+| Frontend tests (Jest) | `cd frontend && npm test` |
+| Frontend coverage | `cd frontend && npm run test:coverage` |
+| Browser tests (Playwright) | `cd frontend && npm run test:e2e` |
+
+HTML coverage reports are written to `backend/htmlcov/` and `frontend/coverage/`.
+
+**Browser tests** start the real frontend and backend on their own ports (5273, 8223, 8224), so they can run while the
+app is running. Supabase and OpenRouter are replaced by local stand-ins (`backend/e2e/server.py`), so they need no keys,
+use no model quota and touch no real data. Any request to another host fails the test, except to the CDN that serves the
+code editor, so they need an internet connection. They run in an installed copy of Google Chrome, and expect the backend
+virtual environment at `backend/venv` with `requirements.txt` installed. After a failure, `npx playwright show-report`
+shows screenshots and a trace.
+
+They do **not** test the real Supabase database, its row-level security or SQL functions, or the quality of a real
+model's findings.
+
 ## Notes
 
 - **Export report:** the first supported format is **Markdown** (`GET /analyses/{id}/export?format=md`). Only the signed-in

@@ -18,4 +18,7 @@ module.exports = {
         ],
     },
     testMatch: ["<rootDir>/src/test/**/*.test.{ts,tsx}"],
+    // Every source file counts, including ones no test imports.
+    collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/test/**", "!src/**/*.d.ts"],
+    coverageReporters: ["text", "html", "json-summary"],
 };
