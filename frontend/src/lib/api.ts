@@ -1,11 +1,12 @@
 import { getFilePath } from "@/components/code-file-upload/file-validation";
+import { resolveApiBase } from "@/lib/api-base";
+import { configuredApiBase } from "@/lib/api-base-env";
 import { getAccessToken } from "@/lib/auth-token";
 import { getDeviceId } from "@/lib/device-id";
 import type { SupportedLanguage } from "@/lib/languages";
 import { contextForRequest, type ProjectContext } from "@/lib/project-context";
 
-/** Proxied to the FastAPI backend by the Vite dev server (see vite.config.ts). */
-const API_BASE = "/api";
+const API_BASE = resolveApiBase(configuredApiBase);
 const UNREACHABLE_MESSAGE = "Could not reach the analysis server. Is the backend running?";
 
 export type IssueSeverity = "info" | "warning" | "error";

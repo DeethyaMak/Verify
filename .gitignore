@@ -33,3 +33,4 @@ htmlcov/
 coverage/
 playwright-report/
 test-results/
+backend/.env
