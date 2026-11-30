@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="11in" height="11in" viewBox="0 0 1100 1100" font-family="'Liberation Sans', Arial, Helvetica, sans-serif" role="img">
+<title>Verify system architecture</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#a8a7a0"/></marker></defs>
+<rect width="1100" height="1100" fill="#ffffff"/>
+<rect x="50" y="44" width="1000" height="176" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="550" y="90" font-size="32" fill="#1b1b1b" font-weight="700" text-anchor="middle">React frontend</text>
+<text x="550" y="126" font-size="22" fill="#5f5f5f" font-weight="400" text-anchor="middle">React 18, TypeScript, Vite, Tailwind</text>
+<text x="550" y="166" font-size="23" fill="#1b1b1b" font-weight="400" text-anchor="middle">Sends code, project context and chosen documents.</text>
+<text x="550" y="197" font-size="23" fill="#1b1b1b" font-weight="400" text-anchor="middle">Shows findings and the dependency graph; downloads reports.</text>
+<line x1="375" y1="223" x2="375" y2="277" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)" marker-start="url(#head)"/>
+<text x="392" y="257" font-size="20" fill="#5f5f5f" font-weight="400" text-anchor="start">REST API</text>
+<line x1="910" y1="222" x2="910" y2="337" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)"/>
+<text x="895" y="257" font-size="20" fill="#5f5f5f" font-weight="400" text-anchor="end">sign in (Supabase Auth)</text>
+<rect x="50" y="280" width="650" height="776" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="86" y="326" font-size="30" fill="#1b1b1b" font-weight="700" text-anchor="start">FastAPI backend (Python)</text>
+<rect x="80" y="348" width="590" height="100" rx="20" fill="#e3eefa" stroke="#1f6fd1" stroke-width="5"/>
+<text x="375" y="391" font-size="25" fill="#1b1b1b" font-weight="700" text-anchor="middle">1. Parse each file into an AST</text>
+<text x="375" y="423" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">tree-sitter (sqlglot for SQL), 6 languages</text>
+<line x1="375" y1="449" x2="375" y2="467" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)"/>
+<rect x="80" y="470" width="590" height="100" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="375" y="513" font-size="25" fill="#1b1b1b" font-weight="700" text-anchor="middle">2. Build the import graph</text>
+<text x="375" y="545" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Related files become review context</text>
+<line x1="375" y1="571" x2="375" y2="589" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)"/>
+<rect x="80" y="592" width="590" height="100" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="375" y="622" font-size="25" fill="#1b1b1b" font-weight="700" text-anchor="middle">3. Review files, up to 3 at a time</text>
+<text x="375" y="651" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">One model call per file, plus SQL rule checks</text>
+<text x="375" y="678" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Filter, de-duplicate, tag OWASP, CWE, CERT</text>
+<line x1="375" y1="693" x2="375" y2="711" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)"/>
+<rect x="80" y="714" width="590" height="100" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="375" y="757" font-size="25" fill="#1b1b1b" font-weight="700" text-anchor="middle">4. Check across files</text>
+<text x="375" y="789" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Rule checks, plus one model call (2+ files)</text>
+<line x1="375" y1="815" x2="375" y2="833" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)"/>
+<rect x="80" y="836" width="590" height="100" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="375" y="879" font-size="25" fill="#1b1b1b" font-weight="700" text-anchor="middle">5. Return the results</text>
+<text x="375" y="911" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Saved to history only when signed in</text>
+<rect x="80" y="966" width="590" height="70" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="375" y="995" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Also: projects and versions, suggested fixes,</text>
+<text x="375" y="1022" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">your documents (PDF, Word), Markdown export</text>
+<rect x="770" y="340" width="280" height="318" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="910" y="388" font-size="30" fill="#1b1b1b" font-weight="700" text-anchor="middle">Supabase</text>
+<text x="910" y="434" font-size="23" fill="#1b1b1b" font-weight="700" text-anchor="middle">Auth</text>
+<text x="910" y="463" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Sign-in and token checks</text>
+<text x="910" y="512" font-size="23" fill="#1b1b1b" font-weight="700" text-anchor="middle">Postgres</text>
+<text x="910" y="542" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Analyses and findings</text>
+<text x="910" y="571" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Projects and versions</text>
+<text x="910" y="600" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Your documents</text>
+<text x="910" y="629" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Guest usage</text>
+<line x1="703" y1="499" x2="767" y2="499" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)" marker-start="url(#head)"/>
+<rect x="770" y="714" width="280" height="250" rx="20" fill="#ffffff" stroke="#a8a7a0" stroke-width="3"/>
+<text x="910" y="762" font-size="29" fill="#1b1b1b" font-weight="700" text-anchor="middle">OpenRouter LLM</text>
+<text x="910" y="808" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Free model, chosen</text>
+<text x="910" y="837" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">in backend settings</text>
+<text x="910" y="886" font-size="23" fill="#1b1b1b" font-weight="700" text-anchor="middle">Returns JSON findings</text>
+<text x="910" y="918" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">Backend repairs and</text>
+<text x="910" y="946" font-size="21" fill="#5f5f5f" font-weight="400" text-anchor="middle">validates the replies</text>
+<line x1="703" y1="839" x2="767" y2="839" stroke="#a8a7a0" stroke-width="3" marker-end="url(#head)" marker-start="url(#head)"/>
+</svg>

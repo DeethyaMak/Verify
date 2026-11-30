@@ -1,11 +1,12 @@
 # Python
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
-env/
-.env
+
+
 
 # Node
 node_modules/
@@ -14,6 +15,9 @@ yarn-debug.log*
 yarn-error.log*
 build/
 dist/
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Editors
 .vscode/
@@ -23,6 +27,9 @@ dist/
 # OS
 .DS_Store
 
-# Env files
-.env.local
-.env.*.local
+# Test reports
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
