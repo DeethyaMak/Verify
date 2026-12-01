@@ -38,10 +38,39 @@ from app.llm.schemas import (
     ProjectPassResult,
     ProjectReviewResult,
     ProjectStats,
+    ReferenceUsed,
     ReviewResult,
 )
 
 logger = logging.getLogger(__name__)
+
+# The steps of a review, in order. A tracked analysis reports each one; "saving" is done by its caller.
+PARSING = "parsing"
+RELATIONSHIPS = "relationships"
+FILE_REVIEW = "file_review"
+PROJECT_REVIEW = "project_review"
+SAVING = "saving"
+
+
+class ReviewCancelled(Exception):
+    """Raised by a progress tracker to stop a review between steps."""
+
+
+class ReviewProgress:
+    """Told how a review is going. `start_stage` and `before_model_call` may raise ReviewCancelled to stop it.
+    This default tracks nothing and never stops a review."""
+
+    def start_stage(self, stage: str) -> None:
+        """A step is starting; the one before it has finished."""
+
+    def files_parsed(self, count: int) -> None:
+        """How many files could be read and parsed."""
+
+    def before_model_call(self) -> None:
+        """A file is about to be sent to the model."""
+
+    def file_finished(self, review: FileReview, lines: int, *, rate_limited: bool = False) -> None:
+        """One file is done, successfully or not. Called from several threads at once."""
 
 
 @dataclass(frozen=True)
@@ -67,7 +96,9 @@ def review_code(source: str, language: str, context: ProjectContext | None = Non
     return _review_one(source, language, context=context)
 
 
-def review_project(files: list[ProjectFile], context: ProjectContext | None = None) -> ProjectReviewResult:
+def review_project(
+    files: list[ProjectFile], context: ProjectContext | None = None, progress: ReviewProgress | None = None
+) -> ProjectReviewResult:
     """Review a set of files, relating them through their imports.
 
     Every file is parsed once up front. The files that parse form the import graph, and each review
@@ -76,29 +107,62 @@ def review_project(files: list[ProjectFile], context: ProjectContext | None = No
     checked. One failing file never fails the project, and the graph and project-level checks
     never fail the per-file reviews.
     """
+    progress = progress or ReviewProgress()
+
+    progress.start_stage(PARSING)
     prepared = [_prepare(file) for file in files]
     parsed_files = [item.parsed for item in prepared if item.parsed is not None]
+    progress.files_parsed(len(parsed_files))
+
+    progress.start_stage(RELATIONSHIPS)
     graph = _safe_build_graph(parsed_files)
     prepared = _with_related_context(prepared, graph)
 
+    progress.start_stage(FILE_REVIEW)
     with ThreadPoolExecutor(max_workers=REVIEW_WORKERS) as pool:
-        reviews = list(pool.map(lambda item: _review_prepared(item, context), prepared))
+        reviews = list(pool.map(lambda item: _review_prepared(item, context, progress), prepared))
 
+    progress.start_stage(PROJECT_REVIEW)
+    graph = _with_issue_counts(graph, reviews)
     return ProjectReviewResult(
         files=reviews,
-        graph=_with_issue_counts(graph, reviews),
+        graph=graph,
         project=_project_findings(graph, parsed_files, reviews, context),
-        reference=context.reference.used() if context is not None and context.reference else None,
+        reference=_reference_used(context),
     )
 
 
-def _prepare(file: ProjectFile) -> _Prepared:
+def review_snippet(
+    source: str,
+    language: str,
+    *,
+    path: str,
+    context: ProjectContext | None = None,
+    progress: ReviewProgress | None = None,
+) -> ProjectReviewResult:
+    """Review one piece of pasted code as a tracked analysis. It has no file name, so the language is given,
+    and there are no other files to relate it to."""
+    progress = progress or ReviewProgress()
+
+    progress.start_stage(PARSING)
+    prepared = _prepare(ProjectFile(path, source), language)
+    progress.files_parsed(1 if prepared.parsed is not None else 0)
+
+    progress.start_stage(FILE_REVIEW)
+    review = _review_prepared(prepared, context, progress)
+    return ProjectReviewResult(files=[review], reference=_reference_used(context))
+
+
+def _reference_used(context: ProjectContext | None) -> ReferenceUsed | None:
+    return context.reference.used() if context is not None and context.reference else None
+
+
+def _prepare(file: ProjectFile, language: str | None = None) -> _Prepared:
     if file.error:
         return _Prepared(file, failure=FileReview(path=file.path, status="error", error=file.error))
 
-    language = None
     try:
-        language = detect_language(file.path)
+        language = language or detect_language(file.path)
         return _Prepared(file, parsed=ParsedFile(file.path, language, parse(file.source, language)))
     except ValueError as exc:
         return _Prepared(
@@ -140,10 +204,22 @@ def _with_related_context(prepared: list[_Prepared], graph: ProjectGraph | None)
     return result
 
 
-def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> FileReview:
+def _review_prepared(
+    item: _Prepared, context: ProjectContext | None = None, progress: ReviewProgress | None = None
+) -> FileReview:
+    progress = progress or ReviewProgress()
     if item.failure is not None:
+        progress.file_finished(item.failure, 0)
         return item.failure
 
+    progress.before_model_call()  # outside the `try` below, so a cancellation is not mistaken for a failed review
+    review, rate_limited = _review_parsed(item, context)
+    progress.file_finished(review, item.parsed.summary.total_lines, rate_limited=rate_limited)
+    return review
+
+
+def _review_parsed(item: _Prepared, context: ProjectContext | None) -> tuple[FileReview, bool]:
+    """The file's review, and whether the model provider refused it for rate-limit reasons."""
     parsed = item.parsed
     related_refs = item.related.refs if item.related is not None else []
     try:
@@ -164,7 +240,7 @@ def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> 
         # Findings that need no model are still worth showing when the model call fails.
         automatic = _static_issues(item.file.source, parsed.language, parsed.summary.total_lines)
         if automatic:
-            return FileReview(
+            fallback = FileReview(
                 path=parsed.path,
                 language=parsed.language,
                 status="ok",
@@ -176,15 +252,17 @@ def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> 
                 issues=automatic,
                 related=related_refs,
             )
-        return FileReview(
+            return fallback, refused is not None
+        failed = FileReview(
             path=parsed.path,
             language=parsed.language,
             status="error",
             error=refused or "The review failed. Please try again.",
             related=related_refs,
         )
+        return failed, refused is not None
 
-    return FileReview(
+    reviewed = FileReview(
         path=parsed.path,
         language=parsed.language,
         status="ok",
@@ -192,6 +270,7 @@ def _review_prepared(item: _Prepared, context: ProjectContext | None = None) -> 
         issues=result.issues,
         related=related_refs,
     )
+    return reviewed, False
 
 
 def _safe_build_graph(parsed_files: list[ParsedFile]) -> ProjectGraph | None:

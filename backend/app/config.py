@@ -103,6 +103,13 @@ MAX_ISSUES_PER_FILE = _env_int("MAX_ISSUES_PER_FILE", 6)
 MAX_INFO_PER_FILE = _env_int("MAX_INFO_PER_FILE", 2, minimum=0)  # low-priority suggestions kept per file
 MAX_PROJECT_ISSUES = _env_int("MAX_PROJECT_ISSUES", 5)
 
+# Analysis jobs (reviews run in the background, with progress and cancelling). Kept in memory by one process.
+JOB_WORKERS = _env_int("JOB_WORKERS", 2)  # analyses running at once; the rest wait as "queued"
+MAX_ACTIVE_JOBS_PER_OWNER = _env_int("MAX_ACTIVE_JOBS_PER_OWNER", 2)  # queued or running, per user or guest device
+MAX_PENDING_JOBS = _env_int("MAX_PENDING_JOBS", 20)  # queued or running, for everyone together
+JOB_TTL_SECONDS = _env_int("JOB_TTL_SECONDS", 3600)  # how long a finished job and its results can be read
+MAX_STORED_JOBS = _env_int("MAX_STORED_JOBS", 200)
+
 # The user's own documents (coding standards, rubrics) that a review can be judged against.
 MAX_DOCUMENTS = _env_int("MAX_DOCUMENTS", 25)  # stored per user
 MAX_DOCUMENT_BYTES = _env_int("MAX_DOCUMENT_BYTES", 5 * 1024 * 1024)  # an uploaded file

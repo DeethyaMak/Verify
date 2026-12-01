@@ -71,7 +71,7 @@ def _used(context: ProjectContext | None) -> ReferenceUsed | None:
     return context.reference.used() if context is not None and context.reference else None
 
 
-def _parse_context(raw: str | None) -> ProjectContext | None:
+def parse_context(raw: str | None) -> ProjectContext | None:
     """The `context` form field: JSON such as {"projectName": "...", "primaryGoal": "...", "framework": "..."}."""
     if raw is None or not raw.strip():
         return None
@@ -135,7 +135,7 @@ def review_file(
     user_id: str | None = Depends(optional_user),
     device_id: str | None = Depends(enforce_guest_limit),
 ) -> ReviewResponse:
-    project_context = with_documents(user_id, document_ids, _parse_context(context))
+    project_context = with_documents(user_id, document_ids, parse_context(context))
     raw = file.file.read(MAX_FILE_BYTES + 1)
     if len(raw) > MAX_FILE_BYTES:
         raise HTTPException(
@@ -183,7 +183,7 @@ def review_project_files(
     the response; only request-wide limits fail the whole call. A signed-in caller's review is saved to
     their history; an anonymous one is reviewed but not saved.
     """
-    project_context = with_documents(user_id, document_ids, _parse_context(context))
+    project_context = with_documents(user_id, document_ids, parse_context(context))
     if len(files) > MAX_PROJECT_FILES:
         raise HTTPException(status_code=400, detail=f"Too many files; limit is {MAX_PROJECT_FILES}.")
 

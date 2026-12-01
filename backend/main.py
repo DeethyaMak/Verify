@@ -7,6 +7,7 @@ from app.db.errors import StoreError
 from app.routes.documents import router as documents_router
 from app.routes.fixes import router as fixes_router
 from app.routes.history import router as history_router
+from app.routes.jobs import router as jobs_router
 from app.routes.languages import router as languages_router
 from app.routes.projects import router as projects_router
 from app.routes.review import router as review_router
@@ -27,6 +28,7 @@ app.include_router(projects_router)
 app.include_router(versions_router)
 app.include_router(fixes_router)
 app.include_router(documents_router)
+app.include_router(jobs_router)
 
 
 @app.exception_handler(StoreError)

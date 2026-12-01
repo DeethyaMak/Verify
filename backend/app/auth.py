@@ -24,10 +24,9 @@ _UNAUTHORIZED = HTTPException(
     headers={"WWW-Authenticate": "Bearer"},
 )
 
-_CAP_REACHED = HTTPException(
-    status_code=403,
-    detail="You've used all your free analyses. Sign in to keep analyzing code.",
-)
+CAP_REACHED_MESSAGE = "You've used all your free analyses. Sign in to keep analyzing code."
+
+_CAP_REACHED = HTTPException(status_code=403, detail=CAP_REACHED_MESSAGE)
 
 # The frontend always sends a crypto.randomUUID()-shaped id; anything else (wrong shape, absurdly
 # long) is treated as malformed rather than trusted as a lookup key.
@@ -68,6 +67,13 @@ def current_user(user_id: str | None = Depends(optional_user)) -> str:
     if user_id is None:
         raise _UNAUTHORIZED
     return user_id
+
+
+def valid_device_id(
+    device_id: str | None = Header(default=None, alias="X-Device-Id"),
+) -> str | None:
+    """The caller's device id when it looks like a real one, else None."""
+    return device_id if device_id and _DEVICE_ID_PATTERN.fullmatch(device_id) else None
 
 
 def enforce_guest_limit(
