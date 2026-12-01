@@ -20,8 +20,8 @@ import {
     listAnalyses,
     listVersions,
     previewFix,
-    reviewProject,
-    reviewSnippet,
+    startProjectJob,
+    startSnippetJob,
     saveProjectFiles,
     suggestAllFixes,
     suggestFix,
@@ -40,13 +40,13 @@ function mockFetch(response: Partial<Response> | Error) {
 }
 
 describe("api client", () => {
-    it("posts a snippet as JSON to /api/review", async () => {
+    it("posts a snippet as JSON to /api/analysis-jobs/snippet", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-        await expect(reviewSnippet("x = 1", "python")).resolves.toEqual(RESULT);
+        await expect(startSnippetJob("x = 1", "python")).resolves.toEqual(RESULT);
 
         expect(fetchMock).toHaveBeenCalledWith(
-            "/api/review",
+            "/api/analysis-jobs/snippet",
             expect.objectContaining({
                 method: "POST",
                 body: JSON.stringify({ source: "x = 1", language: "python" }),
@@ -71,16 +71,16 @@ describe("api client", () => {
         });
     });
 
-    it("posts every file as multipart form data to /api/review/project under its relative path", async () => {
+    it("posts every file as multipart form data to /api/analysis-jobs under its relative path", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
         const nested = new File(["a = 1"], "a.py");
         Object.defineProperty(nested, "webkitRelativePath", { value: "src/a.py" });
         const flat = new File(["b = 2"], "b.ts");
 
-        await reviewProject([nested, flat]);
+        await startProjectJob([nested, flat]);
 
         const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-        expect(url).toBe("/api/review/project");
+        expect(url).toBe("/api/analysis-jobs");
         const sent = (init.body as FormData).getAll("files") as File[];
         expect(sent.map((file) => file.name)).toEqual(["src/a.py", "b.ts"]);
     });
@@ -88,7 +88,7 @@ describe("api client", () => {
     it("adds the project context to a snippet request, trimmed", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-        await reviewSnippet("x = 1", "python", undefined, {
+        await startSnippetJob("x = 1", "python", {
             projectName: " Auth Service ",
             primaryGoal: "Security",
             framework: "",
@@ -106,8 +106,8 @@ describe("api client", () => {
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
         const blank = { projectName: " ", primaryGoal: "", framework: "" };
 
-        await reviewSnippet("x = 1", "python", undefined, blank);
-        await reviewProject([new File(["a"], "a.py")], undefined, blank);
+        await startSnippetJob("x = 1", "python", blank);
+        await startProjectJob([new File(["a"], "a.py")], blank);
 
         const [[, snippetInit], [, projectInit]] = fetchMock.mock.calls as unknown as [string, RequestInit][];
         expect(JSON.parse(snippetInit.body as string)).toEqual({ source: "x = 1", language: "python" });
@@ -117,7 +117,7 @@ describe("api client", () => {
     it("sends the project context as a JSON form field with the files", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
 
-        await reviewProject([new File(["a"], "a.py")], undefined, {
+        await startProjectJob([new File(["a"], "a.py")], {
             projectName: "Auth Service",
             primaryGoal: "Security",
             framework: "FastAPI",
@@ -137,8 +137,8 @@ describe("api client", () => {
         try {
             const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-            await reviewSnippet("x = 1", "python");
-            await reviewProject([new File(["a"], "a.py")]);
+            await startSnippetJob("x = 1", "python");
+            await startProjectJob([new File(["a"], "a.py")]);
 
             for (const [, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
                 expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-123");
@@ -153,7 +153,7 @@ describe("api client", () => {
     it("sends no Authorization header when nobody is signed in", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-        await reviewSnippet("x = 1", "python");
+        await startSnippetJob("x = 1", "python");
 
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
         expect(new Headers(init.headers).has("Authorization")).toBe(false);
@@ -163,7 +163,7 @@ describe("api client", () => {
         localStorage.clear();
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-        await reviewSnippet("x = 1", "python");
+        await startSnippetJob("x = 1", "python");
 
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
         const deviceId = new Headers(init.headers).get("X-Device-Id");
@@ -178,7 +178,7 @@ describe("api client", () => {
             text: async () => JSON.stringify({ detail: "Unsupported language: 'c'." }),
         });
 
-        await expect(reviewSnippet("x", "python")).rejects.toThrow("Unsupported language: 'c'.");
+        await expect(startSnippetJob("x", "python")).rejects.toThrow("Unsupported language: 'c'.");
     });
 
     it("surfaces a 403 (the guest analysis cap) as an ApiError carrying the status code", async () => {
@@ -188,7 +188,7 @@ describe("api client", () => {
             text: async () => JSON.stringify({ detail: "Sign in to keep analyzing code." }),
         });
 
-        const failure = reviewSnippet("x", "python");
+        const failure = startSnippetJob("x", "python");
         await expect(failure).rejects.toThrow("Sign in to keep analyzing code.");
         await expect(failure).rejects.toBeInstanceOf(ApiError);
         await failure.catch((error: ApiError) => expect(error.status).toBe(403));
@@ -197,19 +197,19 @@ describe("api client", () => {
     it("falls back to a generic message when the error body is not JSON", async () => {
         mockFetch({ ok: false, status: 500, text: async () => "Internal Server Error" });
 
-        await expect(reviewSnippet("x", "python")).rejects.toThrow("Analysis failed (HTTP 500).");
+        await expect(startSnippetJob("x", "python")).rejects.toThrow("Analysis failed (HTTP 500).");
     });
 
     it("treats an empty 5xx response as an unreachable backend", async () => {
         mockFetch({ ok: false, status: 500, text: async () => "" });
 
-        await expect(reviewSnippet("x", "python")).rejects.toThrow("Could not reach the analysis server");
+        await expect(startSnippetJob("x", "python")).rejects.toThrow("Could not reach the analysis server");
     });
 
     it("reports an unreachable server", async () => {
         mockFetch(new TypeError("Failed to fetch"));
 
-        await expect(reviewSnippet("x", "python")).rejects.toThrow("Could not reach the analysis server");
+        await expect(startSnippetJob("x", "python")).rejects.toThrow("Could not reach the analysis server");
     });
 
     describe("history and projects", () => {
@@ -430,8 +430,8 @@ describe("api client: documents and judged analyses", () => {
     it("sends the chosen document ids with a snippet, and nothing when none are chosen", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => RESULT });
 
-        await reviewSnippet("x = 1", "python", undefined, undefined, ["d1", "d2"]);
-        await reviewSnippet("x = 1", "python", undefined, undefined, []);
+        await startSnippetJob("x = 1", "python", undefined, ["d1", "d2"]);
+        await startSnippetJob("x = 1", "python", undefined, []);
 
         const bodies = fetchMock.mock.calls.map((call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string));
         expect(bodies[0]).toEqual({ source: "x = 1", language: "python", document_ids: ["d1", "d2"] });
@@ -441,7 +441,7 @@ describe("api client: documents and judged analyses", () => {
     it("sends each document id as its own form field with a project upload", async () => {
         const fetchMock = mockFetch({ ok: true, json: async () => ({ files: [] }) });
 
-        await reviewProject([new File(["a"], "a.py")], undefined, undefined, ["d1", "d2"]);
+        await startProjectJob([new File(["a"], "a.py")], undefined, ["d1", "d2"]);
 
         const form = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as FormData;
         expect(form.getAll("document_ids")).toEqual(["d1", "d2"]);

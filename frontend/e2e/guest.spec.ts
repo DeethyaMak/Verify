@@ -46,21 +46,66 @@ test.describe("without signing in", () => {
         await uploadSources(page, [{ name: "fails.py", content: "# E2E_MODEL_FAILURE\nx = 1\n" }]);
         await analyze(page);
 
-        await expect(page.getByTestId("analysis-results")).toContainText("The review failed. Please try again.");
+        await expect(page.getByTestId("analysis-error")).toContainText("The review failed. Please try again.");
+        await expect(page.getByTestId("analysis-stage-row").filter({ hasText: "Reviewing files" })).toContainText("Failed");
+        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
         await page.getByRole("button", { name: "Edit input" }).click();
         await expect(page.getByRole("list", { name: "Selected files" })).toContainText("fails.py");
     });
 
-    test("can cancel an analysis that is still running", async ({ page }) => {
+    test("shows the backend's real progress while an analysis runs", async ({ page }) => {
         await page.goto("/new-analysis");
         await uploadSources(page, [{ name: "slow.py", content: "# E2E_SLOW_MODEL\nx = 1\n" }]);
         await analyze(page);
 
-        await expect(page.getByRole("progressbar", { name: "Analysis in progress" })).toBeVisible();
-        await page.getByRole("button", { name: "Cancel analysis" }).click();
+        const stage = (name: string) => page.getByTestId("analysis-stage-row").filter({ hasText: name });
+        await expect(stage("Reviewing files")).toHaveAttribute("data-status", "running");
+        await expect(stage("Reading files")).toHaveAttribute("data-status", "completed");
+        await expect(stage("Reading files")).toContainText(/\d+\.\ds/);
+        await expect(stage("Saving to history")).toHaveCount(0); // a guest's analysis isn't saved
+        await expect(page.getByTestId("analysis-percent")).toHaveText("10%");
+        await expect(page.getByRole("progressbar", { name: "Analysis progress" })).toHaveAttribute("aria-valuenow", "10");
+        await expect(page.getByTestId("live-signals-card")).toContainText("Files indexed1 / 1");
 
+        await expect(page.getByTestId("analysis-results")).toBeVisible();
+    });
+
+    test("cancelling stops the backend job, so waiting files never reach the model", async ({ page, request }) => {
+        const marker = `E2E_CANCEL_${Date.now()}`;
+        // The backend reviews three files at a time, so the fourth is still waiting when we cancel.
+        const files = [1, 2, 3, 4].map((n) => ({ name: `slow_${n}.py`, content: `# E2E_SLOW_MODEL ${marker}\nx = ${n}\n` }));
+        const asked = async () => (await (await request.get(`${SERVICES_URL}/e2e/llm-calls?marker=${marker}`)).json()).length;
+        await page.goto("/new-analysis");
+        await uploadSources(page, files);
+        await analyze(page);
+        await expect.poll(asked).toBe(3);
+
+        const [cancelled] = await Promise.all([
+            page.waitForResponse((response) => response.url().endsWith("/cancel")),
+            page.getByRole("button", { name: "Cancel analysis" }).click(),
+        ]);
+
+        expect(cancelled.status()).toBe(200);
+        expect((await cancelled.json()).status).toBe("cancelled");
         await expect(page.getByTestId("new-analysis-page")).toBeVisible();
-        await expect(page.getByRole("list", { name: "Selected files" })).toContainText("slow.py");
+        await expect(page.getByRole("list", { name: "Selected files" })).toContainText("slow_4.py");
+        await page.waitForTimeout(5000); // the three slow answers have arrived by now
+        expect(await asked()).toBe(3);
+        await expect(page.getByTestId("new-analysis-page")).toBeVisible();
+    });
+
+    test("cancels a guest's analysis when they leave the page", async ({ page }) => {
+        await page.goto("/new-analysis");
+        await uploadSources(page, [{ name: "left.py", content: "# E2E_SLOW_MODEL\nx = 1\n" }]);
+        await analyze(page);
+        await expect(page.getByTestId("analysis-percent")).toBeVisible();
+
+        const [cancelled] = await Promise.all([
+            page.waitForResponse((response) => response.url().endsWith("/cancel")),
+            page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Documentation" }).click(),
+        ]);
+
+        expect((await cancelled.json()).status).toBe("cancelled");
     });
 
     test("rejects a file type the app doesn't support", async ({ page, request }) => {

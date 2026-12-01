@@ -1,72 +1,64 @@
 import { describeDraft, runAnalysis, severityCounts, SNIPPET_LABEL } from "@/lib/analysis";
-import { reviewProject, reviewSnippet } from "@/lib/api";
+import { getAnalysisJobResult, startProjectJob, startSnippetJob } from "@/lib/api";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
+import { jobStatus } from "../fixtures/jobs";
 
 jest.mock("@/lib/api", () => ({
-    reviewProject: jest.fn(),
-    reviewSnippet: jest.fn(),
+    ...jest.requireActual("@/lib/api"),
+    startProjectJob: jest.fn(),
+    startSnippetJob: jest.fn(),
+    getAnalysisJob: jest.fn(),
+    getAnalysisJobResult: jest.fn(),
+    cancelAnalysisJob: jest.fn(),
 }));
 
+beforeEach(() => {
+    jest.clearAllMocks();
+    // Both kinds of start answer with a job that has already finished, so there is nothing to wait for.
+    jest.mocked(startProjectJob).mockResolvedValue(jobStatus({ status: "completed" }));
+    jest.mocked(startSnippetJob).mockResolvedValue(jobStatus({ status: "completed" }));
+    jest.mocked(getAnalysisJobResult).mockResolvedValue({ files: [] });
+});
+
 describe("runAnalysis", () => {
-    it("sends file drafts to the project endpoint and returns its result unchanged", async () => {
+    it("starts a project job for file drafts and returns its result unchanged", async () => {
         const result = { files: [] };
-        jest.mocked(reviewProject).mockResolvedValue(result);
+        jest.mocked(getAnalysisJobResult).mockResolvedValue(result);
         const files = [new File(["x"], "a.py")];
-        const signal = new AbortController().signal;
+
+        await expect(runAnalysis({ source: "files", files, context: EMPTY_PROJECT_CONTEXT })).resolves.toBe(result);
+
+        expect(startProjectJob).toHaveBeenCalledWith(files, EMPTY_PROJECT_CONTEXT, undefined);
+        expect(getAnalysisJobResult).toHaveBeenCalledWith("job-1", undefined);
+    });
+
+    it("starts a snippet job for a pasted snippet and keeps the label and saved id the backend gives it", async () => {
+        const result = {
+            files: [{ path: SNIPPET_LABEL, language: "python", status: "ok" as const, error: null, summary: "Short.", issues: [] }],
+            analysis_id: "job-1",
+        };
+        jest.mocked(getAnalysisJobResult).mockResolvedValue(result);
 
         await expect(
-            runAnalysis({ source: "files", files, context: EMPTY_PROJECT_CONTEXT }, signal)
-        ).resolves.toBe(result);
+            runAnalysis({ source: "snippet", code: "x = 1", language: "python", context: EMPTY_PROJECT_CONTEXT })
+        ).resolves.toEqual(result);
 
-        expect(reviewProject).toHaveBeenCalledWith(files, signal, EMPTY_PROJECT_CONTEXT, undefined);
-    });
-
-    it("wraps a snippet review as a single-file project result", async () => {
-        const issues = [{ line: 1, category: "naming", severity: "info" as const, message: "m", suggestion: null }];
-        jest.mocked(reviewSnippet).mockResolvedValue({ issues, summary: "Short." });
-
-        const result = await runAnalysis({
-            source: "snippet",
-            code: "x = 1",
-            language: "python",
-            context: EMPTY_PROJECT_CONTEXT,
-        });
-
-        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, EMPTY_PROJECT_CONTEXT, undefined);
-        expect(result).toEqual({
-            files: [{ path: SNIPPET_LABEL, language: "python", status: "ok", error: null, summary: "Short.", issues }],
-        });
+        expect(startSnippetJob).toHaveBeenCalledWith("x = 1", "python", EMPTY_PROJECT_CONTEXT, undefined);
+        expect(startProjectJob).not.toHaveBeenCalled();
     });
 });
 
-describe("runAnalysis analysis id", () => {
-    it("keeps the id a pasted snippet was saved under, so its report can be exported", async () => {
-        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok", analysis_id: "an-7" });
-
-        const result = await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context: EMPTY_PROJECT_CONTEXT });
-
-        expect(result.analysis_id).toBe("an-7");
-    });
-});
-
-describe("runAnalysis project context", () => {
+describe("runAnalysis project context and documents", () => {
     const context = { projectName: "Auth Service", primaryGoal: "Security", framework: "FastAPI" };
 
-    it("passes the context to the project endpoint for file drafts", async () => {
-        jest.mocked(reviewProject).mockResolvedValue({ files: [] });
+    it("passes the context and the chosen document ids on, for files and for snippets", async () => {
         const files = [new File(["x"], "a.py")];
 
-        await runAnalysis({ source: "files", files, context });
+        await runAnalysis({ source: "files", files, context, documentIds: ["d1"] });
+        await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context, documentIds: ["d1"] });
 
-        expect(reviewProject).toHaveBeenCalledWith(files, undefined, context, undefined);
-    });
-
-    it("passes the context to the snippet endpoint for snippet drafts", async () => {
-        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok" });
-
-        await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context });
-
-        expect(reviewSnippet).toHaveBeenCalledWith("x = 1", "python", undefined, context, undefined);
+        expect(startProjectJob).toHaveBeenLastCalledWith(files, context, ["d1"]);
+        expect(startSnippetJob).toHaveBeenLastCalledWith("x = 1", "python", context, ["d1"]);
     });
 });
 
@@ -161,33 +153,5 @@ describe("severityCounts", () => {
                 ],
             })
         ).toEqual({ error: 1, warning: 2, info: 0 });
-    });
-});
-
-describe("runAnalysis documents", () => {
-    const context = { projectName: "", primaryGoal: "", framework: "" };
-    const reference = {
-        documents: [{ id: "d1", name: "Team standards", kind: "standards" as const, chars_used: 10, chars_total: 10 }],
-        truncated: false,
-    };
-
-    it("passes the chosen document ids on, for files and for snippets", async () => {
-        jest.mocked(reviewProject).mockResolvedValue({ files: [] });
-        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok" });
-        const files = [new File(["x"], "a.py")];
-
-        await runAnalysis({ source: "files", files, context, documentIds: ["d1"] });
-        await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context, documentIds: ["d1"] });
-
-        expect(reviewProject).toHaveBeenLastCalledWith(files, undefined, context, ["d1"]);
-        expect(reviewSnippet).toHaveBeenLastCalledWith("x = 1", "python", undefined, context, ["d1"]);
-    });
-
-    it("keeps which documents a pasted snippet was judged against", async () => {
-        jest.mocked(reviewSnippet).mockResolvedValue({ issues: [], summary: "ok", reference });
-
-        const result = await runAnalysis({ source: "snippet", code: "x = 1", language: "python", context, documentIds: ["d1"] });
-
-        expect(result.reference).toEqual(reference);
     });
 });

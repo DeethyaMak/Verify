@@ -29,15 +29,6 @@ export interface ReviewIssue {
     related_locations?: IssueLocation[];
 }
 
-export interface ReviewResult {
-    issues: ReviewIssue[];
-    summary: string;
-    /** Set when the review was judged against the user's own documents. */
-    reference?: ReferenceUsed | null;
-    /** Set when the backend saved the review to the signed-in user's history. */
-    analysis_id?: string | null;
-}
-
 /** Which of the user's documents a review was judged against (names and sizes, never their text). */
 export interface ReferenceUsed {
     documents: { id: string; name: string; kind: DocumentKind; chars_used: number; chars_total: number }[];
@@ -193,11 +184,14 @@ export interface FilesSaved {
  * codes (e.g. 403 for the guest analysis cap, FE-NAV-03) instead of matching on message text. */
 export class ApiError extends Error {
     status: number;
+    /** The backend's stable identifier for the failure, when it sends one. */
+    code?: string;
 
-    constructor(message: string, status: number) {
+    constructor(message: string, status: number, code?: string) {
         super(message);
         this.name = "ApiError";
         this.status = status;
+        this.code = code;
     }
 }
 
@@ -208,6 +202,7 @@ async function parseResponse<T>(response: Response, failure = "Analysis failed")
     }
 
     let detail = `${failure} (HTTP ${response.status}).`;
+    let code: string | undefined;
     const raw = await response.text().catch(() => "");
     if (!raw && response.status >= 500) {
         // The dev proxy answers with an empty 5xx when the backend isn't running.
@@ -218,11 +213,14 @@ async function parseResponse<T>(response: Response, failure = "Analysis failed")
             if (typeof body?.detail === "string") {
                 detail = body.detail;
             }
+            if (typeof body?.code === "string") {
+                code = body.code;
+            }
         } catch {
             // Non-JSON error body: keep the generic message.
         }
     }
-    throw new ApiError(detail, response.status);
+    throw new ApiError(detail, response.status, code);
 }
 
 /** A request carrying the caller's identity. Resolves with any response; rejects only when none arrived. */
@@ -258,13 +256,52 @@ function jsonBody(value: unknown): RequestInit {
     return { headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) };
 }
 
-export function reviewSnippet(
+// ---------------------------------------------------------------- analysis jobs (reviews that run in the background)
+
+export type AnalysisJobState = "queued" | "running" | "completed" | "failed" | "cancelled";
+
+export interface AnalysisJobStage {
+    id: "parsing" | "relationships" | "file_review" | "project_review" | "saving";
+    name: string;
+    status: "pending" | "running" | "completed" | "failed" | "cancelled" | "skipped";
+    startedAt?: string;
+    completedAt?: string;
+    /** Set once the stage has completed. */
+    durationMs?: number;
+}
+
+export interface AnalysisJobError {
+    code: "model_rate_limited" | "no_files_reviewed" | "internal_error";
+    message: string;
+    files?: { path: string; message: string }[];
+}
+
+/** A job's status. These keys are camelCase; the results themselves are shaped like the rest of the API. */
+export interface AnalysisJob {
+    analysisId: string;
+    status: AnalysisJobState;
+    /** 0-100. */
+    progressPercent: number;
+    stages: AnalysisJobStage[];
+    metrics: { filesIndexed: number; totalFiles: number; linesInspected: number };
+    startedAt?: string;
+    finishedAt?: string;
+    estimatedRemainingSeconds?: number;
+    saved?: boolean;
+    error?: AnalysisJobError;
+}
+
+/*
+ * Starting a job takes no abort signal on purpose: abandoning the request would not stop the backend from
+ * creating the job, and without its id nothing could cancel it.
+ */
+
+export function startSnippetJob(
     source: string,
     language: SupportedLanguage,
-    signal?: AbortSignal,
     context?: ProjectContext,
     documentIds: string[] = []
-): Promise<ReviewResult> {
+): Promise<AnalysisJob> {
     const payload: Record<string, unknown> = { source, language };
     const cleaned = contextForRequest(context);
     if (cleaned) {
@@ -273,23 +310,18 @@ export function reviewSnippet(
     if (documentIds.length > 0) {
         payload.document_ids = documentIds;
     }
-    return post<ReviewResult>("/review", {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal,
-    });
+    return post<AnalysisJob>("/analysis-jobs/snippet", jsonBody(payload));
 }
 
 /**
  * Sends each file under its relative path (when the browser provides one), so the backend can
  * tell `src/utils.py` from `lib/utils.py`. The backend detects each file's language itself.
  */
-export function reviewProject(
+export function startProjectJob(
     files: File[],
-    signal?: AbortSignal,
     context?: ProjectContext,
     documentIds: string[] = []
-): Promise<ProjectReviewResult> {
+): Promise<AnalysisJob> {
     const body = new FormData();
     for (const file of files) {
         body.append("files", file, getFilePath(file));
@@ -301,7 +333,21 @@ export function reviewProject(
     for (const id of documentIds) {
         body.append("document_ids", id);
     }
-    return post<ProjectReviewResult>("/review/project", { body, signal });
+    return post<AnalysisJob>("/analysis-jobs", { body });
+}
+
+export function getAnalysisJob(id: string, signal?: AbortSignal): Promise<AnalysisJob> {
+    return request<AnalysisJob>("GET", `/analysis-jobs/${encodeURIComponent(id)}`, { signal });
+}
+
+/** Only a completed job has results. */
+export function getAnalysisJobResult(id: string, signal?: AbortSignal): Promise<ProjectReviewResult> {
+    return request<ProjectReviewResult>("GET", `/analysis-jobs/${encodeURIComponent(id)}/result`, { signal });
+}
+
+/** Safe to repeat. Fails with a 409 once the job has finished or is being saved. */
+export function cancelAnalysisJob(id: string): Promise<AnalysisJob> {
+    return request<AnalysisJob>("POST", `/analysis-jobs/${encodeURIComponent(id)}/cancel`);
 }
 
 export interface ReviewEstimateInput {

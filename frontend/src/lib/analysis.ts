@@ -1,5 +1,14 @@
 import { formatFileSize } from "@/components/code-file-upload/file-validation";
-import { reviewProject, reviewSnippet, type IssueSeverity, type ProjectReviewResult } from "@/lib/api";
+import { abortError, followJob, isOver, type FollowOptions } from "@/lib/analysis-job";
+import {
+    ApiError,
+    cancelAnalysisJob,
+    startProjectJob,
+    startSnippetJob,
+    type AnalysisJob,
+    type IssueSeverity,
+    type ProjectReviewResult,
+} from "@/lib/api";
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/languages";
 import type { ProjectContext } from "@/lib/project-context";
 
@@ -20,27 +29,54 @@ export type AnalysisResult = ProjectReviewResult;
 
 export const SNIPPET_LABEL = "Pasted snippet";
 
-/** Runs the analysis for a draft. */
-export async function runAnalysis(draft: AnalysisDraft, signal?: AbortSignal): Promise<AnalysisResult> {
-    if (draft.source === "files") {
-        return reviewProject(draft.files, signal, draft.context, draft.documentIds);
-    }
+export interface RunOptions extends FollowOptions {
+    /**
+     * Asked when the signal aborts: whether the backend job should be cancelled too, rather than only no longer
+     * watched. By default it keeps running.
+     */
+    cancelOnAbort?: () => boolean;
+}
 
-    const result = await reviewSnippet(draft.code, draft.language, signal, draft.context, draft.documentIds);
-    return {
-        ...(result.reference ? { reference: result.reference } : {}),
-        ...(result.analysis_id ? { analysis_id: result.analysis_id } : {}),
-        files: [
-            {
-                path: SNIPPET_LABEL,
-                language: draft.language,
-                status: "ok",
-                error: null,
-                summary: result.summary,
-                issues: result.issues,
-            },
-        ],
+/** Starts a background analysis for a draft and follows it to its results. */
+export async function runAnalysis(draft: AnalysisDraft, options: RunOptions = {}): Promise<AnalysisResult> {
+    const { signal, onStatus, cancelOnAbort } = options;
+    if (signal?.aborted) throw abortError();
+
+    const started =
+        draft.source === "files"
+            ? await startProjectJob(draft.files, draft.context, draft.documentIds)
+            : await startSnippetJob(draft.code, draft.language, draft.context, draft.documentIds);
+
+    const stopBackend = () => {
+        // Best effort: if it fails, the job finishes on its own and the backend forgets it later.
+        void cancelAnalysisJob(started.analysisId).catch(() => {});
     };
+    const abandoned = () => {
+        if (cancelOnAbort?.()) stopBackend();
+    };
+    if (signal?.aborted) {
+        abandoned(); // abandoned while it was being started; only now is there an id to cancel
+        throw abortError();
+    }
+    signal?.addEventListener("abort", abandoned, { once: true });
+
+    let latest: AnalysisJob = started;
+    try {
+        return await followJob(started, {
+            signal,
+            onStatus: (job) => {
+                latest = job;
+                onStatus?.(job);
+            },
+        });
+    } catch (caught) {
+        const lost = caught instanceof ApiError && caught.status === 404;
+        // Giving up on a job that may still be running: stop it, so trying again doesn't run the review twice.
+        if (!signal?.aborted && !isOver(latest) && !lost) stopBackend();
+        throw caught;
+    } finally {
+        signal?.removeEventListener("abort", abandoned);
+    }
 }
 
 /** Short human-readable description of what is being analyzed. */

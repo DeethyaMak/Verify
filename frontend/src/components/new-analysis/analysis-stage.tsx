@@ -1,4 +1,4 @@
-import { Check, Circle, Loader2, type LucideIcon } from "lucide-react";
+import { Ban, Check, Circle, Loader2, X, type LucideIcon } from "lucide-react";
 
 /**
  * Shared stage-state primitives for the Analysis Stage Progress Experience
@@ -8,7 +8,7 @@ import { Check, Circle, Loader2, type LucideIcon } from "lucide-react";
  * pre-formatted string (e.g. "12.4s") rather than a raw number, so this
  * module never performs its own duration formatting/math.
  */
-export type AnalysisStageStatus = "completed" | "running" | "queued" | "pending";
+export type AnalysisStageStatus = "completed" | "running" | "queued" | "pending" | "failed" | "cancelled";
 
 export interface AnalysisStage {
     id: string;
@@ -29,6 +29,8 @@ export const STAGE_STATUS_LABEL: Record<AnalysisStageStatus, string> = {
     running: "Running",
     queued: "Queued",
     pending: "Pending",
+    failed: "Failed",
+    cancelled: "Cancelled",
 };
 
 /**
@@ -72,6 +74,10 @@ export function StageStatusIcon({ status, pendingIcon }: StageStatusIconProps) {
                     aria-hidden="true"
                 />
             );
+        case "failed":
+            return <X data-testid="stage-status-icon-failed" className="size-4 text-destructive" aria-hidden="true" />;
+        case "cancelled":
+            return <Ban data-testid="stage-status-icon-cancelled" className="size-4 text-subtle" aria-hidden="true" />;
         case "running":
             return (
                 <Loader2
