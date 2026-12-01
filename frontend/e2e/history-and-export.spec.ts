@@ -38,6 +38,40 @@ test.describe("history and report export", () => {
         expect(saved.text).toBe(fresh.text);
     });
 
+    test("saves a signed-in user's analysis even if they leave while it runs", async ({ page, account }) => {
+        const cancels: string[] = [];
+        page.on("request", (sent) => {
+            if (sent.url().endsWith("/cancel")) cancels.push(sent.url());
+        });
+        await signIn(page, account);
+        await uploadSources(page, [{ name: "keeps_going.py", content: `# E2E_SLOW_MODEL\n${RISKY_PYTHON}` }]);
+        await analyze(page);
+        await expect(page.getByTestId("analysis-stage-row").filter({ hasText: "Saving to history" })).toBeVisible();
+
+        await page.getByRole("link", { name: "History" }).click();
+        await expect(page.getByText("You have no saved analyses yet.")).toBeVisible();
+
+        await expect(async () => {
+            await page.reload();
+            await expect(page.getByTestId("analysis-row")).toHaveCount(1, { timeout: 1000 });
+        }).toPass({ timeout: 20_000 });
+        expect(cancels).toEqual([]);
+    });
+
+    test("saves nothing when a signed-in user cancels", async ({ page, account }) => {
+        await signIn(page, account);
+        await uploadSources(page, [{ name: "dropped.py", content: `# E2E_SLOW_MODEL\n${RISKY_PYTHON}` }]);
+        await analyze(page);
+        await expect(page.getByTestId("analysis-percent")).toBeVisible();
+
+        await page.getByRole("button", { name: "Cancel analysis" }).click();
+        await expect(page.getByTestId("new-analysis-page")).toBeVisible();
+        await page.waitForTimeout(5000); // long enough for the slow model's answer to arrive and be dropped
+
+        await page.getByRole("link", { name: "History" }).click();
+        await expect(page.getByText("You have no saved analyses yet.")).toBeVisible();
+    });
+
     test("includes cross-file findings in a multi-file report", async ({ page, account }) => {
         await signIn(page, account);
         await uploadSources(page, CYCLE_FILES);

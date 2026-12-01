@@ -27,6 +27,8 @@ const STATUS_TEXT_STYLES: Record<AnalysisStageStatus, string> = {
     running: "font-medium text-brand-soft",
     queued: "font-medium text-brand-soft",
     pending: "text-muted-foreground",
+    failed: "font-medium text-destructive",
+    cancelled: "text-muted-foreground",
 };
 
 // Running/queued stages get a small colored dot before their trailing
@@ -46,6 +48,8 @@ const ROW_CONTAINER_STYLES: Record<AnalysisStageStatus, string> = {
     running: "border-brand/40 bg-brand/10",
     queued: "border-brand/30 bg-brand/10",
     pending: "border-line/60 bg-surface",
+    failed: "border-destructive/30 bg-destructive/10",
+    cancelled: "border-line/60 bg-surface",
 };
 
 // Each icon sits inside its own small circular outlined chip, colored to
@@ -55,6 +59,8 @@ const ICON_CHIP_STYLES: Record<AnalysisStageStatus, string> = {
     running: "border-brand/40 bg-brand/15 text-brand",
     queued: "border-brand/30 bg-brand/10 text-brand-soft",
     pending: "border-line text-subtle",
+    failed: "border-destructive/30 bg-destructive/10 text-destructive",
+    cancelled: "border-line text-subtle",
 };
 
 // Pending stages render their name/description in a dimmer grey than the
@@ -73,6 +79,8 @@ const NAME_TEXT_STYLES: Record<AnalysisStageStatus, string> = {
     running: "text-foreground",
     queued: "text-foreground",
     pending: "text-muted-foreground",
+    failed: "text-foreground",
+    cancelled: "text-muted-foreground",
 };
 
 const DESCRIPTION_TEXT_STYLES: Record<AnalysisStageStatus, string> = {
@@ -80,6 +88,8 @@ const DESCRIPTION_TEXT_STYLES: Record<AnalysisStageStatus, string> = {
     running: "text-muted-foreground",
     queued: "text-muted-foreground",
     pending: "text-muted-foreground",
+    failed: "text-muted-foreground",
+    cancelled: "text-muted-foreground",
 };
 
 /**

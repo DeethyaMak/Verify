@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AnalysisPage } from "@/components/new-analysis/analysis-page";
 import type { AnalysisDraft } from "@/lib/analysis";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
+import { jobStages, jobStatus, RUNNING_JOB } from "../../fixtures/jobs";
 
 const DRAFT: AnalysisDraft = { source: "snippet", code: "a\nb", language: "python", context: EMPTY_PROJECT_CONTEXT };
 
@@ -160,5 +161,106 @@ describe("AnalysisPage", () => {
         await userEvent.click(screen.getByRole("button", { name: "Edit input" }));
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(onRetry).not.toHaveBeenCalled();
+    });
+});
+
+describe("AnalysisPage with a backend job", () => {
+    const FILES: AnalysisDraft = {
+        source: "files",
+        files: [new File(["a"], "a.py"), new File(["b"], "b.ts")],
+        context: EMPTY_PROJECT_CONTEXT,
+    };
+    const props = { draft: FILES, error: null, onCancel: jest.fn(), onRetry: jest.fn() };
+    const rows = () => screen.getAllByTestId("analysis-stage-row").map((row) => `${row.dataset.status} ${row.textContent}`);
+
+    it("shows the real percentage, each stage and how long finished ones took", () => {
+        render(<AnalysisPage {...props} job={RUNNING_JOB} />);
+
+        expect(screen.getByRole("progressbar", { name: "Analysis progress" })).toHaveAttribute("aria-valuenow", "35");
+        expect(screen.getByTestId("analysis-percent")).toHaveTextContent("35%");
+        expect(screen.queryByRole("progressbar", { name: "Analysis in progress" })).not.toBeInTheDocument();
+        expect(rows()).toEqual([
+            expect.stringMatching(/^completed Reading files1\.2s/),
+            expect.stringMatching(/^completed Linking related files1\.2s/),
+            "running Reviewing filesRunning",
+            "pending Cross-file checksPending",
+        ]);
+    });
+
+    it("shows the files and lines the backend has measured, and the time it expects to need", () => {
+        render(<AnalysisPage {...props} job={RUNNING_JOB} />);
+
+        const signals = screen.getByTestId("live-signals-card");
+        expect(signals).toHaveTextContent("Files indexed3 / 3");
+        expect(signals).toHaveTextContent("Lines inspected1,240");
+        expect(signals).not.toHaveTextContent(/data-flow|rules evaluated/i);
+        expect(screen.getByTestId("analysis-context-card")).toHaveTextContent("Estimated remainingAbout 25s");
+    });
+
+    it("says it is waiting while the job is queued", () => {
+        render(<AnalysisPage {...props} job={jobStatus()} />);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Waiting to start… 0s elapsed");
+    });
+
+    it("lists the saving step only when the results will be saved", () => {
+        const { rerender } = render(<AnalysisPage {...props} job={RUNNING_JOB} />);
+        expect(screen.queryByText("Saving to history")).not.toBeInTheDocument();
+
+        rerender(<AnalysisPage {...props} job={RUNNING_JOB} signedIn />);
+
+        expect(screen.getByText("Saving to history")).toBeInTheDocument();
+    });
+
+    it("disables Cancel while the cancellation is on its way", () => {
+        render(<AnalysisPage {...props} job={RUNNING_JOB} cancelling />);
+
+        expect(screen.getByRole("button", { name: "Cancelling…" })).toBeDisabled();
+    });
+
+    it.each([
+        [true, true],
+        [false, false],
+    ])("explains a cancellation that failed (too late: %s)", (tooLate, disabled) => {
+        render(<AnalysisPage {...props} job={RUNNING_JOB} cancelProblem={{ message: "No luck.", tooLate }} />);
+
+        expect(screen.getByTestId("cancel-problem")).toHaveTextContent("No luck.");
+        const button = screen.getByRole("button", { name: "Cancel analysis" });
+        if (disabled) expect(button).toBeDisabled();
+        else expect(button).toBeEnabled();
+    });
+
+    it("shows which stage failed and why each file did, without claiming to be in progress", () => {
+        const failed = jobStatus({
+            status: "failed",
+            progressPercent: 85,
+            stages: jobStages({ parsing: "completed", relationships: "completed", file_review: "failed", project_review: "skipped", saving: "skipped" }),
+        });
+        render(
+            <AnalysisPage
+                {...props}
+                job={failed}
+                error="None of the files could be reviewed."
+                fileErrors={[
+                    { path: "a.py", message: "The review failed." },
+                    { path: "notes.txt", message: "Unsupported file type." },
+                ]}
+            />
+        );
+
+        const alert = screen.getByRole("alert");
+        expect(within(alert).getAllByRole("listitem")).toHaveLength(2);
+        expect(alert).toHaveTextContent("notes.txt: Unsupported file type.");
+        expect(rows().pop()).toBe("failed Reviewing filesFailed");
+        expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("analysis-status-badge")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Edit input" })).toBeEnabled();
+    });
+
+    it("does not repeat reasons that only say what the message already says", () => {
+        const same = ["a.py", "b.py"].map((path) => ({ path, message: "The review failed." }));
+        render(<AnalysisPage {...props} error="The review failed." fileErrors={same} />);
+
+        expect(within(screen.getByRole("alert")).queryByRole("listitem")).not.toBeInTheDocument();
     });
 });

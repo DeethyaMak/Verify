@@ -2,9 +2,17 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AnalysisFlow } from "@/components/new-analysis/analysis-flow";
-import { runAnalysis } from "@/lib/analysis";
-import { ApiError } from "@/lib/api";
+import { runAnalysis, type RunOptions } from "@/lib/analysis";
+import { AnalysisCancelledError, AnalysisFailedError } from "@/lib/analysis-job";
+import { ApiError, cancelAnalysisJob } from "@/lib/api";
 import { EMPTY_PROJECT_CONTEXT } from "@/lib/project-context";
+import { AuthContext, SIGNED_OUT } from "@/components/auth/auth-context";
+import { RUNNING_JOB } from "../../fixtures/jobs";
+
+jest.mock("@/lib/api", () => ({
+    ...jest.requireActual("@/lib/api"),
+    cancelAnalysisJob: jest.fn(),
+}));
 
 jest.mock("@/lib/analysis", () => ({
     ...jest.requireActual("@/lib/analysis"),
@@ -35,6 +43,7 @@ async function submitFile(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
     jest.mocked(runAnalysis).mockReset();
+    jest.mocked(cancelAnalysisJob).mockReset();
 });
 
 afterEach(() => {
@@ -61,7 +70,7 @@ describe("AnalysisFlow", () => {
         expect(screen.getByTestId("workflow-step-analysis")).toHaveAttribute("aria-current", "step");
         expect(runAnalysis).toHaveBeenCalledWith(
             { source: "files", files: [expect.objectContaining({ name: "main.py" })], context: EMPTY_PROJECT_CONTEXT },
-            expect.any(AbortSignal)
+            expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
 
         await act(async () => resolve(RESULT));
@@ -267,7 +276,7 @@ describe("AnalysisFlow", () => {
             expect.objectContaining({
                 context: { projectName: "Auth Service", primaryGoal: "Security", framework: "React" },
             }),
-            expect.any(AbortSignal)
+            expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
 
         await screen.findByRole("alert");
@@ -295,5 +304,216 @@ describe("AnalysisFlow", () => {
         await user.click(screen.getByRole("button", { name: "New analysis" }));
 
         expect(screen.getByLabelText("Project name")).toHaveValue("");
+    });
+});
+
+describe("AnalysisFlow and the backend job", () => {
+    interface Run {
+        options: RunOptions;
+        finish: (value: typeof RESULT) => void;
+        fail: (error: Error) => void;
+    }
+
+    /** Every call to runAnalysis, held open so a test can report statuses and decide how it ends. */
+    function holdRuns() {
+        const runs: Run[] = [];
+        jest.mocked(runAnalysis).mockImplementation(
+            (_, options = {}) =>
+                new Promise((resolve, reject) => {
+                    runs.push({ options, finish: resolve as Run["finish"], fail: reject });
+                }) as never
+        );
+        return runs;
+    }
+
+    /** A cancel request the test answers when it chooses. */
+    function holdCancel() {
+        let accept!: () => void;
+        let refuse!: (error: Error) => void;
+        jest.mocked(cancelAnalysisJob).mockReturnValue(
+            new Promise((resolve, reject) => {
+                accept = () => resolve({ ...RUNNING_JOB, status: "cancelled" });
+                refuse = reject;
+            })
+        );
+        return { accept: () => act(async () => accept()), refuse: (error: Error) => act(async () => refuse(error)) };
+    }
+
+    async function startRunning(user: ReturnType<typeof userEvent.setup>, runs: Run[]) {
+        await submitFile(user);
+        act(() => runs[runs.length - 1].options.onStatus!(RUNNING_JOB));
+    }
+
+    const cancelButton = () => screen.getByRole("button", { name: "Cancel analysis" });
+    const setup = () => userEvent.setup({ applyAccept: false });
+
+    it("shows the job's progress as it arrives", async () => {
+        const runs = holdRuns();
+        render(<AnalysisFlow />);
+
+        await startRunning(setup(), runs);
+
+        expect(screen.getByTestId("analysis-percent")).toHaveTextContent("35%");
+    });
+
+    it("cancels the job and waits for the backend before leaving", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        const answer = holdCancel();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+
+        await user.click(cancelButton());
+
+        expect(cancelAnalysisJob).toHaveBeenCalledWith("job-1");
+        expect(screen.getByRole("button", { name: "Cancelling…" })).toBeDisabled();
+        expect(runs[0].options.signal!.aborted).toBe(false);
+
+        await answer.accept();
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(screen.getByText("main.py")).toBeInTheDocument();
+        expect(runs[0].options.signal!.aborted).toBe(true);
+        expect(runs[0].options.cancelOnAbort!()).toBe(false); // already cancelled; not asked twice
+    });
+
+    it("leaves for Input when a status check sees the cancellation first", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        holdCancel();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+        await user.click(cancelButton());
+
+        await act(async () => runs[0].fail(new AnalysisCancelledError()));
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("keeps following when it is too late to cancel, and shows the results", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        const answer = holdCancel();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+        await user.click(cancelButton());
+
+        await answer.refuse(new ApiError("finishing", 409, "analysis_finishing"));
+
+        expect(screen.getByTestId("cancel-problem")).toHaveTextContent("too late to cancel");
+        expect(cancelButton()).toBeDisabled();
+        await act(async () => runs[0].finish(RESULT));
+        expect(screen.getByTestId("results-page")).toBeInTheDocument();
+    });
+
+    it("says so and lets the user try again when the cancellation can't be sent", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        const answer = holdCancel();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+        await user.click(cancelButton());
+
+        await answer.refuse(new Error("offline"));
+
+        expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
+        expect(screen.getByTestId("cancel-problem")).toHaveTextContent("still running");
+        expect(runs[0].options.signal!.aborted).toBe(false);
+        jest.mocked(cancelAnalysisJob).mockResolvedValue(RUNNING_JOB);
+        await user.click(cancelButton());
+        expect(await screen.findByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("leaves when the backend no longer has the job", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        jest.mocked(cancelAnalysisJob).mockRejectedValue(new ApiError("Analysis not found.", 404));
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+
+        await user.click(cancelButton());
+
+        expect(await screen.findByTestId("new-analysis-page")).toBeInTheDocument();
+    });
+
+    it("ignores the cancel answer when the results arrived first", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        const answer = holdCancel();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+        await user.click(cancelButton());
+
+        await act(async () => runs[0].finish(RESULT));
+        await answer.refuse(new ApiError("already completed", 409, "analysis_not_cancellable"));
+
+        expect(screen.getByTestId("results-page")).toBeInTheDocument();
+    });
+
+    it("returns at once when there is no job id yet, and has the job cancelled when there is", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        render(<AnalysisFlow />);
+        await submitFile(user);
+
+        await user.click(cancelButton());
+
+        expect(screen.getByTestId("new-analysis-page")).toBeInTheDocument();
+        expect(runs[0].options.signal!.aborted).toBe(true);
+        expect(runs[0].options.cancelOnAbort!()).toBe(true);
+        // A new analysis can start right away, though the first request hasn't answered.
+        await user.click(screen.getByRole("button", { name: /analyze code/i }));
+        expect(runs).toHaveLength(2);
+        await act(async () => runs[0].fail(new Error("late")));
+        expect(screen.getByTestId("analysis-page")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ["a guest's analysis is cancelled", "signed-out" as const, true],
+        ["a signed-in user's analysis keeps running", "signed-in" as const, false],
+    ])("when the page is left, %s", async (_, status, cancels) => {
+        const user = setup();
+        const runs = holdRuns();
+        const { unmount } = render(
+            <MemoryRouter>
+                <AuthContext.Provider value={{ ...SIGNED_OUT, configured: true, status }}>
+                    <AnalysisFlow />
+                </AuthContext.Provider>
+            </MemoryRouter>
+        );
+        await startRunning(user, runs);
+
+        unmount();
+
+        expect(runs[0].options.signal!.aborted).toBe(true);
+        expect(runs[0].options.cancelOnAbort!()).toBe(cancels);
+    });
+
+    it("shows why each file failed, and clears the old job when retrying", async () => {
+        const user = setup();
+        const runs = holdRuns();
+        render(<AnalysisFlow />);
+        await startRunning(user, runs);
+
+        await act(async () =>
+            runs[0].fail(
+                new AnalysisFailedError({
+                    code: "no_files_reviewed",
+                    message: "None of the files could be reviewed.",
+                    files: [
+                        { path: "a.py", message: "One reason." },
+                        { path: "b.py", message: "Another reason." },
+                    ],
+                })
+            )
+        );
+        expect(screen.getByRole("alert")).toHaveTextContent("b.py: Another reason.");
+
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(screen.queryByTestId("analysis-percent")).not.toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(cancelAnalysisJob).not.toHaveBeenCalled();
     });
 });

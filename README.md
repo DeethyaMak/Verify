@@ -59,6 +59,51 @@ initialize as client = get_supabase()
 Open http://localhost:5173. The dev server proxies `/api` to the backend, so
 start the backend first. Run tests with `npm test`.
 
+## Analysis jobs (progress and cancelling)
+
+The New Analysis page runs a review as a background job, so it can show real progress and cancel it. The `/review`
+routes still work, and "Analyze project" on a saved project still runs within one request.
+
+| Request | Does |
+| --- | --- |
+| `POST /analysis-jobs` | starts a job; same form fields as `POST /review/project`. Returns 202 and its status |
+| `POST /analysis-jobs/snippet` | starts a job for pasted code; same body as `POST /review` |
+| `GET /analysis-jobs/{id}` | status: `queued`, `running`, `completed`, `failed` or `cancelled` |
+| `POST /analysis-jobs/{id}/cancel` | cancels a queued or running job; safe to repeat |
+| `GET /analysis-jobs/{id}/result` | the results of a completed job, shaped like `POST /review/project` |
+
+Guests must send `X-Device-Id`. Only whoever started a job can read or cancel it; anyone else gets 404. A signed-in
+user's completed analysis is saved to History under the same id.
+
+**Status** uses camelCase: `analysisId`, `status`, `progressPercent` (0-100), `stages`, `metrics` (`filesIndexed`,
+`totalFiles`, `linesInspected`), `startedAt`, `finishedAt`, `estimatedRemainingSeconds` (a rough guess, left out once
+overdue), `saved` and `error`. Fields that do not apply are left out. The stages are `parsing`, `relationships`,
+`file_review`, `project_review` and `saving`; each has `id`, `name`, `status` (`pending`, `running`, `completed`,
+`failed`, `cancelled` or `skipped`) and, once completed, `durationMs`. Screens should act on `status`, `id` and
+`code`, never on the wording of a name or message.
+
+| `code` | Meaning |
+| --- | --- |
+| `model_rate_limited`, `no_files_reviewed`, `internal_error` | in `error`, why a job `failed` |
+| `device_id_required` (400), `guest_limit_reached` (403), `too_many_active_analyses` (429), `server_busy` (503) | a job was not started |
+| `analysis_not_cancellable`, `analysis_finishing` (409) | too late to cancel: it finished, or is being saved |
+| `analysis_not_ready`, `analysis_cancelled`, `analysis_failed` (409) | there are no results to read |
+
+**Cancelling** takes effect at once and no further file is sent to the model. A request already sent cannot be
+recalled (and may still be retried once if its answer is unreadable); its answer is thrown away, and it still uses
+model quota. A cancelled or failed job saves nothing and has no results,
+not even for the files that had finished. A guest's cancelled job counts as one of their free reviews only if the
+model had already been asked; a failed one does not count.
+
+**In the app:** the Analysis page checks the job every 1.5 seconds and rides out a few failed checks. Cancel
+waits for the backend to confirm; if it is too late, the page stays and shows the results. If you leave the page while
+a review runs, a signed-in user's keeps going and reaches History, and a guest's is cancelled. Closing or reloading
+the browser tab cancels nothing. The new frontend needs a backend that has these routes, so deploy the backend first.
+
+**Limits:** jobs are kept in the backend's memory, so **run one backend process**. A restart or redeploy loses
+unfinished jobs and guests' results (saved analyses stay in History). Finished jobs are dropped after an hour. See
+`backend/.env.example` for the `JOB_*` and `MAX_*` settings.
+
 ## Deployment settings
 
 These are the settings a hosted copy needs. Before sharing one publicly, check that every Supabase table has row-level
