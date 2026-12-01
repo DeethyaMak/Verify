@@ -89,6 +89,10 @@ def detect_language(filename: str) -> str:
         ) from None
 
 
+def is_supported(language: str) -> bool:
+    return language in _BY_NAME
+
+
 def parse(source: str, language: str) -> AstSummary:
     try:
         spec = _BY_NAME[language]

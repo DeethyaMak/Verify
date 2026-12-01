@@ -22,9 +22,10 @@ def save_project_analysis(
     user_id: str | None = None,
     project_id: str | None = None,
     version_id: str | None = None,
+    analysis_id: str | None = None,
 ) -> str | None:
     """Save a project review for `user_id`. Returns the analysis id, or None when saving is off, the
-    caller is anonymous, or saving failed."""
+    caller is anonymous, or saving failed. `analysis_id` saves it under an id chosen earlier."""
     if not SAVE_ANALYSES or not user_id:
         return None
 
@@ -32,7 +33,7 @@ def save_project_analysis(
     sources = [None if file.error else file.source for file in files] if len(files) == len(result.files) else []
     sources += [None] * (len(result.files) - len(sources))
 
-    analysis_id = str(uuid.uuid4())
+    analysis_id = analysis_id or str(uuid.uuid4())
     stats = result.project.stats if result.project else compute_stats(result.files, [])
     analysis = rows.analysis_row(
         analysis_id,
@@ -61,6 +62,7 @@ def save_single_review(
     source_kind: str,
     context: ProjectContext | None = None,
     user_id: str | None = None,
+    analysis_id: str | None = None,
 ) -> str | None:
     """Save a one-file review (a pasted snippet or a single uploaded file) for `user_id`."""
     if not SAVE_ANALYSES or not user_id:
@@ -69,7 +71,7 @@ def save_single_review(
     review = FileReview(
         path=path, language=language, status="ok", summary=result.summary, issues=result.issues
     )
-    analysis_id = str(uuid.uuid4())
+    analysis_id = analysis_id or str(uuid.uuid4())
     analysis = rows.analysis_row(
         analysis_id,
         source_kind=source_kind,
