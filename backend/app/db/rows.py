@@ -85,6 +85,7 @@ def issue_rows(file_review_id: str, issues: list[Issue]) -> list[dict[str, Any]]
             "message": issue.message,
             "suggestion": issue.suggestion,
             "related_locations": [location.model_dump(mode="json") for location in issue.related_locations],
+            "verification_status": issue.verification_status.value,
         }
         for issue in issues
     ]
@@ -101,6 +102,7 @@ def project_issue_rows(analysis_id: str, issues: list[ProjectIssue]) -> list[dic
             "suggestion": issue.suggestion,
             "files": list(issue.files),
             "origin": issue.origin,
+            "verification_status": issue.verification_status.value,
         }
         for issue in issues
     ]

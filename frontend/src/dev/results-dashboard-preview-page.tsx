@@ -287,8 +287,8 @@ export function ResultsDashboardPreviewPage() {
                     <RelationsPanel graph={result.graph} />
                 </div>
                 <div className="flex flex-col gap-6">
-                    <VerificationStatusPanel />
-                    <CategoriesPanel />
+                    <VerificationStatusPanel counts={{ verified: 18, review: 4, unverified: 2 }} />
+                    <CategoriesPanel counts={{ security: 8, logic: 6, complexity: 5, performance: 3, best_practice: 2 }} />
                 </div>
             </div>
         </AnalysisStageLayout>

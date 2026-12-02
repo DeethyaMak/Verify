@@ -18,7 +18,8 @@ from app.llm.schemas import Issue
 from app.llm.standards import CERT_RULES, CWE_IDS, OWASP_TOP_10
 
 # Only these categories can carry a label. Naming, style and complexity findings are not about a weakness.
-TAGGABLE_CATEGORIES = frozenset({"security", "logic", "best_practice", "performance"})
+# "other" holds findings whose category the model made up, which may well be about a weakness.
+TAGGABLE_CATEGORIES = frozenset({"security", "logic", "best_practice", "performance", "other"})
 
 _VALID_OWASP = {code for code, _ in OWASP_TOP_10}
 _VALID_CWE = {number for number, _ in CWE_IDS}

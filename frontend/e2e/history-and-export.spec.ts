@@ -32,6 +32,8 @@ test.describe("history and report export", () => {
         await expect(page.getByTestId("analysis-row")).toHaveCount(1);
         await page.getByTestId("analysis-row").getByRole("link").click();
         await expect(page.getByTestId("saved-analysis-page")).toContainText("allows code injection");
+        // The status was saved with the finding, not worked out again.
+        await expect(page.getByTestId("saved-analysis-page").getByTestId("verification-chip")).toHaveText("Review");
 
         const saved = await exportReport(page);
         expect(saved.download.suggestedFilename()).toBe(fresh.download.suggestedFilename());

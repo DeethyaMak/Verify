@@ -1,7 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from app.analysis.estimate import estimate_label, estimate_seconds
 from app.analysis.registry import detect_language
@@ -13,7 +13,14 @@ from app.db import usage as usage_db
 from app.db.repository import save_project_analysis, save_single_review
 from app.db.rows import SNIPPET_PATH
 from app.llm.project_context import ProjectContext
-from app.llm.schemas import ProjectReviewResult, ReferenceUsed, ReviewResult
+from app.llm.schemas import (
+    ProjectReviewResult,
+    ReferenceUsed,
+    ReviewResult,
+    VerificationCounts,
+    count_categories,
+    count_verification,
+)
 from app.pipeline import review_code, review_project
 from app.routes.uploads import read_uploads
 
@@ -50,6 +57,17 @@ class ReviewResponse(ReviewResult):
 
     reference: ReferenceUsed | None = None
     analysis_id: str | None = None  # set when the review was saved to the caller's history
+
+    # The same totals a project result carries.
+    @computed_field(alias="verificationCounts")
+    @property
+    def verification_counts(self) -> VerificationCounts:
+        return count_verification(self.issues)
+
+    @computed_field(alias="issuesByCategory")
+    @property
+    def issues_by_category(self) -> dict[str, int]:
+        return count_categories(self.issues)
 
 
 def with_documents(user_id: str | None, document_ids: list[str], context: ProjectContext | None) -> ProjectContext | None:

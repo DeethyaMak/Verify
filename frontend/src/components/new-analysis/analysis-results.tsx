@@ -1,5 +1,6 @@
 import { FixAction, type FixContext } from "@/components/fixes/fix-action";
 import { SEVERITY_ORDER, SeverityChip } from "@/components/new-analysis/severity-chip";
+import { VerificationChip } from "@/components/new-analysis/verification-chip";
 import type { AnalysisResult } from "@/lib/analysis";
 import type { FileReview, ReviewIssue } from "@/lib/api";
 import { fileAnchorId, jumpToFile } from "@/lib/file-anchor";
@@ -116,6 +117,7 @@ function FileSection({
                                             <SeverityChip severity={issue.severity}>{issue.severity}</SeverityChip>
                                             <span className="font-mono text-brand-cool">{issue.category}</span>
                                             <span className="text-subtle">Line {issue.line}</span>
+                                            <VerificationChip status={issue.verificationStatus} />
                                         </div>
                                         <p className="mt-2 text-sm text-foreground">{issue.message}</p>
                                         {issue.suggestion ? (

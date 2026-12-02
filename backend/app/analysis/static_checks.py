@@ -18,7 +18,7 @@ class StaticFix:
 @dataclass(frozen=True)
 class StaticIssue:
     line: int
-    category: str  # a value of llm.schemas.Category
+    category: str  # a value of llm.schemas.FindingCategory
     severity: str  # "info" | "warning" | "error"
     message: str
     suggestion: str | None = None

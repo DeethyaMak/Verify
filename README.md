@@ -104,6 +104,39 @@ the browser tab cancels nothing. The new frontend needs a backend that has these
 unfinished jobs and guests' results (saved analyses stay in History). Finished jobs are dropped after an hour. See
 `backend/.env.example` for the `JOB_*` and `MAX_*` settings.
 
+## Findings: categories and verification status
+
+Every finding, whether it is about one file or several, has a `category` and a `verificationStatus`. Reviews, analysis
+job results and saved analyses all return them.
+
+**Categories** are `security`, `performance`, `logic`, `complexity`, `naming`, `style`, `best_practice`,
+`dependencies`, `duplication`, `architecture`, `consistency` and `other`. These are ids; the screen decides how to
+label them. The backend maps other spellings (`documentation`, `type_hints` and `error_handling` are
+`best_practice`; `formatting` is `style`; `maintainability` is `complexity`), and anything it does not recognize is
+`other`. The full mapping is `_CATEGORY_ALIASES` in `backend/app/llm/schemas.py`.
+
+**Verification status** is decided by the backend (`backend/app/llm/verification.py`), never by the model and never
+from severity:
+
+| Status | Meaning |
+| --- | --- |
+| `verified` | a check that reads the code established it: the SQL file checks, the cross-file checks (circular imports, imports of files not uploaded, identical functions), or a model finding about complexity in a function whose measured cyclomatic complexity is over 10 |
+| `review` | a model finding tied to the code but not proven: it names something written within 2 lines of the line it reports, or involves files linked by an import |
+| `unverified` | a model finding with neither, and any finding saved before this existed |
+
+So `review` means the finding points at real code, not that its reasoning was checked. Outside SQL and the cross-file
+checks, few findings can be `verified`.
+
+**Totals:** results carry `verificationCounts` and `issuesByCategory` (every category, including zeros), counted from
+the findings in that response, with or without a `project` section. `project.stats.issues_by_category` lists only
+categories that occur.
+
+**In the app:** the Results page shows both totals, and each finding carries its status (History does too, without the
+two total boxes). The frontend only displays what the backend sends.
+
+**Database:** run `backend/sql/finding_verification.sql` once in the Supabase SQL editor, and read the result of its
+last query. Until the columns exist, analyses still save, but their findings read back as `unverified`.
+
 ## Deployment settings
 
 These are the settings a hosted copy needs. Before sharing one publicly, check that every Supabase table has row-level

@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 import uuid
 
+from postgrest.exceptions import APIError
+
 from app.config import MODEL_NAME, SAVE_ANALYSES, STORE_SOURCE_TEXT
 from app.db import rows
 from app.db.client import get_supabase
@@ -116,13 +118,28 @@ def _save(
         analysis_inserted = True
         for table, batch in (("file_reviews", file_rows), ("issues", issue_rows), ("project_issues", project_issue_rows)):
             if batch:
-                client.table(table).insert(batch).execute()
+                _insert(client, table, batch)
         return analysis_id
     except Exception:
         logger.exception("Saving the analysis failed")
         if analysis_inserted:
             _discard(analysis_id)  # no half-saved analysis left behind
         return None
+
+
+def _insert(client, table: str, batch: list[dict]) -> None:
+    """Inserts `batch`. On a database that backend/sql/finding_verification.sql has not been run on, the findings
+    are saved without their status (they read back as unverified) instead of losing the whole analysis."""
+    try:
+        client.table(table).insert(batch).execute()
+    except APIError as exc:
+        # PostgREST's and Postgres's codes for a column that does not exist.
+        if exc.code not in ("PGRST204", "42703") or "verification_status" not in (exc.message or ""):
+            raise
+        logger.warning("%s has no verification_status column; run backend/sql/finding_verification.sql", table)
+        client.table(table).insert(
+            [{key: value for key, value in row.items() if key != "verification_status"} for row in batch]
+        ).execute()
 
 
 def _discard(analysis_id: str) -> None:

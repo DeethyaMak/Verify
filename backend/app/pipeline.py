@@ -33,14 +33,18 @@ from app.llm.prompts import (
 from app.llm.schemas import (
     FileReview,
     Issue,
+    IssueDraft,
     ProjectFindings,
     ProjectIssue,
     ProjectPassResult,
     ProjectReviewResult,
     ProjectStats,
     ReferenceUsed,
+    ReviewDraft,
     ReviewResult,
+    VerificationStatus,
 )
+from app.llm.verification import classify_issue, classify_project_issue
 
 logger = logging.getLogger(__name__)
 
@@ -322,7 +326,7 @@ def _review_one(
 
     result = get_client().chat.completions.create(
         model=MODEL_NAME,
-        response_model=ReviewResult,
+        response_model=ReviewDraft,
         messages=[
             {
                 "role": "system",
@@ -338,10 +342,19 @@ def _review_one(
     model_issues = clean_issues(result.issues, ast_summary.total_lines, MAX_ISSUES_PER_FILE * room, MAX_INFO_PER_FILE * room)
     # The model was told not to repeat the static findings; drop any it repeated anyway (same line and kind).
     reported = {(issue.line, issue.category) for issue in static_issues}
-    issues = [*static_issues, *(i for i in model_issues if (i.line, i.category) not in reported)]
+    # Static findings are already marked verified; each of the model's is classified here.
+    source_lines = source.splitlines()
+    issues = [
+        *static_issues,
+        *(_as_issue(i, source_lines, ast_summary) for i in model_issues if (i.line, i.category) not in reported),
+    ]
     # The standard each finding falls under is decided here, from what it says, not left to the model.
-    result.issues = tag_issues(issues, language)
-    return result
+    return ReviewResult(issues=tag_issues(issues, language), summary=result.summary)
+
+
+def _as_issue(draft: IssueDraft, source_lines: list[str], summary: AstSummary) -> Issue:
+    status = classify_issue(draft, source_lines, summary)
+    return Issue(**draft.model_dump(exclude={"verification_status"}), verification_status=status)
 
 
 def _background(context: ProjectContext | None) -> str | None:
@@ -372,6 +385,7 @@ def _static_issues(source: str, language: str, total_lines: int) -> list[Issue]:
             severity=issue.severity,
             message=issue.message,
             suggestion=issue.suggestion,
+            verification_status=VerificationStatus.verified,  # found by reading the code, not by the model
         )
         for issue in found[:_MAX_STATIC_ISSUES]
     ]
@@ -384,7 +398,7 @@ def _already_reported(issues: list[Issue]) -> str:
     return f"\nAlready reported by the static checks (do not report these again):\n{lines}"
 
 
-def _drop_unknown_locations(result: ReviewResult, allowed: set[str], own_path: str | None) -> ReviewResult:
+def _drop_unknown_locations(result: ReviewDraft, allowed: set[str], own_path: str | None) -> ReviewDraft:
     """Keep only locations in files the model was actually shown, so an invented path never reaches users."""
     for issue in result.issues:
         issue.related_locations = [
@@ -471,6 +485,7 @@ def _project_pass(
             suggestion=draft.suggestion,
             files=files,
             origin="llm",
+            verification_status=classify_project_issue(files, graph),
         )
         # The model often restates a static finding in its own words and under another category.
         if any(is_duplicate_project_issue(candidate, listed) for listed in static):
