@@ -19,6 +19,7 @@ from app.llm.schemas import (
     ProjectReviewResult,
     ProjectStats,
     ReferenceUsed,
+    VerificationStatus,
 )
 from app.pipeline import compute_stats
 
@@ -127,6 +128,19 @@ def _stored_rows(user_id: str, analysis_id: str) -> tuple[dict, list[dict], list
     return analysis, file_rows, issue_rows, project_issue_rows
 
 
+def _stored_status(row: dict[str, Any]) -> VerificationStatus:
+    """A finding saved before it had a status (or with one that is not on the list) is unverified: an old record is
+    never presented as checked."""
+    value = row.get("verification_status")
+    if value is None:
+        return VerificationStatus.unverified
+    try:
+        return VerificationStatus(value)
+    except ValueError:
+        logger.warning("Treated a stored finding with an unknown verification status as unverified: %s", row.get("id"))
+        return VerificationStatus.unverified
+
+
 def delete_analysis(user_id: str, analysis_id: str) -> None:
     db = store.client()
     analysis_id = store.valid_id(analysis_id)
@@ -153,6 +167,7 @@ def build_result(
                 message=row["message"],
                 suggestion=row.get("suggestion"),
                 related_locations=[IssueLocation(**loc) for loc in (row.get("related_locations") or [])],
+                verification_status=_stored_status(row),
             )
         except Exception:
             logger.warning("Skipped a stored issue that no longer validates: %s", row.get("id"))
@@ -192,6 +207,7 @@ def build_result(
                     suggestion=row.get("suggestion"),
                     files=row.get("files") or [],
                     origin=row["origin"],
+                    verification_status=_stored_status(row),
                 )
             )
         except Exception:

@@ -163,8 +163,8 @@ export function ResultsPage({
                     <AnalysisResults result={result} fixContext={fixContext} />
                 </div>
                 <div className="flex flex-col gap-6">
-                    <VerificationStatusPanel />
-                    <CategoriesPanel />
+                    <VerificationStatusPanel counts={result.verificationCounts} />
+                    <CategoriesPanel counts={result.issuesByCategory} />
                 </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">

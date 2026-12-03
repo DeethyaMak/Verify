@@ -42,9 +42,8 @@ def test_project_issues_must_say_where_they_came_from_but_model_drafts_do_not():
         ProjectIssue(**draft.model_dump())
 
 
-def test_unknown_project_categories_are_rejected():
-    with pytest.raises(ValidationError):
-        ProjectIssueDraft(severity="info", category="vibes", message="m", files=[])
+def test_unknown_project_categories_become_other():
+    assert ProjectIssueDraft(severity="info", category="vibes", message="m", files=[]).category.value == "other"
 
 
 def test_the_project_result_round_trips_through_json():
@@ -75,7 +74,8 @@ def test_the_project_result_round_trips_through_json():
         ("Structure", "complexity"),
         ("SECURITY", "security"),
         ("best_practice", "best_practice"),
-        ("", "best_practice"),
+        ("", "other"),
+        ("vibes", "other"),
     ],
 )
 def test_an_invented_category_becomes_the_nearest_known_one(given, expected):
