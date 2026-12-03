@@ -34,12 +34,4 @@ describe("CategoriesPanel", () => {
         expect(screen.getByText(/aren't available/)).toBeInTheDocument();
         expect(screen.queryByText(/total$/)).not.toBeInTheDocument();
     });
-
-    it("does not invent a review coverage figure", () => {
-        render(<CategoriesPanel counts={{ security: 1 }} />);
-
-        expect(screen.getByText("Review coverage")).toBeInTheDocument();
-        expect(screen.getByText("Not measured yet")).toBeInTheDocument();
-        expect(screen.queryByText(/%/)).not.toBeInTheDocument();
-    });
 });

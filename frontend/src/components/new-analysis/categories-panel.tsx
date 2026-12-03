@@ -76,10 +76,6 @@ export function CategoriesPanel({ counts }: CategoriesPanelProps) {
                     })}
                 </ul>
             )}
-            <div className="flex items-center justify-between border-t border-line pt-3 text-xs text-subtle">
-                <span>Review coverage</span>
-                <span>Not measured yet</span>
-            </div>
         </section>
     );
 }
