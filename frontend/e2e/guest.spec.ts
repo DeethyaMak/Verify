@@ -33,6 +33,27 @@ test.describe("without signing in", () => {
         await expect(page.getByRole("list", { name: "Issues in users.py" })).toContainText("SQL injection");
     });
 
+    test("shows how well each finding is supported, and totals by category", async ({ page }) => {
+        await page.goto("/new-analysis");
+        await uploadSources(page, CYCLE_FILES);
+        await analyze(page);
+
+        // The circular import is the backend's own check; the cross-file model finding is between linked files;
+        // the model's SQL injection finding names nothing written near its line.
+        const verification = page.getByTestId("verification-status-panel");
+        for (const status of ["verified", "review", "unverified"]) {
+            await expect(verification.getByTestId(`verification-count-${status}`).locator("dd")).toHaveText("1");
+        }
+        const chipOn = (text: string) => page.locator("li").filter({ hasText: text }).getByTestId("verification-chip");
+        await expect(chipOn("Circular import")).toHaveText("Verified");
+        await expect(chipOn("error handling differs")).toHaveText("Review");
+        await expect(chipOn("SQL injection")).toHaveText("Unverified");
+
+        const categories = page.getByTestId("categories-panel");
+        await expect(categories).toContainText("3 total");
+        for (const name of ["Security", "Dependencies", "Consistency"]) await expect(categories).toContainText(name);
+    });
+
     test("repairs a malformed model reply", async ({ page }) => {
         await page.goto("/new-analysis");
         await uploadSources(page, [{ name: "broken_reply.py", content: `# E2E_BROKEN_JSON\n${RISKY_PYTHON}` }]);

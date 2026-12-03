@@ -124,7 +124,7 @@ def test_a_stored_issue_with_an_unknown_category_is_kept_not_hidden(db):
 
     saved = history.get_analysis(ME, A1)
 
-    assert sorted(i.category.value for i in saved.result.files[0].issues) == ["best_practice", "logic", "naming"]
+    assert sorted(i.category.value for i in saved.result.files[0].issues) == ["logic", "naming", "other"]
 
 
 # ---------------------------------------------------------------- delete

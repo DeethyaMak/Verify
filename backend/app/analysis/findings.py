@@ -30,6 +30,7 @@ def cycle_findings(graph: ProjectGraph) -> list[ProjectIssue]:
                     suggestion="Order the scripts so each object exists before it is used, or split the shared objects into their own script.",
                     files=list(cycle),
                     origin="static",
+                    verification_status="verified",
                 )
             )
             continue
@@ -44,6 +45,7 @@ def cycle_findings(graph: ProjectGraph) -> list[ProjectIssue]:
                 ),
                 files=list(cycle),
                 origin="static",
+                verification_status="verified",
             )
         )
     return findings
@@ -65,6 +67,7 @@ def unresolved_findings(graph: ProjectGraph) -> list[ProjectIssue]:
                 ),
                 files=[path],
                 origin="static",
+                verification_status="verified",
             )
         )
     return findings
@@ -95,6 +98,7 @@ def duplicate_findings(parsed_files: list[ParsedFile]) -> list[ProjectIssue]:
                 suggestion="Extract the shared logic into one function and import it where it is needed.",
                 files=paths,
                 origin="static",
+                verification_status="verified",
             )
         )
     return findings

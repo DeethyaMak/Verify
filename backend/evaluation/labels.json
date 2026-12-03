@@ -1,0 +1,436 @@
+{
+  "cases": [
+    {
+      "path": "python/users.py",
+      "bugs": [
+        {
+          "at": "cursor.execute(f\"",
+          "kind": "security",
+          "about": "SQL injection through an f-string",
+          "match": "inject|parameteri[sz]|f-string|interpolat"
+        },
+        {
+          "at": "def add_tag",
+          "kind": "logic",
+          "about": "mutable default argument",
+          "match": "mutable|default (argument|value|list|parameter)|shared (between|across)"
+        }
+      ]
+    },
+    {
+      "path": "python/metrics.py",
+      "bugs": [
+        {
+          "at": "for index in range",
+          "kind": "logic",
+          "about": "loop skips the last value",
+          "match": "off[- ]by[- ]one|last (element|item|value)|skips|excludes|len\\(values\\) ?- ?1"
+        },
+        {
+          "at": "return sum(values) / len",
+          "kind": "logic",
+          "about": "empty list divides by zero",
+          "match": "empty|zero|ZeroDivision"
+        }
+      ]
+    },
+    {
+      "path": "python/settings_loader.py",
+      "bugs": [
+        {
+          "at": "handle = open(path)",
+          "kind": "resource",
+          "about": "file is never closed",
+          "match": "clos|context manager|with (open|statement)|leak"
+        },
+        {
+          "at": "except Exception:",
+          "kind": "logic",
+          "about": "error is silently swallowed",
+          "match": "swallow|silent|except|returns? None|ignor"
+        }
+      ]
+    },
+    {
+      "path": "python/backup.py",
+      "bugs": [
+        {
+          "at": "DATABASE_PASSWORD = \"",
+          "kind": "security",
+          "about": "password written in the code",
+          "match": "hard[- ]?coded|password|secret|credential"
+        },
+        {
+          "at": "os.system(",
+          "kind": "security",
+          "about": "command injection",
+          "match": "inject|os\\.system|subprocess|shell"
+        }
+      ]
+    },
+    {
+      "path": "python/cart.py",
+      "bugs": []
+    },
+    {
+      "path": "python/repository.py",
+      "bugs": []
+    },
+    {
+      "path": "javascript/comments.js",
+      "bugs": [
+        {
+          "at": "node.innerHTML",
+          "kind": "security",
+          "about": "cross-site scripting through innerHTML",
+          "match": "XSS|cross[- ]site|innerHTML|sanitiz|escap"
+        },
+        {
+          "at": "if (user.role = \"admin\")",
+          "kind": "logic",
+          "about": "assignment used as a comparison",
+          "match": "assign|===|comparison"
+        }
+      ]
+    },
+    {
+      "path": "javascript/checkout.js",
+      "bugs": [
+        {
+          "at": "i <= items.length",
+          "kind": "logic",
+          "about": "reads past the end of the array",
+          "match": "off[- ]by[- ]one|out of bounds|<=|undefined|past the end|beyond"
+        },
+        {
+          "at": "orders.forEach(async",
+          "kind": "logic",
+          "about": "returns before the saves finish",
+          "match": "forEach|await|Promise\\.all|before"
+        }
+      ]
+    },
+    {
+      "path": "javascript/calculator.js",
+      "bugs": [
+        {
+          "at": "return eval(",
+          "kind": "security",
+          "about": "eval of user input",
+          "match": "eval|inject|arbitrary code"
+        }
+      ]
+    },
+    {
+      "path": "javascript/schedule.js",
+      "bugs": [
+        {
+          "at": "for (var i = 0",
+          "kind": "logic",
+          "about": "every callback sees the final index",
+          "match": "closure|var\\b|\\blet\\b|same (value|index)|undefined"
+        },
+        {
+          "at": "scores.slice().sort()",
+          "kind": "logic",
+          "about": "numbers sorted as text",
+          "match": "compar|lexicograph|as strings|alphabetic|numeric|Math\\.max"
+        }
+      ]
+    },
+    {
+      "path": "javascript/debounce.js",
+      "bugs": []
+    },
+    {
+      "path": "javascript/profile.js",
+      "bugs": []
+    },
+    {
+      "path": "typescript/weather.ts",
+      "bugs": [
+        {
+          "at": "const API_KEY = \"",
+          "kind": "security",
+          "about": "API key written in the code",
+          "match": "hard[- ]?coded|api key|secret|credential"
+        },
+        {
+          "at": "return response.json();",
+          "kind": "logic",
+          "about": "HTTP errors are not checked",
+          "match": "response\\.ok|status|HTTP error|error (response|handling)|unchecked"
+        }
+      ]
+    },
+    {
+      "path": "typescript/session.ts",
+      "bugs": [
+        {
+          "at": "Math.random()",
+          "kind": "security",
+          "about": "predictable session token",
+          "match": "Math\\.random|secure|predictab|crypto"
+        }
+      ]
+    },
+    {
+      "path": "typescript/inventory.ts",
+      "bugs": [
+        {
+          "at": ".find((product)",
+          "kind": "logic",
+          "about": "crashes when the product is missing",
+          "match": "undefined|non-null|not found|missing|assertion"
+        },
+        {
+          "at": "products.splice(i, 1)",
+          "kind": "logic",
+          "about": "removing while looping skips elements",
+          "match": "skip|splice|while iterating|filter|index"
+        }
+      ]
+    },
+    {
+      "path": "typescript/notifier.ts",
+      "bugs": [
+        {
+          "at": "send(message);",
+          "kind": "logic",
+          "about": "promise is not awaited, so failures are missed",
+          "match": "await|unhandled|floating|promise"
+        }
+      ]
+    },
+    {
+      "path": "typescript/result.ts",
+      "bugs": []
+    },
+    {
+      "path": "typescript/recent.ts",
+      "bugs": []
+    },
+    {
+      "path": "java/UserDao.java",
+      "bugs": [
+        {
+          "at": "statement.executeQuery(",
+          "kind": "security",
+          "about": "SQL injection by concatenation",
+          "match": "inject|PreparedStatement|parameteri[sz]|concatenat"
+        },
+        {
+          "at": "return role == \"admin\";",
+          "kind": "logic",
+          "about": "strings compared by reference",
+          "match": "equals|==|reference|string comparison"
+        }
+      ]
+    },
+    {
+      "path": "java/Importer.java",
+      "bugs": [
+        {
+          "at": "new FileInputStream(path)",
+          "kind": "resource",
+          "about": "stream is never closed",
+          "match": "clos|leak|try-with-resources"
+        },
+        {
+          "at": "catch (InterruptedException e)",
+          "kind": "logic",
+          "about": "interrupt is silently swallowed",
+          "match": "swallow|empty catch|interrupt|ignor"
+        }
+      ]
+    },
+    {
+      "path": "java/Grades.java",
+      "bugs": [
+        {
+          "at": "return sum / scores.length;",
+          "kind": "logic",
+          "about": "integer division drops the fraction",
+          "match": "integer division|truncat|cast|double|fraction|precision"
+        },
+        {
+          "at": "i <= scores.length",
+          "kind": "logic",
+          "about": "reads past the end of the array",
+          "match": "off[- ]by[- ]one|out of bounds|OutOfBounds|<="
+        }
+      ]
+    },
+    {
+      "path": "java/Visits.java",
+      "bugs": [
+        {
+          "at": "counts.put(page",
+          "kind": "logic",
+          "about": "unsynchronized updates from many threads",
+          "match": "thread|race|concurren|synchroni[sz]|atomic"
+        },
+        {
+          "at": "public boolean equals(Object other)",
+          "kind": "logic",
+          "about": "equals without hashCode",
+          "match": "hashCode"
+        }
+      ]
+    },
+    {
+      "path": "java/Temperature.java",
+      "bugs": []
+    },
+    {
+      "path": "java/LineCounter.java",
+      "bugs": []
+    },
+    {
+      "path": "cpp/greeting.cpp",
+      "bugs": [
+        {
+          "at": "std::strcpy(",
+          "kind": "security",
+          "about": "buffer overflow",
+          "match": "overflow|strcpy|bounds|std::string"
+        },
+        {
+          "at": "new int[n]",
+          "kind": "resource",
+          "about": "array is never deleted",
+          "match": "leak|delete|vector|unique_ptr|freed"
+        }
+      ]
+    },
+    {
+      "path": "cpp/series.cpp",
+      "bugs": [
+        {
+          "at": "i <= values.size()",
+          "kind": "logic",
+          "about": "reads past the end of the vector",
+          "match": "off[- ]by[- ]one|out[- ]of[- ]bounds|<=|past the end|undefined behaviou?r"
+        },
+        {
+          "at": "return amount / people;",
+          "kind": "logic",
+          "about": "no check for zero people",
+          "match": "zero|divi"
+        }
+      ]
+    },
+    {
+      "path": "cpp/labels.cpp",
+      "bugs": [
+        {
+          "at": "return node->value;",
+          "kind": "logic",
+          "about": "use after delete",
+          "match": "after (free|delet)|dangling|delet|freed"
+        },
+        {
+          "at": "return text;",
+          "kind": "logic",
+          "about": "returns a reference to a local",
+          "match": "reference|dangling|local|lifetime"
+        }
+      ]
+    },
+    {
+      "path": "cpp/audit.cpp",
+      "bugs": [
+        {
+          "at": "std::printf(message);",
+          "kind": "security",
+          "about": "format string vulnerability",
+          "match": "format"
+        },
+        {
+          "at": "int count;",
+          "kind": "logic",
+          "about": "counter is never initialized",
+          "match": "uniniti|not initiali[sz]|initiali[sz]e"
+        }
+      ]
+    },
+    {
+      "path": "cpp/stack.cpp",
+      "bugs": []
+    },
+    {
+      "path": "cpp/words.cpp",
+      "bugs": []
+    },
+    {
+      "path": "sql/cleanup.sql",
+      "bugs": [
+        {
+          "at": "DELETE FROM sessions;",
+          "kind": "logic",
+          "about": "deletes every row",
+          "match": "without (a |any )?WHERE|no WHERE|missing (a )?WHERE|every row|all rows|entire table"
+        }
+      ]
+    },
+    {
+      "path": "sql/contacts.sql",
+      "bugs": [
+        {
+          "at": "WHERE phone = NULL;",
+          "kind": "logic",
+          "about": "= NULL never matches",
+          "match": "IS NULL|never (true|match)"
+        },
+        {
+          "at": "UPDATE contacts SET",
+          "kind": "logic",
+          "about": "updates every row",
+          "match": "without (a |any )?WHERE|no WHERE|missing (a )?WHERE|every row|all rows|entire table"
+        }
+      ]
+    },
+    {
+      "path": "sql/orders.sql",
+      "bugs": [
+        {
+          "at": "NOT IN (SELECT",
+          "kind": "logic",
+          "about": "NOT IN fails on a NULL",
+          "match": "NULL|NOT EXISTS"
+        },
+        {
+          "at": "FROM customers c, orders o;",
+          "kind": "logic",
+          "about": "Cartesian product",
+          "match": "cartesian|join condition|every row|cross join"
+        }
+      ]
+    },
+    {
+      "path": "sql/admin.sql",
+      "bugs": [
+        {
+          "at": "EXEC('SELECT",
+          "kind": "security",
+          "about": "SQL injection in dynamic SQL",
+          "match": "inject|dynamic|concatenat|sp_executesql|parameter"
+        },
+        {
+          "at": "GRANT ALL",
+          "kind": "security",
+          "about": "everything granted to everyone",
+          "match": "PUBLIC|privilege|GRANT"
+        }
+      ]
+    },
+    {
+      "path": "sql/schema.sql",
+      "bugs": []
+    },
+    {
+      "path": "sql/price_change.sql",
+      "bugs": []
+    }
+  ]
+}

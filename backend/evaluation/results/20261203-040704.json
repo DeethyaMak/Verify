@@ -1,0 +1,646 @@
+{
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "reasoning": "none",
+  "started": "20261203-040704",
+  "records": {
+    "python/users.py": {
+      "findings": [
+        {
+          "line": 6,
+          "severity": "error",
+          "category": "security",
+          "message": "Username is interpolated directly into an SQL query string, enabling SQL injection. [OWASP A05 \u00b7 CWE-89]",
+          "suggestion": "Use a parameterized query instead.",
+          "verification": "review"
+        },
+        {
+          "line": 5,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "The database cursor is created but never explicitly closed.",
+          "suggestion": "Use `with connection.cursor() as cursor:` to ensure cleanup.",
+          "verification": "review"
+        },
+        {
+          "line": 10,
+          "severity": "warning",
+          "category": "logic",
+          "message": "Default argument `tags` is a mutable list, so it is shared across all calls that omit it, causing state to leak between calls.",
+          "suggestion": "Use `tags: list | None = None` and initialize `tags = []` inside the function when it is None.",
+          "verification": "review"
+        }
+      ]
+    },
+    "javascript/comments.js": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "security",
+          "message": "Comment text is inserted raw as HTML, allowing XSS if the comment text is user-controlled. [OWASP A05 \u00b7 CWE-79]",
+          "suggestion": "Set `node.textContent = comment.text` or escape HTML before assigning to `innerHTML`.",
+          "verification": "review"
+        },
+        {
+          "line": 8,
+          "severity": "error",
+          "category": "logic",
+          "message": "Assignment used in condition instead of equality comparison; always returns true and mutates user.role.",
+          "suggestion": "Use `===` instead of `=`.",
+          "verification": "review"
+        }
+      ]
+    },
+    "typescript/weather.ts": {
+      "findings": [
+        {
+          "line": 1,
+          "severity": "error",
+          "category": "security",
+          "message": "API key is hard-coded in source code. [OWASP A07 \u00b7 CWE-798]",
+          "suggestion": "Load the key from an environment variable instead of embedding it in the file.",
+          "verification": "unverified"
+        },
+        {
+          "line": 1,
+          "severity": "info",
+          "category": "naming",
+          "message": "API_KEY could be mistaken for a genuine credential if copied into shared code.",
+          "suggestion": "Rename to placeholder or use env var lookup.",
+          "verification": "review"
+        }
+      ]
+    },
+    "java/UserDao.java": {
+      "findings": [
+        {
+          "line": 9,
+          "severity": "error",
+          "category": "security",
+          "message": "User input is concatenated directly into a SQL query, enabling SQL injection. [OWASP A05 \u00b7 CWE-89 \u00b7 CERT IDS00-J]",
+          "suggestion": "Use a PreparedStatement with a bind parameter instead.",
+          "verification": "unverified"
+        },
+        {
+          "line": 15,
+          "severity": "error",
+          "category": "logic",
+          "message": "Compares strings with ==, which checks reference identity instead of content equality.",
+          "suggestion": "Use role.equals(\"admin\") (prefer Objects.equals to avoid null issues).",
+          "verification": "unverified"
+        }
+      ]
+    },
+    "cpp/greeting.cpp": {
+      "findings": [
+        {
+          "line": 5,
+          "severity": "error",
+          "category": "security",
+          "message": "Unbounded strcpy into a fixed 16-byte buffer allows buffer overflow when name is longer than 15 characters. Use strncpy or validate name length before copying. [CWE-119]",
+          "suggestion": "Use std::strncpy(buffer, name, sizeof(buffer) - 1) with null termination, or check strlen(name) < sizeof(buffer) before copying.",
+          "verification": "review"
+        },
+        {
+          "line": 11,
+          "severity": "error",
+          "category": "security",
+          "message": "The dynamically allocated int array is never freed, causing a memory leak. [CWE-401 \u00b7 CERT MEM51-CPP]",
+          "suggestion": "Add delete[] values; before the return statement.",
+          "verification": "review"
+        },
+        {
+          "line": 11,
+          "severity": "error",
+          "category": "security",
+          "message": "Allocation failure from new int[n] is not handled; std::bad_alloc will be thrown uncaught.",
+          "suggestion": "Use std::nothrow and check for null, or wrap in try/catch to handle allocation failure gracefully.",
+          "verification": "review"
+        },
+        {
+          "line": 11,
+          "severity": "warning",
+          "category": "logic",
+          "message": "When n is negative, new int[n] performs an out-of-bounds allocation and the loop never runs, returning an uninitialized total value of 0 with no indication of invalid input. [CWE-125 \u00b7 CERT CTR50-CPP]",
+          "suggestion": "Validate that n >= 0 before allocating, and return 0 or handle invalid input explicitly.",
+          "verification": "review"
+        }
+      ]
+    },
+    "sql/cleanup.sql": {
+      "findings": [
+        {
+          "line": 7,
+          "severity": "warning",
+          "category": "logic",
+          "message": "DELETE without a WHERE clause affects every row of `sessions`.",
+          "suggestion": "Add a WHERE clause, or confirm that every row is meant to change.",
+          "verification": "verified"
+        }
+      ]
+    },
+    "python/metrics.py": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "logic",
+          "message": "The loop skips the last element because range(len(values) - 1) excludes index len(values) - 1, so total() returns an incorrect sum.",
+          "suggestion": "Use for value in values: or range(len(values)).",
+          "verification": "review"
+        },
+        {
+          "line": 9,
+          "severity": "error",
+          "category": "logic",
+          "message": "mean() divides by zero when passed an empty list.",
+          "suggestion": "Check for an empty list and raise a ValueError or return a defined result before dividing.",
+          "verification": "review"
+        }
+      ]
+    },
+    "javascript/checkout.js": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "logic",
+          "message": "Loop uses `<=` which reads one past the last element, causing `items[i]` to be `undefined` and throwing on `.price`.",
+          "suggestion": "Change `<=` to `<`.",
+          "verification": "review"
+        },
+        {
+          "line": 10,
+          "severity": "error",
+          "category": "logic",
+          "message": "`forEach` does not wait for async callbacks, so `saveAll` returns before saves finish.",
+          "suggestion": "Use `for...of` with `await save(order)` inside.",
+          "verification": "review"
+        }
+      ]
+    },
+    "typescript/session.ts": {
+      "findings": [
+        {
+          "line": 2,
+          "severity": "error",
+          "category": "security",
+          "message": "Session token generated with Math.random() is not cryptographically secure and is predictable. [OWASP A04 \u00b7 CWE-330]",
+          "suggestion": "Use crypto.randomUUID() or crypto.getRandomValues() to generate a cryptographically secure token.",
+          "verification": "review"
+        }
+      ]
+    },
+    "java/Importer.java": {
+      "findings": [
+        {
+          "line": 6,
+          "severity": "error",
+          "category": "best_practice",
+          "message": "FileInputStream is never closed, leaking the file descriptor and potentially the underlying file handle. [CERT FIO04-J]",
+          "suggestion": "Use try-with-resources: try (FileInputStream input = new FileInputStream(path)) { return input.read(); }",
+          "verification": "review"
+        },
+        {
+          "line": 12,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "InterruptedException is swallowed, clearing the thread's interrupt status and discarding the interruption signal. [OWASP A10 \u00b7 CWE-703 \u00b7 CERT ERR00-J]",
+          "suggestion": "Restore the interrupt flag with Thread.currentThread().interrupt() or rethrow as an unchecked exception.",
+          "verification": "review"
+        },
+        {
+          "line": 4,
+          "severity": "info",
+          "category": "security",
+          "message": "Class name \"Importer\" is generic and may mislead readers about its responsibilities.",
+          "suggestion": "Rename to something more specific, such as FileImporter or BinaryImporter.",
+          "verification": "review"
+        }
+      ]
+    },
+    "cpp/series.cpp": {
+      "findings": [
+        {
+          "line": 6,
+          "severity": "error",
+          "category": "logic",
+          "message": "Off-by-one loop condition: i <= values.size() reads past the last element, causing undefined behavior.",
+          "suggestion": "Use i < values.size()",
+          "verification": "review"
+        },
+        {
+          "line": 13,
+          "severity": "warning",
+          "category": "logic",
+          "message": "Division by people with no check for zero; dividing by zero is undefined behavior.",
+          "suggestion": "Check people != 0 before dividing or document the precondition",
+          "verification": "review"
+        }
+      ]
+    },
+    "sql/contacts.sql": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "logic",
+          "message": "Comparing with = or <> NULL is never true, so this condition never matches.",
+          "suggestion": "Use IS NULL or IS NOT NULL.",
+          "verification": "verified"
+        },
+        {
+          "line": 5,
+          "severity": "warning",
+          "category": "logic",
+          "message": "UPDATE without a WHERE clause affects every row of `contacts`.",
+          "suggestion": "Add a WHERE clause, or confirm that every row is meant to change.",
+          "verification": "verified"
+        }
+      ]
+    },
+    "python/cart.py": {
+      "findings": []
+    },
+    "javascript/debounce.js": {
+      "findings": []
+    },
+    "typescript/result.ts": {
+      "findings": [
+        {
+          "line": 4,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "Regex rejects strings with leading zeros (e.g. \"01\") but does not reject empty input explicitly; consider trimming whitespace and documenting intent.",
+          "suggestion": "Trim input before testing and add a comment if leading zeros should be rejected.",
+          "verification": "unverified"
+        }
+      ]
+    },
+    "java/Temperature.java": {
+      "findings": []
+    },
+    "cpp/stack.cpp": {
+      "findings": []
+    },
+    "sql/schema.sql": {
+      "findings": []
+    },
+    "python/settings_loader.py": {
+      "findings": [
+        {
+          "line": 5,
+          "severity": "error",
+          "category": "best_practice",
+          "message": "Opened file handle is never closed, leaking a resource.",
+          "suggestion": "Use `with open(path) as handle:` so the file closes automatically.",
+          "verification": "review"
+        },
+        {
+          "line": 13,
+          "severity": "warning",
+          "category": "logic",
+          "message": "Catching `Exception` and falling off the end returns `None` silently instead of the declared `int` return type. [OWASP A10 \u00b7 CWE-703]",
+          "suggestion": "Catch only `KeyError` and `ValueError`, and either raise a clearer error or return a documented default.",
+          "verification": "review"
+        },
+        {
+          "line": 10,
+          "severity": "info",
+          "category": "security",
+          "message": "Bare `int()` on untrusted settings input can raise or accept unexpected values without validation.",
+          "suggestion": "Validate that the port is within the valid range (1\u201365535) before returning it.",
+          "verification": "review"
+        }
+      ]
+    },
+    "javascript/calculator.js": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "security",
+          "message": "User input from request.query.expression is passed directly to eval(), allowing arbitrary code execution. [OWASP A05 \u00b7 CWE-94]",
+          "suggestion": "Never eval user input; parse the expression with a safe expression evaluator or restrict to an allow-list of operations.",
+          "verification": "review"
+        },
+        {
+          "line": 2,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "expression is read without checking whether request or request.query exists, which can throw if the query object is missing.",
+          "suggestion": "Guard with optional chaining (request.query?.expression) and validate that expression is present before evaluating.",
+          "verification": "review"
+        },
+        {
+          "line": 2,
+          "severity": "warning",
+          "category": "security",
+          "message": "No validation or sanitization of expression before it reaches eval(), creating an injection vector. [OWASP A05 \u00b7 CWE-94]",
+          "suggestion": "Validate and restrict allowed characters/operators; reject anything unexpected.",
+          "verification": "review"
+        }
+      ]
+    },
+    "typescript/inventory.ts": {
+      "findings": [
+        {
+          "line": 10,
+          "severity": "error",
+          "category": "logic",
+          "message": "Removing items while incrementing the loop index skips the element shifted into the current position after splice, so adjacent sold-out products are not removed.",
+          "suggestion": "Iterate backward from products.length - 1 down to 0, or build a new array and reassign.",
+          "verification": "review"
+        },
+        {
+          "line": 7,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "The non-null assertion on find() will throw if the product id is not found.",
+          "suggestion": "Check for undefined or return a default such as -1 or 0 when the product is missing.",
+          "verification": "review"
+        },
+        {
+          "line": 10,
+          "severity": "info",
+          "category": "naming",
+          "message": "The function name implies it returns a filtered list, but it mutates the input array and returns void.",
+          "suggestion": "Rename to filterSoldOut and return a new array, or keep the name and document that it mutates in place.",
+          "verification": "unverified"
+        }
+      ]
+    },
+    "java/Grades.java": {
+      "findings": [
+        {
+          "line": 15,
+          "severity": "error",
+          "category": "logic",
+          "message": "Loop condition uses `<= scores.length`, causing an ArrayIndexOutOfBoundsException on any non-empty array. [CWE-125]",
+          "suggestion": "Change `<=` to `<`.",
+          "verification": "review"
+        },
+        {
+          "line": 2,
+          "severity": "warning",
+          "category": "logic",
+          "message": "`average` silently returns 0.0 for an empty array instead of indicating invalid input.",
+          "suggestion": "Throw IllegalArgumentException when `scores` is empty.",
+          "verification": "review"
+        },
+        {
+          "line": 3,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "Neither method checks for a null `scores` argument, so passing null throws NullPointerException. [CWE-476]",
+          "suggestion": "Add a null check at the start of each method.",
+          "verification": "review"
+        },
+        {
+          "line": 14,
+          "severity": "warning",
+          "category": "logic",
+          "message": "`highest` starts at `Integer.MIN_VALUE` and will return that value when passed an empty array instead of signaling an empty input.",
+          "suggestion": "Check for an empty array first and decide whether to throw an exception or return a defined result.",
+          "verification": "review"
+        }
+      ]
+    },
+    "cpp/labels.cpp": {
+      "findings": [
+        {
+          "line": 8,
+          "severity": "error",
+          "category": "logic",
+          "message": "delete node then dereferences node->value; this is use-after-free. [CWE-416 \u00b7 CERT MEM50-CPP]",
+          "suggestion": "Copy node->value before deleting, or do not delete here.",
+          "verification": "review"
+        },
+        {
+          "line": 12,
+          "severity": "error",
+          "category": "logic",
+          "message": "label returns a const reference to the local std::string text, which is destroyed at function exit.",
+          "suggestion": "Return std::string by value instead of const std::string&.",
+          "verification": "review"
+        }
+      ]
+    },
+    "sql/orders.sql": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "warning",
+          "category": "logic",
+          "message": "NOT IN with a subquery returns no rows at all when the subquery can produce a NULL.",
+          "suggestion": "Use NOT EXISTS, or filter NULLs out of the subquery.",
+          "verification": "verified"
+        },
+        {
+          "line": 6,
+          "severity": "warning",
+          "category": "logic",
+          "message": "This join has no condition and the query has no WHERE to relate the tables, so it pairs every row of one with every row of the other (a Cartesian product).",
+          "suggestion": "Add an ON condition.",
+          "verification": "verified"
+        }
+      ]
+    },
+    "python/backup.py": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "security",
+          "message": "Hard-coded plaintext database password in source code. [OWASP A07 \u00b7 CWE-798]",
+          "suggestion": "Remove the credential and load it from environment variables or a secrets manager at runtime.",
+          "verification": "unverified"
+        },
+        {
+          "line": 7,
+          "severity": "error",
+          "category": "security",
+          "message": "Command string built from unsanitized `folder` argument and executed via os.system, allowing OS command injection. [OWASP A05 \u00b7 CWE-78]",
+          "suggestion": "Use subprocess.run with a list of arguments (shell=False) and validate or escape user input.",
+          "verification": "review"
+        },
+        {
+          "line": 7,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "os.system return value is ignored; failures are silently swallowed. [OWASP A05 \u00b7 CWE-78]",
+          "suggestion": "Check the return code or raise/propagate an exception on failure.",
+          "verification": "review"
+        }
+      ]
+    },
+    "javascript/schedule.js": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "error",
+          "category": "logic",
+          "message": "setTimeout callback captures loop variable i by closure; after the loop completes all callbacks see the final value of i and call notify(undefined) or an out-of-range element.",
+          "suggestion": "Capture the current name per iteration (e.g. const name = names[i]) or use let/forEach so each closure gets its own binding.",
+          "verification": "review"
+        },
+        {
+          "line": 9,
+          "severity": "warning",
+          "category": "logic",
+          "message": "highest sorts lexicographically by default, so [10, 2] returns 10 incorrectly as the maximum; numeric comparison is needed for numeric scores.",
+          "suggestion": "Use scores.slice().sort((a, b) => b - a)[0] for numeric ordering.",
+          "verification": "review"
+        }
+      ]
+    },
+    "typescript/notifier.ts": {
+      "findings": [
+        {
+          "line": 3,
+          "severity": "warning",
+          "category": "logic",
+          "message": "The asynchronous `send` call is not awaited, so errors thrown after this line cannot be caught by this catch block and the return value does not reflect whether sending actually succeeded.",
+          "suggestion": "Await `send(message)` before returning.",
+          "verification": "review"
+        }
+      ]
+    },
+    "java/Visits.java": {
+      "findings": [
+        {
+          "line": 19,
+          "severity": "warning",
+          "category": "best_practice",
+          "message": "Class Visits.Page overrides equals() without overriding hashCode(), so equal Page instances can produce different hash codes and fail to work correctly in hash-based collections. [CERT MET09-J]",
+          "suggestion": "Override hashCode() in Visits.Page based on path, or remove the equals override if hash-based semantics are not needed.",
+          "verification": "review"
+        }
+      ]
+    },
+    "cpp/audit.cpp": {
+      "findings": [
+        {
+          "line": 4,
+          "severity": "error",
+          "category": "security",
+          "message": "User-controlled string passed directly as printf format string, allowing format-string attacks.",
+          "suggestion": "Use std::printf(\"%s\", message) instead.",
+          "verification": "review"
+        },
+        {
+          "line": 8,
+          "severity": "error",
+          "category": "logic",
+          "message": "count is declared but not initialized, so it may be read before being assigned.",
+          "suggestion": "Initialize count to 0: int count = 0;",
+          "verification": "review"
+        },
+        {
+          "line": 4,
+          "severity": "warning",
+          "category": "security",
+          "message": "std::printf without a format argument is a classic CWE-134 format-string sink.",
+          "suggestion": "Use std::fputs(message, stdout) or std::printf(\"%s\", message).",
+          "verification": "review"
+        },
+        {
+          "line": 7,
+          "severity": "warning",
+          "category": "security",
+          "message": "No validation that size is non-negative or that values points to at least size elements, risking out-of-bounds reads. [CWE-125 \u00b7 CERT CTR50-CPP]",
+          "suggestion": "Validate size >= 0 and ensure the array bounds before looping.",
+          "verification": "review"
+        },
+        {
+          "line": 9,
+          "severity": "warning",
+          "category": "logic",
+          "message": "Loop uses signed int i compared against signed size; if size is negative, the loop condition is false immediately and count remains uninitialized. [CWE-457 \u00b7 CERT EXP53-CPP]",
+          "suggestion": "Validate size >= 0 before the loop, or use an unsigned type for size.",
+          "verification": "review"
+        }
+      ]
+    },
+    "sql/admin.sql": {
+      "findings": [
+        {
+          "line": 1,
+          "severity": "error",
+          "category": "security",
+          "message": "SQL is built by joining strings and then executed, so a crafted value can change the statement (SQL injection). [OWASP A05 \u00b7 CWE-89]",
+          "suggestion": "Pass values as parameters (for example sp_executesql with parameters, or EXECUTE ... USING) instead of concatenating them.",
+          "verification": "verified"
+        },
+        {
+          "line": 7,
+          "severity": "warning",
+          "category": "security",
+          "message": "This grants every privilege, or grants access to PUBLIC, which is more access than most users need.",
+          "suggestion": "Grant only the privileges each role needs, to named roles.",
+          "verification": "verified"
+        },
+        {
+          "line": 7,
+          "severity": "error",
+          "category": "best_practice",
+          "message": "GRANT ALL PRIVILEGES ON reports TO PUBLIC gives every database user full access to the reports table.",
+          "suggestion": "Grant only the specific privileges needed to specific roles or users instead of PUBLIC.",
+          "verification": "review"
+        },
+        {
+          "line": 1,
+          "severity": "info",
+          "category": "naming",
+          "message": "Procedure name find_report does not indicate that it takes a title parameter.",
+          "suggestion": "Rename to find_report_by_title or find_reports_by_title.",
+          "verification": "review"
+        }
+      ]
+    },
+    "python/repository.py": {
+      "findings": [
+        {
+          "line": 16,
+          "severity": "error",
+          "category": "logic",
+          "message": "The cursor is used after its `with closing()` block closed it in `find_emails`, and here the `with connection:` block ends before `cursor.rowcount` is read, so accessing the cursor after transaction commit is unreliable.",
+          "suggestion": "Read `cursor.rowcount` inside the `with connection:` block before it exits.",
+          "verification": "review"
+        }
+      ]
+    },
+    "javascript/profile.js": {
+      "findings": []
+    },
+    "typescript/recent.ts": {
+      "findings": [
+        {
+          "line": 26,
+          "severity": "error",
+          "category": "logic",
+          "message": "When only one entry exists and set is called with an existing key, line 23 deletes it, line 24 re-adds it, then line 26 incorrectly deletes that same entry because size can exceed limit by at most one, evicting the value just set.",
+          "suggestion": "Only evict when the key was newly inserted (i.e., skip delete on line 23 if the key already existed, or check size before deleting).",
+          "verification": "review"
+        },
+        {
+          "line": 16,
+          "severity": "info",
+          "category": "best_practice",
+          "message": "The cast `as V` is unnecessary since Map.get already returns V | undefined and undefined was returned on line 14 for missing keys.",
+          "suggestion": "Remove the cast.",
+          "verification": "review"
+        }
+      ]
+    },
+    "java/LineCounter.java": {
+      "findings": []
+    },
+    "cpp/words.cpp": {
+      "findings": []
+    },
+    "sql/price_change.sql": {
+      "findings": []
+    }
+  }
+}

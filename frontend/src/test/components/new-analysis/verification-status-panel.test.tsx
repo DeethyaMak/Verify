@@ -1,24 +1,30 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { VerificationStatusPanel } from "@/components/new-analysis/verification-status-panel";
 
-/**
- * TDD tests for FE-05D Subtask 5: a static, clearly non-functional
- * placeholder panel matching docs/issues/Verify — Results Dashboard.png.
- * It must not claim to represent real verification data.
- */
+const count = (status: string) => within(screen.getByTestId(`verification-count-${status}`));
+
 describe("VerificationStatusPanel", () => {
-    it("shows the heading and the three static status counts", () => {
-        render(<VerificationStatusPanel />);
+    it("shows the counts it is given under each status", () => {
+        render(<VerificationStatusPanel counts={{ verified: 3, review: 5, unverified: 0 }} />);
 
         expect(screen.getByRole("heading", { name: "Verification status" })).toBeInTheDocument();
-        expect(screen.getByText("Verified")).toBeInTheDocument();
-        expect(screen.getByText("Review")).toBeInTheDocument();
-        expect(screen.getByText("Unverified")).toBeInTheDocument();
+        expect(count("verified").getByText("3")).toBeInTheDocument();
+        expect(count("review").getByText("5")).toBeInTheDocument();
+        expect(count("unverified").getByText("0")).toBeInTheDocument();
+        expect(count("verified").getByText("Verified")).toBeInTheDocument();
     });
 
-    it("clearly labels the data as a non-functional preview", () => {
+    it("says what the statuses mean, without claiming the model's reasoning was checked", () => {
+        render(<VerificationStatusPanel counts={{ verified: 1, review: 1, unverified: 1 }} />);
+
+        expect(screen.getByText(/reasoning isn't checked/)).toBeInTheDocument();
+        expect(screen.queryByText(/confidence|preview/i)).not.toBeInTheDocument();
+    });
+
+    it("says so, and shows no numbers, when the result has no counts", () => {
         render(<VerificationStatusPanel />);
 
-        expect(screen.getByText(/preview|sample|not.*connected/i)).toBeInTheDocument();
+        expect(screen.getByText(/isn't available/)).toBeInTheDocument();
+        expect(screen.queryByTestId("verification-count-verified")).not.toBeInTheDocument();
     });
 });

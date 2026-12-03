@@ -31,5 +31,9 @@ test.describe("on a phone-sized screen", () => {
 
         await expect(page.getByTestId("analysis-results")).toContainText("allows code injection");
         expect(await page.evaluate(pageOverflow)).toBeLessThanOrEqual(0);
+        for (const id of ["verification-status-panel", "categories-panel", "verification-chip"]) {
+            const box = (await page.getByTestId(id).boundingBox())!;
+            expect(box.x + box.width, id).toBeLessThanOrEqual(page.viewportSize()!.width);
+        }
     });
 });

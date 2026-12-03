@@ -1,4 +1,5 @@
 import { SEVERITY_ORDER, SeverityChip } from "@/components/new-analysis/severity-chip";
+import { VerificationChip } from "@/components/new-analysis/verification-chip";
 import type { IssueSeverity, ProjectFindings, ProjectIssue } from "@/lib/api";
 import { jumpToFile } from "@/lib/file-anchor";
 
@@ -67,6 +68,7 @@ export function ProjectFindingsPanel({ project }: ProjectFindingsPanelProps) {
                                 <SeverityChip severity={issue.severity}>{issue.severity}</SeverityChip>
                                 <span className="font-mono text-brand-cool">{issue.category}</span>
                                 <span className="text-subtle">{issue.origin === "static" ? "Static check" : "Model"}</span>
+                                <VerificationChip status={issue.verificationStatus} />
                             </div>
                             <p className="mt-2 text-sm text-foreground">{issue.message}</p>
                             {issue.suggestion ? (

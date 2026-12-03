@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Info } from "lucide-react";
 import { CancelButtonCore } from "@/components/new-analysis/cancel-button-core";
 
 export interface AnalysisProgressLayoutProps {
@@ -12,6 +13,8 @@ export interface AnalysisProgressLayoutProps {
     cancelDisabled?: boolean;
     /** Extra action rendered above the cancel button, e.g. "Try again" or a sign-in CTA on error. */
     secondaryAction?: ReactNode;
+    /** Reassuring note shown under the cancel button, e.g. "You can safely leave this page." Omitted when not applicable (e.g. after an error). */
+    cancelNote?: ReactNode;
 }
 
 /**
@@ -31,6 +34,7 @@ export function AnalysisProgressLayout({
     cancelLabel = "Cancel analysis",
     cancelDisabled = false,
     secondaryAction,
+    cancelNote,
 }: AnalysisProgressLayoutProps) {
     return (
         <div
@@ -64,13 +68,16 @@ export function AnalysisProgressLayout({
                     <div className="mt-4">{analysisContext}</div>
                 </section>
 
-                <section
-                    data-testid="cancel-analysis-card"
-                    className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-5"
-                >
+                <div data-testid="cancel-analysis-card" className="flex flex-col gap-3">
                     {secondaryAction}
                     <CancelButtonCore label={cancelLabel} onClick={onCancel} disabled={cancelDisabled} />
-                </section>
+                    {cancelNote ? (
+                        <p className="flex items-center justify-center gap-2 text-center text-xs text-subtle">
+                            <Info aria-hidden="true" className="size-3.5 shrink-0" />
+                            <span>{cancelNote}</span>
+                        </p>
+                    ) : null}
+                </div>
             </div>
         </div>
     );

@@ -17,12 +17,18 @@ export interface IssueLocation {
     line: number | null;
 }
 
+/** How well the backend could support a finding. It decides this; the frontend only shows it. */
+export type VerificationStatus = "verified" | "review" | "unverified";
+
+export type VerificationCounts = Record<VerificationStatus, number>;
+
 export interface ReviewIssue {
     line: number;
-    // Intentionally a loose string rather than a union/enum: the backend's
-    // category taxonomy isn't guaranteed stable or exhaustive, so we avoid
-    // tightly coupling the frontend type to it.
+    // The backend's list is in backend/app/llm/schemas.py (FindingCategory). Kept a plain string here so a
+    // category added there still displays.
     category: string;
+    /** Missing only from a backend older than verification statuses. */
+    verificationStatus?: VerificationStatus;
     severity: IssueSeverity;
     message: string;
     suggestion: string | null;
@@ -96,6 +102,7 @@ export interface ProjectIssue {
     suggestion: string | null;
     files: string[];
     origin: "static" | "llm";
+    verificationStatus?: VerificationStatus;
 }
 
 export interface ProjectStats {
@@ -119,6 +126,9 @@ export interface ProjectReviewResult {
     /** Set when the backend saved the analysis to the signed-in user's history. */
     analysis_id?: string | null;
     reference?: ReferenceUsed | null;
+    /** Totals over every finding above, per file and cross-file. */
+    verificationCounts?: VerificationCounts;
+    issuesByCategory?: Record<string, number>;
 }
 
 /** One row of the History list. */

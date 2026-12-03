@@ -299,7 +299,10 @@ def test_snippet_and_single_file_reviews_are_saved_too(client, monkeypatch):
 
     assert snippet.status_code == single.status_code == 200
     # no documents were used, and the stubbed save returned no id
-    assert snippet.json() == {"issues": [], "summary": "ok", "reference": None, "analysis_id": None}
+    body = snippet.json()
+    assert body.pop("verificationCounts") == {"verified": 0, "review": 0, "unverified": 0}
+    assert set(body.pop("issuesByCategory").values()) == {0}
+    assert body == {"issues": [], "summary": "ok", "reference": None, "analysis_id": None}
     assert [(s["path"], s["source_kind"], s["language"], s["source"]) for s in saved] == [
         ("Pasted snippet", "snippet", "python", "x = 1\n"),
         ("calc.py", "files", "python", "y = 2\n"),

@@ -4,7 +4,7 @@ import pytest
 
 import app.llm.client as llm_client
 from app.config import LLM_MAX_ATTEMPTS, LLM_TIMEOUT_SECONDS, parse_reasoning_effort
-from app.llm.schemas import ProjectPassResult, ReviewResult
+from app.llm.schemas import ProjectPassResult, ReviewDraft, ReviewResult
 from app.pipeline import ProjectFile, review_code, review_project
 
 
@@ -73,7 +73,7 @@ def test_the_setting_reaches_every_call_of_a_project_review_including_the_projec
 
     assert len(client.calls) == 3  # two file reviews and the project pass
     assert all(call["extra_body"] == {"reasoning": {"enabled": False}} for call in client.calls)
-    assert {call["response_model"] for call in client.calls} == {ReviewResult, ProjectPassResult}
+    assert {call["response_model"] for call in client.calls} == {ReviewDraft, ProjectPassResult}
 
 
 def test_nothing_extra_is_sent_when_the_setting_is_unset(client, monkeypatch):
