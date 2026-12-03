@@ -92,6 +92,7 @@ export function AnalysisPage({
                 onCancel={onCancel}
                 cancelLabel={error ? "Edit input" : cancelling ? "Cancelling…" : "Cancel analysis"}
                 cancelDisabled={!error && (cancelling || cancelProblem?.tooLate === true)}
+                cancelNote={error ? undefined : "You can safely leave this page."}
                 secondaryAction={
                     error ? (
                         capReached ? (
