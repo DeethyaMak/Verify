@@ -176,6 +176,11 @@ shows screenshots and a trace.
 They do **not** test the real Supabase database, its row-level security or SQL functions, or the quality of a real
 model's findings.
 
+## Measuring finding quality
+
+`backend/evaluation/` holds files with known bugs, and `backend/scripts/evaluate_llm.py` measures precision and recall
+on them. It calls the model only with `--run`. Read [its guide](backend/evaluation/README.md) before quoting a number.
+
 ## Notes
 
 - **Export report:** the first supported format is **Markdown** (`GET /analyses/{id}/export?format=md`). Only the signed-in
