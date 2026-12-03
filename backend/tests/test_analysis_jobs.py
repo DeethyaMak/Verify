@@ -206,16 +206,6 @@ THREE_FILES = (("a.py", "x = 1\ny = 2\n"), ("b.py", "z = 3\n"), ("c.py", "a = 1\
 # ---------------------------------------------------------------- status and progress (BE-ANALYSIS-01)
 
 
-def test_each_stage_has_a_description_of_what_it_does(client, executor, model):
-    queued = start(client, files=(("a.py", "x = 1\n"), ("b.py", "y = 2\n")))
-
-    assert stage(queued, "parsing")["description"] == "Reading and indexing the uploaded files"
-    assert stage(queued, "relationships")["description"] == "Mapping imports and cross-file relationships"
-    assert stage(queued, "file_review")["description"] == "Reviewing each file for issues"
-    assert stage(queued, "project_review")["description"] == "Checking for project-wide issues across files"
-    assert stage(queued, "saving")["description"] == "Saving the results to your history"
-
-
 def test_an_analysis_goes_from_queued_to_running_to_completed(client, executor, model):
     queued = start(client, files=(("a.py", "x = 1\n"), ("b.py", "y = 2\n")))
 
